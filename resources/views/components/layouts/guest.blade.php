@@ -12,11 +12,6 @@
 
             <h1 class="mt-4 text-2xl font-extrabold text-balance sm:text-3xl">{{ $marca->nombre }}</h1>
 
-            @if ($marca->evento)
-                <p class="mt-2 rounded-full bg-acento px-4 py-1.5 text-sm font-extrabold text-acento-contraste">
-                    {{ $marca->evento->nombre }}
-                </p>
-            @endif
         </header>
 
         {{ $slot }}

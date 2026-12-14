@@ -5,107 +5,70 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 
 class Tarjeta extends Model
 {
-    /** Sin caracteres que se confunden al leerlos o dictarlos: 0, O, 1, I, L. */
-    public const ALFABETO = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+    public const ACTIVA = 'ACTIVA';
 
-    public const LARGO_CODIGO = 6;
+    public const CONSUMIDA = 'CONSUMIDA';
 
-    /** Cómo se llama cada estado en pantalla. El valor guardado no cambia. */
-    public const ETIQUETAS_ESTADO = [
-        'virgen' => 'Nueva sin uso',
-        'activa' => 'Activa',
-        'completada' => 'Completada',
-        'anulada' => 'Anulada',
-    ];
+    public const VENCIDA = 'VENCIDA';
 
-    protected $primaryKey = 'codigo';
+    public const ANULACION_SOLICITADA = 'ANULACION_SOLICITADA';
 
-    protected $keyType = 'string';
+    public const ANULADA = 'ANULADA';
 
-    public $incrementing = false;
+    /** Estados que cuentan como "activa" para la regla de una tarjeta por reserva. */
+    public const ESTADOS_ACTIVOS = [self::ACTIVA, self::ANULACION_SOLICITADA];
 
-    protected $attributes = [
-        'estado' => 'virgen',
-    ];
+    public const ESTADOS_FINALES = [self::CONSUMIDA, self::VENCIDA, self::ANULADA];
+
+    public const RECEPCION = 'RECEPCION';
+
+    public const API_ICG = 'API_ICG';
+
+    /** Alfabeto del código legible: sin 0, O, 1, I ni L. */
+    public const ALFABETO_CODIGO = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 
     protected $fillable = [
-        'codigo',
-        'evento_id',
-        'estado',
-        'nombre_cliente',
-        'activado_por',
-        'activado_en',
+        'codigo', 'token_qr', 'reserva_ref_id', 'valido_desde', 'valido_hasta', 'total_usd', 'estado', 'origen',
+        'emitida_por', 'emitida_en', 'motivo_anulacion', 'anulacion_solicitada_por', 'anulacion_solicitada_en',
+        'anulada_por', 'anulada_en',
     ];
+
+    protected $hidden = ['token_qr'];
 
     protected $casts = [
-        'evento_id' => 'integer',
-        'activado_por' => 'integer',
-        'activado_en' => 'datetime',
+        'valido_desde' => 'date',
+        'valido_hasta' => 'date',
+        'total_usd' => 'decimal:2',
+        'emitida_en' => 'datetime',
+        'anulacion_solicitada_en' => 'datetime',
+        'anulada_en' => 'datetime',
     ];
 
-    /** Acepta lo que escriba una persona: minúsculas, espacios o guiones. */
-    public static function normalizarCodigo(string $codigo): string
+    public function estaActiva(): bool
     {
-        return strtoupper(preg_replace('/[\s-]+/', '', $codigo));
+        return in_array($this->estado, self::ESTADOS_ACTIVOS, true);
     }
 
-    public static function esCodigoValido(string $codigo): bool
+    public function reserva(): BelongsTo
     {
-        return preg_match('/^['.self::ALFABETO.']{'.self::LARGO_CODIGO.'}\z/', $codigo) === 1;
+        return $this->belongsTo(ReservaRef::class, 'reserva_ref_id');
     }
 
-    /**
-     * Código a partir de lo que lee la cámara (`https://dominio/t/CODIGO`) o de lo que
-     * se escribe a mano (`CODIGO`). Devuelve null si no es un código de tarjeta.
-     */
-    public static function extraerCodigo(string $texto): ?string
+    public function lineas(): HasMany
     {
-        $texto = trim($texto);
-
-        if (preg_match('#/t/([^/?\#\s]+)/?(?:[?\#].*)?\z#i', $texto, $partes)) {
-            $texto = $partes[1];
-        }
-
-        $codigo = self::normalizarCodigo($texto);
-
-        return self::esCodigoValido($codigo) ? $codigo : null;
+        return $this->hasMany(TarjetaLinea::class);
     }
 
-    public function etiquetaEstado(): string
+    public function envios(): HasMany
     {
-        return self::ETIQUETAS_ESTADO[$this->estado];
+        return $this->hasMany(Envio::class);
     }
 
-    public function evento(): BelongsTo
+    public function emisor(): BelongsTo
     {
-        return $this->belongsTo(Evento::class);
-    }
-
-    /**
-     * Usuario de caja que activó la tarjeta. No se llama `activadoPor` para que
-     * al serializar no sobrescriba la columna `activado_por`.
-     */
-    public function activador(): BelongsTo
-    {
-        return $this->belongsTo(User::class, 'activado_por');
-    }
-
-    public function ventaItems(): HasMany
-    {
-        return $this->hasMany(VentaItem::class, 'tarjeta_codigo', 'codigo');
-    }
-
-    public function pagos(): HasMany
-    {
-        return $this->hasMany(Pago::class, 'tarjeta_codigo', 'codigo');
-    }
-
-    public function entregas(): HasManyThrough
-    {
-        return $this->hasManyThrough(EntregaLog::class, VentaItem::class, 'tarjeta_codigo', 'venta_item_id', 'codigo', 'id');
+        return $this->belongsTo(User::class, 'emitida_por');
     }
 }

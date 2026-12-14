@@ -2,46 +2,46 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 
+/**
+ * Comida. Precio de venta al huésped y costo base que se paga al restaurante.
+ * Un cambio de precio o costo cierra la fila y crea una versión nueva con el mismo código.
+ */
 class Producto extends Model
 {
+    public const DESAYUNO = 'DESAYUNO';
+
+    public const ALMUERZO = 'ALMUERZO';
+
+    public const CENA = 'CENA';
+
+    public const OTRO = 'OTRO';
+
+    public const TIPOS = [self::DESAYUNO, self::ALMUERZO, self::CENA, self::OTRO];
+
     protected $fillable = [
-        'evento_id',
-        'puesto_id',
-        'categoria_id',
-        'nombre',
-        'precio',
-        'activo',
+        'hotel_id', 'tipo', 'codigo', 'nombre', 'precio_venta_usd', 'costo_base_usd', 'version', 'activo', 'cerrado_en',
     ];
 
     protected $casts = [
-        'evento_id' => 'integer',
-        'puesto_id' => 'integer',
-        'categoria_id' => 'integer',
-        'precio' => 'decimal:2',
+        'precio_venta_usd' => 'decimal:2',
+        'costo_base_usd' => 'decimal:2',
+        'version' => 'integer',
         'activo' => 'boolean',
+        'cerrado_en' => 'datetime',
     ];
 
-    public function evento(): BelongsTo
+    /** Versiones vigentes (no cerradas). */
+    public function scopeVigentes(Builder $query): Builder
     {
-        return $this->belongsTo(Evento::class);
+        return $query->whereNull('cerrado_en');
     }
 
-    public function puesto(): BelongsTo
+    public function hotel(): BelongsTo
     {
-        return $this->belongsTo(Puesto::class);
-    }
-
-    public function categoria(): BelongsTo
-    {
-        return $this->belongsTo(Categoria::class);
-    }
-
-    public function ventaItems(): HasMany
-    {
-        return $this->hasMany(VentaItem::class);
+        return $this->belongsTo(Hotel::class);
     }
 }

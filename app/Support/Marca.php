@@ -2,17 +2,16 @@
 
 namespace App\Support;
 
-use App\Models\Empresa;
-use App\Models\Evento;
+use App\Models\Hotel;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 
 /**
- * Identidad visual (nombre, logo, colores y evento activo) que usan los layouts.
+ * Identidad visual del hotel (nombre, logo y colores) que usan los layouts.
  */
 final class Marca
 {
-    private const NOMBRE_GENERICO = 'Eventos Parroquiales';
+    private const NOMBRE_GENERICO = 'Control de Desayunos';
 
     private const PRIMARIO = '#1D4ED8';
 
@@ -23,11 +22,11 @@ final class Marca
     private const TEXTO_OSCURO = '#1C1917';
 
     private function __construct(
-        public readonly ?Empresa $empresa,
-        public readonly ?Evento $evento,
+        public readonly ?Hotel $hotel,
         public readonly string $nombre,
         public readonly ?string $logo,
         public readonly string $iniciales,
+        public readonly string $periodo,
         public readonly string $primario,
         public readonly string $primarioContraste,
         public readonly string $secundario,
@@ -38,57 +37,31 @@ final class Marca
     public static function actual(Request $request): self
     {
         if (! $request->attributes->has(self::class)) {
-            $request->attributes->set(self::class, self::de(self::resolverEmpresa($request)));
+            $request->attributes->set(self::class, self::de(Hotel::actual()));
         }
 
         return $request->attributes->get(self::class);
     }
 
-    public static function de(?Empresa $empresa): self
+    public static function de(?Hotel $hotel): self
     {
-        $nombre = $empresa?->nombre ?: self::NOMBRE_GENERICO;
-        $primario = self::color($empresa?->color_primario, self::PRIMARIO);
-        $secundario = self::color($empresa?->color_secundario, self::SECUNDARIO);
+        $nombre = $hotel?->nombre ?: self::NOMBRE_GENERICO;
 
         return new self(
-            empresa: $empresa,
-            evento: $empresa?->eventoActivo,
+            hotel: $hotel,
             nombre: $nombre,
-            logo: self::urlLogo($empresa?->logo_url),
+            logo: self::urlLogo($hotel?->logo),
             iniciales: self::iniciales($nombre),
-            primario: $primario,
-            primarioContraste: self::contraste($primario),
-            secundario: $secundario,
-            secundarioContraste: self::contraste($secundario),
+            // Solo para mostrar: no crea el periodo.
+            periodo: 'Periodo '.now()->timezone(config('app.timezone'))->format('Y-m'),
+            primario: self::PRIMARIO,
+            primarioContraste: self::contraste(self::PRIMARIO),
+            secundario: self::SECUNDARIO,
+            secundarioContraste: self::contraste(self::SECUNDARIO),
         );
     }
 
-    /**
-     * Con sesión iniciada: la empresa de trabajo (la propia, o la elegida por el superadmin).
-     * Sin sesión:
-     * 1. La indicada con ?empresa=slug o con el subdominio (purisima.dominio.com).
-     * 2. La única empresa activa. Si hay varias y no hay pista, marca genérica.
-     */
-    private static function resolverEmpresa(Request $request): ?Empresa
-    {
-        if ($request->user()) {
-            return EmpresaDeTrabajo::para($request);
-        }
-
-        $activas = fn () => Empresa::query()->where('activo', true);
-
-        foreach ([$request->query('empresa'), Str::before($request->getHost(), '.')] as $slug) {
-            if (is_string($slug) && $slug !== '' && $empresa = $activas()->where('slug', $slug)->first()) {
-                return $empresa;
-            }
-        }
-
-        $candidatas = $activas()->limit(2)->get();
-
-        return $candidatas->count() === 1 ? $candidatas->first() : null;
-    }
-
-    /** `logo_url` admite una URL completa o una ruta del disco público (logos/archivo.png). */
+    /** `logo` admite una URL completa o una ruta del disco público (logos/archivo.png). */
     private static function urlLogo(?string $ruta): ?string
     {
         if (blank($ruta)) {
@@ -106,12 +79,6 @@ final class Marca
             ->take(2)
             ->map(fn (string $palabra) => Str::upper(Str::substr($palabra, 0, 1)))
             ->implode('');
-    }
-
-    /** Solo se aceptan colores #RRGGBB, porque se imprimen dentro de una hoja de estilos. */
-    private static function color(?string $valor, string $porDefecto): string
-    {
-        return preg_match('/^#[0-9a-f]{6}\z/i', (string) $valor) ? $valor : $porDefecto;
     }
 
     /** Texto claro u oscuro, según cuál contraste más con el fondo (fórmula WCAG). */

@@ -46,12 +46,12 @@ Objetivo: proyecto Laravel corriendo en Wamp, conectado a MySQL y al ICG de desa
 
 ### 1.1 Modelo de datos
 Objetivo: la base `ghdesayuno` completa según `CLAUDE.md` §5, con lo que no aplica del sistema base retirado.
-- [ ] Revisión de `purisima`: qué se reutiliza, adapta o retira, anotado en `docs/DECISIONES.md`.
-- [ ] Migraciones de todas las tablas, con claves foráneas, únicos y la restricción `CHECK (consumidos <= cantidad)`.
-- [ ] Retiro de lo que no aplica: lotes preimpresos, pagos, vista pública `/t/{codigo}`, nombre libre del cliente, categorías.
-- [ ] Modelos Eloquent con relaciones y estados como constantes.
-- [ ] `Periodo::actual($hotel)`: crea el periodo del mes si no existe.
-- [ ] Seeder de desarrollo con datos inventados: GHINN, 3 restaurantes, comidas de cada tipo, un usuario por rol.
+- [x] Revisión de `purisima`: qué se reutiliza, adapta o retira, anotado en `docs/DECISIONES.md`.
+- [x] Migraciones de todas las tablas, con claves foráneas, únicos y la restricción `CHECK (consumidos <= cantidad)`.
+- [x] Retiro de lo que no aplica: lotes preimpresos, pagos, vista pública `/t/{codigo}`, nombre libre del cliente, categorías.
+- [x] Modelos Eloquent con relaciones y estados como constantes.
+- [x] `Periodo::actual($hotel)`: crea el periodo del mes si no existe.
+- [x] Seeder de desarrollo con datos inventados: GHINN, 3 restaurantes, comidas de cada tipo, un usuario por rol.
 - Cierre: pruebas **P1.1**.
 
 ### 1.2 Acceso, roles y auditoría

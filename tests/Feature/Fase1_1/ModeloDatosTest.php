@@ -1,0 +1,216 @@
+<?php
+
+namespace Tests\Feature\Fase1_1;
+
+use App\Models\Auditoria;
+use App\Models\Hotel;
+use App\Models\Periodo;
+use App\Models\Producto;
+use App\Models\ReservaRef;
+use App\Models\Tarjeta;
+use App\Models\TarjetaLinea;
+use App\Models\User;
+use Illuminate\Database\QueryException;
+use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use LogicException;
+use Tests\TestCase;
+
+class ModeloDatosTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected bool $seed = true;
+
+    private function hotel(): Hotel
+    {
+        return Hotel::actual();
+    }
+
+    private function reserva(string $numero = 'R-1001'): ReservaRef
+    {
+        return ReservaRef::create([
+            'num_reserva' => $numero, 'check_in' => '2026-12-10', 'check_out' => '2026-12-12', 'estado_icg' => 3,
+            'id_pagador_icg' => 'P-1', 'nombre_pagador' => 'Pagador de Prueba', 'leida_en' => now(),
+        ]);
+    }
+
+    private function tarjeta(array $datos = []): Tarjeta
+    {
+        $datos['reserva_ref_id'] ??= $this->reserva()->id;
+
+        return Tarjeta::create($datos + [
+            'codigo' => 'ABC234', 'token_qr' => str_repeat('a', 64),
+            'valido_desde' => '2026-12-10', 'valido_hasta' => '2026-12-12', 'total_usd' => 24, 'estado' => Tarjeta::ACTIVA,
+            'origen' => Tarjeta::RECEPCION, 'emitida_en' => now(),
+        ]);
+    }
+
+    public function test_p1_1_01_migraciones_y_seeder_dejan_el_hotel_y_un_usuario_por_rol(): void
+    {
+        $this->assertSame(1, Hotel::count());
+        $this->assertSame('GHINN', Hotel::actual()->codigo);
+
+        foreach (User::ROLES as $rol) {
+            $this->assertTrue(User::where('rol', $rol)->exists(), "Falta un usuario con rol {$rol}");
+        }
+
+        $this->assertSame(User::ADMIN_ALL, User::where('usuario', 'jsantana')->value('rol'));
+        $this->assertSame(3, $this->hotel()->restaurantes()->count());
+
+        foreach (Producto::TIPOS as $tipo) {
+            $this->assertTrue($this->hotel()->productos()->where('tipo', $tipo)->exists(), "Falta una comida de tipo {$tipo}");
+        }
+    }
+
+    public function test_p1_1_02_la_base_impide_consumidos_por_encima_de_cantidad(): void
+    {
+        $linea = TarjetaLinea::create([
+            'tarjeta_id' => $this->tarjeta()->id, 'producto_id' => Producto::first()->id, 'cantidad' => 2, 'precio_venta_usd' => 12,
+        ]);
+
+        $this->expectException(QueryException::class);
+
+        // Directo a la base, sin pasar por ninguna validación de la aplicación.
+        DB::table('tarjeta_lineas')->where('id', $linea->id)->update(['consumidos' => 3]);
+    }
+
+    public function test_p1_1_03_periodo_actual_crea_el_del_mes_del_servidor_en_caracas(): void
+    {
+        Periodo::query()->delete();
+        // 2027-01-01 02:00 UTC todavía es 31 de diciembre en Caracas (UTC-4).
+        Carbon::setTestNow(Carbon::parse('2027-01-01 02:00:00', 'UTC'));
+
+        $periodo = Periodo::actual($this->hotel());
+
+        $this->assertSame('2026-12', $periodo->codigo);
+        $this->assertSame(Periodo::ABIERTO, $periodo->estado);
+    }
+
+    public function test_p1_1_04_periodo_actual_dos_veces_no_duplica(): void
+    {
+        Carbon::setTestNow('2026-12-14 10:00:00');
+
+        $primero = Periodo::actual($this->hotel());
+        $segundo = Periodo::actual($this->hotel());
+
+        $this->assertTrue($primero->is($segundo));
+        $this->assertSame(1, Periodo::where('codigo', '2026-12')->count());
+
+        $this->expectException(UniqueConstraintViolationException::class);
+        Periodo::create(['hotel_id' => $this->hotel()->id, 'anio' => 2026, 'mes' => 12, 'codigo' => '2026-12']);
+    }
+
+    public function test_p1_1_05_periodo_actual_en_el_cambio_de_mes(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-12-31 23:59:59', 'America/Caracas'));
+        $this->assertSame('2026-12', Periodo::actual($this->hotel())->codigo);
+
+        Carbon::setTestNow(Carbon::parse('2027-01-01 00:00:00', 'America/Caracas'));
+        $this->assertSame('2027-01', Periodo::actual($this->hotel())->codigo);
+    }
+
+    public function test_p1_1_06_la_base_rechaza_codigo_repetido(): void
+    {
+        $this->tarjeta();
+
+        $this->expectException(UniqueConstraintViolationException::class);
+        $this->tarjeta(['token_qr' => str_repeat('b', 64), 'reserva_ref_id' => $this->reserva('R-1002')->id]);
+    }
+
+    public function test_p1_1_06_la_base_rechaza_token_repetido(): void
+    {
+        $this->tarjeta();
+
+        $this->expectException(UniqueConstraintViolationException::class);
+        $this->tarjeta(['codigo' => 'XYZ789', 'reserva_ref_id' => $this->reserva('R-1002')->id]);
+    }
+
+    public function test_p1_1_07_el_modelo_impide_modificar_la_auditoria(): void
+    {
+        $registro = Auditoria::create(['momento' => now(), 'accion' => 'PRUEBA', 'entidad' => 'tarjetas', 'entidad_id' => 1]);
+
+        $this->expectException(LogicException::class);
+        $registro->update(['accion' => 'OTRA']);
+    }
+
+    public function test_p1_1_07_el_modelo_impide_borrar_la_auditoria(): void
+    {
+        $registro = Auditoria::create(['momento' => now(), 'accion' => 'PRUEBA', 'entidad' => 'tarjetas', 'entidad_id' => 1]);
+
+        $this->expectException(LogicException::class);
+        $registro->delete();
+    }
+
+    public function test_p1_1_07_el_modelo_impide_modificar_o_borrar_auditoria_en_masa(): void
+    {
+        Auditoria::create(['momento' => now(), 'accion' => 'PRUEBA', 'entidad' => 'tarjetas', 'entidad_id' => 1]);
+
+        try {
+            Auditoria::where('accion', 'PRUEBA')->update(['accion' => 'OTRA']);
+            $this->fail('La actualización masiva debió rechazarse.');
+        } catch (LogicException) {
+        }
+
+        $this->expectException(LogicException::class);
+        Auditoria::where('accion', 'PRUEBA')->delete();
+    }
+
+    public function test_p1_1_08_no_quedan_tablas_del_sistema_base_que_no_aplican(): void
+    {
+        foreach (['pagos', 'categorias', 'empresas', 'eventos', 'puestos', 'venta_items', 'entregas_log'] as $tabla) {
+            $this->assertFalse(Schema::hasTable($tabla), "La tabla {$tabla} no debería existir");
+        }
+
+        $this->get('/t/ABC234')->assertNotFound();
+    }
+
+    public function test_una_sola_tarjeta_activa_por_reserva(): void
+    {
+        $primera = $this->tarjeta();
+
+        try {
+            $this->tarjeta(['codigo' => 'XYZ789', 'token_qr' => str_repeat('b', 64), 'reserva_ref_id' => $primera->reserva_ref_id]);
+            $this->fail('La base debió rechazar una segunda tarjeta activa para la misma reserva.');
+        } catch (UniqueConstraintViolationException) {
+        }
+
+        // Anulada la primera, la reserva puede tener una nueva.
+        $primera->update(['estado' => Tarjeta::ANULADA]);
+        $nueva = $this->tarjeta(['codigo' => 'XYZ789', 'token_qr' => str_repeat('b', 64), 'reserva_ref_id' => $primera->reserva_ref_id]);
+
+        $this->assertTrue($nueva->exists);
+    }
+
+    public function test_solo_una_version_abierta_por_codigo_de_comida(): void
+    {
+        $comida = Producto::where('codigo', 'DES-AME')->first();
+
+        $this->expectException(UniqueConstraintViolationException::class);
+        Producto::create($comida->only(['hotel_id', 'tipo', 'codigo', 'nombre', 'precio_venta_usd', 'costo_base_usd']) + ['version' => 2]);
+    }
+
+    public function test_la_base_impide_un_costo_mayor_que_el_precio_de_venta(): void
+    {
+        $this->expectException(QueryException::class);
+
+        Producto::create([
+            'hotel_id' => $this->hotel()->id, 'tipo' => Producto::CENA, 'codigo' => 'CEN-X', 'nombre' => 'Cena X',
+            'precio_venta_usd' => 10, 'costo_base_usd' => 11,
+        ]);
+    }
+
+    public function test_costo_de_un_restaurante_usa_el_propio_o_el_base(): void
+    {
+        [$conPropio, $sinPropio] = $this->hotel()->restaurantes()->orderBy('id')->take(2)->get();
+        $desayuno = Producto::where('codigo', 'DES-AME')->first();
+
+        $conPropio->costos()->create(['producto_codigo' => 'DES-AME', 'costo_usd' => 8, 'vigente_desde' => now()]);
+
+        $this->assertSame('8.00', $conPropio->costoDe($desayuno));
+        $this->assertSame('9.00', $sinPropio->costoDe($desayuno));
+    }
+}

@@ -66,6 +66,6 @@ En desarrollo, todo correo y WhatsApp se desvía a destinos de prueba (`MAIL_DES
 | Fase | Contenido | Estado |
 |---|---|---|
 | 0 | Entorno | Cerrada (`fase-0`) |
-| 1 | Modelo de datos, acceso y roles, administración del hotel, conexión con el ICG | Pendiente |
+| 1 | Modelo de datos, acceso y roles, administración del hotel, conexión con el ICG | En curso: 1.1 cerrada (`fase-1.1`) |
 | 2 | Vender y asignar, envíos, buscar y anular, lectura y entrega | Pendiente |
 | 3 | Tasa, cierre y reportes, tableros, despliegue en los tres hoteles | Pendiente |

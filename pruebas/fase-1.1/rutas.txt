@@ -1,0 +1,9 @@
+
+ GET|HEAD / .. inicio › routes/web.php:7
+ GET|HEAD login .. login › Auth\SesionController@create
+ POST login .. login.store › Auth\SesionController@store
+ POST logout .. logout › Auth\SesionController@destroy
+ GET|HEAD panel .. inicio.panel
+
+ Showing [5] routes
+

@@ -20,17 +20,10 @@
                 <x-logo-empresa :marca="$marca" class="size-11 text-base" />
 
                 <span class="min-w-0">
-                    <span class="block truncate text-base leading-tight font-extrabold">{{ $marca->evento?->nombre ?? 'Sin evento activo' }}</span>
+                    <span class="block truncate text-base leading-tight font-extrabold">{{ $marca->periodo }}</span>
                     <span class="block truncate text-xs font-bold text-stone-600">{{ $marca->nombre }} · {{ $usuario->name }}</span>
                 </span>
             </a>
-
-            @if (in_array($usuario->rol, ['admin', 'superadmin'], true))
-                <a href="{{ route('admin.dashboard') }}" class="btn btn-secundario min-w-12 px-3">
-                    <x-icono nombre="panel" class="size-5" />
-                    <span class="sr-only sm:not-sr-only">Panel</span>
-                </a>
-            @endif
 
             <form method="POST" action="{{ route('logout') }}" data-confirmar="¿Quieres cerrar tu sesión?">
                 @csrf

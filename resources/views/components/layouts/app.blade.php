@@ -19,7 +19,7 @@
                 <span class="min-w-0">
                     <span class="block truncate text-base leading-tight font-extrabold sm:text-lg">{{ $marca->nombre }}</span>
                     <span class="block truncate text-sm font-semibold text-stone-600">
-                        {{ $marca->evento?->nombre ?? 'Sin evento activo' }}
+                        {{ $marca->periodo }}
                     </span>
                 </span>
             </a>
@@ -53,10 +53,6 @@
                 {{ $usuario->etiquetaRol() }}
             </p>
         </div>
-
-        @if (request()->routeIs('admin.*'))
-            <x-admin.nav :empresa="$marca->empresa" />
-        @endif
 
         <x-alertas />
 

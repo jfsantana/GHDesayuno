@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites>
+  <testsuite name="C:\wamp64\www\GHDesayuno\phpunit.xml" tests="23" assertions="54" errors="0" failures="0" skipped="0" time="6.795113">
+    <testsuite name="Unit" tests="1" assertions="1" errors="0" failures="0" skipped="0" time="0.003892">
+      <testsuite name="Tests\Unit\ExampleTest" file="C:\wamp64\www\GHDesayuno\tests\Unit\ExampleTest.php" tests="1" assertions="1" errors="0" failures="0" skipped="0" time="0.003892">
+        <testcase name="test_that_true_is_true" file="C:\wamp64\www\GHDesayuno\tests\Unit\ExampleTest.php" line="12" class="Tests\Unit\ExampleTest" classname="Tests.Unit.ExampleTest" assertions="1" time="0.003892"/>
+      </testsuite>
+    </testsuite>
+    <testsuite name="Feature" tests="22" assertions="53" errors="0" failures="0" skipped="0" time="6.791220">
+      <testsuite name="Tests\Feature\Fase0\DesvioPruebasTest" file="C:\wamp64\www\GHDesayuno\tests\Feature\Fase0\DesvioPruebasTest.php" tests="5" assertions="6" errors="0" failures="0" skipped="0" time="0.460171">
+        <testcase name="test_p0_05_correo_fuera_de_production_sale_al_buzon_de_desvio" file="C:\wamp64\www\GHDesayuno\tests\Feature\Fase0\DesvioPruebasTest.php" line="17" class="Tests\Feature\Fase0\DesvioPruebasTest" classname="Tests.Feature.Fase0.DesvioPruebasTest" assertions="2" time="0.313490"/>
+        <testcase name="test_p0_05_correo_fuera_de_production_sin_buzon_de_desvio_va_al_log" file="C:\wamp64\www\GHDesayuno\tests\Feature\Fase0\DesvioPruebasTest.php" line="30" class="Tests\Feature\Fase0\DesvioPruebasTest" classname="Tests.Feature.Fase0.DesvioPruebasTest" assertions="1" time="0.039628"/>
+        <testcase name="test_p0_05_whatsapp_fuera_de_production_sale_al_numero_de_desvio" file="C:\wamp64\www\GHDesayuno\tests\Feature\Fase0\DesvioPruebasTest.php" line="39" class="Tests\Feature\Fase0\DesvioPruebasTest" classname="Tests.Feature.Fase0.DesvioPruebasTest" assertions="1" time="0.035449"/>
+        <testcase name="test_p0_05_whatsapp_fuera_de_production_sin_desvio_no_se_envia" file="C:\wamp64\www\GHDesayuno\tests\Feature\Fase0\DesvioPruebasTest.php" line="46" class="Tests\Feature\Fase0\DesvioPruebasTest" classname="Tests.Feature.Fase0.DesvioPruebasTest" assertions="1" time="0.038099"/>
+        <testcase name="test_p0_05_en_production_el_whatsapp_va_a_su_destino" file="C:\wamp64\www\GHDesayuno\tests\Feature\Fase0\DesvioPruebasTest.php" line="53" class="Tests\Feature\Fase0\DesvioPruebasTest" classname="Tests.Feature.Fase0.DesvioPruebasTest" assertions="1" time="0.033504"/>
+      </testsuite>
+      <testsuite name="Tests\Feature\Fase1_1\AplicacionArrancaTest" file="C:\wamp64\www\GHDesayuno\tests\Feature\Fase1_1\AplicacionArrancaTest.php" tests="2" assertions="7" errors="0" failures="0" skipped="0" time="4.682777">
+        <testcase name="test_el_inicio_de_sesion_muestra_el_hotel" file="C:\wamp64\www\GHDesayuno\tests\Feature\Fase1_1\AplicacionArrancaTest.php" line="15" class="Tests\Feature\Fase1_1\AplicacionArrancaTest" classname="Tests.Feature.Fase1_1.AplicacionArrancaTest" assertions="3" time="4.474607"/>
+        <testcase name="test_el_administrador_principal_entra_al_panel" file="C:\wamp64\www\GHDesayuno\tests\Feature\Fase1_1\AplicacionArrancaTest.php" line="20" class="Tests\Feature\Fase1_1\AplicacionArrancaTest" classname="Tests.Feature.Fase1_1.AplicacionArrancaTest" assertions="4" time="0.208171"/>
+      </testsuite>
+      <testsuite name="Tests\Feature\Fase1_1\ModeloDatosTest" file="C:\wamp64\www\GHDesayuno\tests\Feature\Fase1_1\ModeloDatosTest.php" tests="15" assertions="40" errors="0" failures="0" skipped="0" time="1.648273">
+        <testcase name="test_p1_1_01_migraciones_y_seeder_dejan_el_hotel_y_un_usuario_por_rol" file="C:\wamp64\www\GHDesayuno\tests\Feature\Fase1_1\ModeloDatosTest.php" line="52" class="Tests\Feature\Fase1_1\ModeloDatosTest" classname="Tests.Feature.Fase1_1.ModeloDatosTest" assertions="14" time="0.162657"/>
+        <testcase name="test_p1_1_02_la_base_impide_consumidos_por_encima_de_cantidad" file="C:\wamp64\www\GHDesayuno\tests\Feature\Fase1_1\ModeloDatosTest.php" line="69" class="Tests\Feature\Fase1_1\ModeloDatosTest" classname="Tests.Feature.Fase1_1.ModeloDatosTest" assertions="1" time="0.127544"/>
+        <testcase name="test_p1_1_03_periodo_actual_crea_el_del_mes_del_servidor_en_caracas" file="C:\wamp64\www\GHDesayuno\tests\Feature\Fase1_1\ModeloDatosTest.php" line="81" class="Tests\Feature\Fase1_1\ModeloDatosTest" classname="Tests.Feature.Fase1_1.ModeloDatosTest" assertions="2" time="0.105503"/>
+        <testcase name="test_p1_1_04_periodo_actual_dos_veces_no_duplica" file="C:\wamp64\www\GHDesayuno\tests\Feature\Fase1_1\ModeloDatosTest.php" line="93" class="Tests\Feature\Fase1_1\ModeloDatosTest" classname="Tests.Feature.Fase1_1.ModeloDatosTest" assertions="3" time="0.123973"/>
+        <testcase name="test_p1_1_05_periodo_actual_en_el_cambio_de_mes" file="C:\wamp64\www\GHDesayuno\tests\Feature\Fase1_1\ModeloDatosTest.php" line="107" class="Tests\Feature\Fase1_1\ModeloDatosTest" classname="Tests.Feature.Fase1_1.ModeloDatosTest" assertions="2" time="0.138175"/>
+        <testcase name="test_p1_1_06_la_base_rechaza_codigo_repetido" file="C:\wamp64\www\GHDesayuno\tests\Feature\Fase1_1\ModeloDatosTest.php" line="116" class="Tests\Feature\Fase1_1\ModeloDatosTest" classname="Tests.Feature.Fase1_1.ModeloDatosTest" assertions="1" time="0.130803"/>
+        <testcase name="test_p1_1_06_la_base_rechaza_token_repetido" file="C:\wamp64\www\GHDesayuno\tests\Feature\Fase1_1\ModeloDatosTest.php" line="124" class="Tests\Feature\Fase1_1\ModeloDatosTest" classname="Tests.Feature.Fase1_1.ModeloDatosTest" assertions="1" time="0.149532"/>
+        <testcase name="test_p1_1_07_el_modelo_impide_modificar_la_auditoria" file="C:\wamp64\www\GHDesayuno\tests\Feature\Fase1_1\ModeloDatosTest.php" line="132" class="Tests\Feature\Fase1_1\ModeloDatosTest" classname="Tests.Feature.Fase1_1.ModeloDatosTest" assertions="1" time="0.126615"/>
+        <testcase name="test_p1_1_07_el_modelo_impide_borrar_la_auditoria" file="C:\wamp64\www\GHDesayuno\tests\Feature\Fase1_1\ModeloDatosTest.php" line="140" class="Tests\Feature\Fase1_1\ModeloDatosTest" classname="Tests.Feature.Fase1_1.ModeloDatosTest" assertions="1" time="0.090049"/>
+        <testcase name="test_p1_1_07_el_modelo_impide_modificar_o_borrar_auditoria_en_masa" file="C:\wamp64\www\GHDesayuno\tests\Feature\Fase1_1\ModeloDatosTest.php" line="148" class="Tests\Feature\Fase1_1\ModeloDatosTest" classname="Tests.Feature.Fase1_1.ModeloDatosTest" assertions="1" time="0.047739"/>
+        <testcase name="test_p1_1_08_no_quedan_tablas_del_sistema_base_que_no_aplican" file="C:\wamp64\www\GHDesayuno\tests\Feature\Fase1_1\ModeloDatosTest.php" line="162" class="Tests\Feature\Fase1_1\ModeloDatosTest" classname="Tests.Feature.Fase1_1.ModeloDatosTest" assertions="8" time="0.123135"/>
+        <testcase name="test_una_sola_tarjeta_activa_por_reserva" file="C:\wamp64\www\GHDesayuno\tests\Feature\Fase1_1\ModeloDatosTest.php" line="171" class="Tests\Feature\Fase1_1\ModeloDatosTest" classname="Tests.Feature.Fase1_1.ModeloDatosTest" assertions="1" time="0.112503"/>
+        <testcase name="test_solo_una_version_abierta_por_codigo_de_comida" file="C:\wamp64\www\GHDesayuno\tests\Feature\Fase1_1\ModeloDatosTest.php" line="188" class="Tests\Feature\Fase1_1\ModeloDatosTest" classname="Tests.Feature.Fase1_1.ModeloDatosTest" assertions="1" time="0.076183"/>
+        <testcase name="test_la_base_impide_un_costo_mayor_que_el_precio_de_venta" file="C:\wamp64\www\GHDesayuno\tests\Feature\Fase1_1\ModeloDatosTest.php" line="196" class="Tests\Feature\Fase1_1\ModeloDatosTest" classname="Tests.Feature.Fase1_1.ModeloDatosTest" assertions="1" time="0.059389"/>
+        <testcase name="test_costo_de_un_restaurante_usa_el_propio_o_el_base" file="C:\wamp64\www\GHDesayuno\tests\Feature\Fase1_1\ModeloDatosTest.php" line="206" class="Tests\Feature\Fase1_1\ModeloDatosTest" classname="Tests.Feature.Fase1_1.ModeloDatosTest" assertions="2" time="0.074473"/>
+      </testsuite>
+    </testsuite>
+  </testsuite>
+</testsuites>

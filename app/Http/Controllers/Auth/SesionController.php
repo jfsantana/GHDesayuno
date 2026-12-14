@@ -32,14 +32,11 @@ class SesionController extends Controller
 
     public function destroy(Request $request): RedirectResponse
     {
-        // Conserva el branding de su iglesia en la pantalla de acceso.
-        $slug = $request->user()->empresa?->slug;
-
         Auth::logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect()->route('login', array_filter(['empresa' => $slug]))
+        return redirect()->route('login')
             ->with('exito', 'Cerraste sesión correctamente.');
     }
 }

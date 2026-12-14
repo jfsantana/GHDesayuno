@@ -118,7 +118,16 @@ Registro de decisiones técnicas. Agregar al final con fecha; no borrar las ante
 | entregas_log | consumos (con periodo, restaurante, tasa y Bs) |
 | vista pública `/t/{codigo}` | **se retira** (el QR viaja por correo y WhatsApp) |
 | nombre_cliente libre | reserva validada en el ICG |
-| cierre de caja + CSV | cierre de periodo con dos reportes y huella |
+| cierre de caja + CSV | cierre de periodo con dos reportes PDF y huella |
+| superadmin | admin_all (soporte, solo jsantana) |
+| — | gerente_hotel (nuevo) |
+
+### 3.1 Revisión de `purisima` en la Fase 1.1 (2026-12-14)
+- **Se conserva:** acceso (`SesionController`, `LoginRequest` con límite de intentos), middleware `rol`, layouts y componentes de pantalla, estilos, `Dinero`, `Marca` (ahora toma el hotel), `DesvioPruebas`, JavaScript de caja y despacho (se adapta en Fase 2).
+- **Se retira de GHDesayuno** (sigue intacto en `purisima` como referencia para adaptar pantallas en 1.2, 1.3 y Fase 2): modelos, migraciones, controladores, vistas y pruebas de empresas, eventos, puestos, productos por puesto, categorías, tarjetas en lote, venta, pagos, despacho, cierre CSV, vista pública `/t/{codigo}` y comando `tarjetas:demo`.
+- **Mientras llegan las pantallas de cada rol** (1.2), todos entran a una pantalla provisional `/panel`.
+- **Seeder en production:** no hay forma de comparar con la clave de desarrollo sin escribirla en el código; por eso exige al menos 12 caracteres (la de desarrollo tiene menos).
+- **Una versión abierta por comida y un costo vigente por restaurante y comida:** columnas generadas únicas en MySQL (igual que la tarjeta activa por reserva).
 
 ## 4. Abiertas (reglas de negocio por definir)
 

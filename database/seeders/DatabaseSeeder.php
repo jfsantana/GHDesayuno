@@ -2,129 +2,100 @@
 
 namespace Database\Seeders;
 
-use App\Models\Empresa;
+use App\Models\Hotel;
+use App\Models\Periodo;
+use App\Models\Producto;
 use App\Models\User;
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
+use RuntimeException;
 
+/**
+ * Siempre: el hotel de la instalación, el periodo del mes y el administrador principal (jsantana).
+ * Solo fuera de production: restaurantes, comidas y un usuario de cada rol, con datos INVENTADOS
+ * (nunca datos reales de GESTION_RECREO).
+ */
 class DatabaseSeeder extends Seeder
 {
-    use WithoutModelEvents;
+    /** En production la clave del administrador debe ser larga: la de desarrollo no lo es. */
+    private const LARGO_MINIMO_CLAVE_PRODUCCION = 12;
 
-    /**
-     * Datos de PRUEBA. Las contraseñas/PIN son débiles a propósito:
-     * no ejecutar este seeder en producción.
-     */
     public function run(): void
     {
-        DB::transaction(function () {
-            $empresa = Empresa::create([
-                'nombre' => 'Parroquia La Purísima',
-                'slug' => 'purisima',
-                'color_primario' => '#1D4ED8',
-                'color_secundario' => '#F59E0B',
-                'mensaje_ticket' => '¡Gracias por apoyar a tu parroquia! Dios te bendiga.',
+        $usuario = (string) env('ADMIN_USUARIO', 'jsantana');
+        $clave = (string) env('ADMIN_PASSWORD', '');
+
+        $this->validarClave($clave);
+
+        DB::transaction(function () use ($usuario, $clave) {
+            $hotel = Hotel::firstOrCreate(['codigo' => 'GHINN'], [
+                'nombre' => 'GH Guaparo Inn',
+                'ciudad' => 'Valencia',
+                'nombre_remitente' => 'GH Guaparo Inn',
+                'mensaje_huesped' => 'Muéstrala en el restaurante del hotel que prefieras.',
+            ]);
+
+            Periodo::actual($hotel);
+
+            User::updateOrCreate(['usuario' => $usuario], [
+                'name' => 'Jesús Santana',
+                'rol' => User::ADMIN_ALL,
+                'password' => $clave,
                 'activo' => true,
             ]);
 
-            $evento = $empresa->eventos()->create([
-                'nombre' => 'Bazar Navideño 2026',
-                'fecha_evento' => '2026-12-13',
-                'tasa_cambio' => 40.00, // Valor de ejemplo
-                'activo' => true,
-            ]);
-
-            // Puesto => [ubicación, [producto => precio]]
-            $catalogo = [
-                'Puesto 1 - Comida y Tortas' => ['Patio central', [
-                    'Porción de torta' => 2.00,
-                    'Hallaca navideña' => 3.50,
-                ]],
-                'Puesto 2 - Tómbola' => ['Entrada principal', [
-                    'Boleto de tómbola' => 1.00,
-                    'Combo 3 boletos de tómbola' => 2.50,
-                ]],
-                'Puesto 3 - Bebidas' => ['Salón parroquial', [
-                    'Refresco' => 1.00,
-                    'Vaso de ponche crema' => 1.50,
-                ]],
-            ];
-
-            $puestos = [];
-
-            foreach ($catalogo as $nombre => [$ubicacion, $productos]) {
-                $puesto = $evento->puestos()->create([
-                    'nombre' => $nombre,
-                    'ubicacion' => $ubicacion,
-                    'activo' => true,
-                ]);
-
-                foreach ($productos as $producto => $precio) {
-                    $puesto->productos()->create([
-                        'evento_id' => $evento->id,
-                        'nombre' => $producto,
-                        'precio' => $precio,
-                        'activo' => true,
-                    ]);
-                }
-
-                $puestos[] = $puesto;
-            }
-
-            $usuarios = [
-                [
-                    'empresa_id' => null,
-                    'name' => 'Super Administrador',
-                    'usuario' => 'superadmin',
-                    'email' => 'superadmin@purisima.test',
-                    'password' => 'super1234',
-                    'rol' => 'superadmin',
-                    'puesto_id' => null,
-                ],
-                [
-                    'empresa_id' => $empresa->id,
-                    'name' => 'Administrador La Purísima',
-                    'usuario' => 'admin',
-                    'email' => 'admin@purisima.test',
-                    'password' => 'admin1234',
-                    'rol' => 'admin',
-                    'puesto_id' => null,
-                ],
-                [
-                    'empresa_id' => $empresa->id,
-                    'name' => 'Cajero de Prueba',
-                    'usuario' => 'caja',
-                    'email' => 'caja@purisima.test',
-                    'password' => '1234',
-                    'rol' => 'caja',
-                    'puesto_id' => null,
-                ],
-                [
-                    'empresa_id' => $empresa->id,
-                    'name' => 'Voluntario Puesto 1',
-                    'usuario' => 'puesto1',
-                    'email' => 'puesto1@purisima.test',
-                    'password' => '1111',
-                    'rol' => 'puesto',
-                    'puesto_id' => $puestos[0]->id,
-                ],
-            ];
-
-            // El cast 'hashed' del modelo User cifra la contraseña al guardar.
-            foreach ($usuarios as $datos) {
-                User::create([...$datos, 'activo' => true]);
+            if (! app()->environment('production')) {
+                $this->datosDeDesarrollo($hotel, $clave);
             }
         });
+    }
 
-        $this->command?->table(
-            ['Usuario', 'Contraseña / PIN', 'Rol'],
-            [
-                ['superadmin', 'super1234', 'superadmin'],
-                ['admin', 'admin1234', 'admin'],
-                ['caja', '1234', 'caja'],
-                ['puesto1', '1111', 'puesto (Puesto 1)'],
-            ]
-        );
+    private function validarClave(string $clave): void
+    {
+        if ($clave === '') {
+            throw new RuntimeException('Falta ADMIN_PASSWORD en el .env.');
+        }
+
+        if (app()->environment('production') && mb_strlen($clave) < self::LARGO_MINIMO_CLAVE_PRODUCCION) {
+            throw new RuntimeException('En production ADMIN_PASSWORD debe tener al menos '.self::LARGO_MINIMO_CLAVE_PRODUCCION.' caracteres y no puede ser la de desarrollo.');
+        }
+    }
+
+    /** Datos inventados para desarrollo: 3 restaurantes, comidas de cada tipo y un usuario por rol. */
+    private function datosDeDesarrollo(Hotel $hotel, string $clave): void
+    {
+        $restaurantes = collect([
+            ['nombre' => 'Restaurante Las Palmas', 'empresa' => 'Inversiones Palmas, C.A.', 'rif' => 'J-00000001-0', 'email' => 'palmas@restaurante.test'],
+            ['nombre' => 'Café del Lobby', 'empresa' => 'Café Lobby, C.A.', 'rif' => 'J-00000002-0', 'email' => 'lobby@restaurante.test'],
+            ['nombre' => 'Terraza Guaparo', 'empresa' => 'Terraza Servicios, C.A.', 'rif' => 'J-00000003-0', 'email' => 'terraza@restaurante.test'],
+        ])->map(fn (array $datos) => $hotel->restaurantes()->firstOrCreate(['nombre' => $datos['nombre']], $datos + ['activo' => true]));
+
+        $comidas = [
+            ['DES-AME', Producto::DESAYUNO, 'Desayuno americano', 12.00, 9.00],
+            ['DES-CRI', Producto::DESAYUNO, 'Desayuno criollo', 12.00, 9.00],
+            ['ALM-EJE', Producto::ALMUERZO, 'Almuerzo ejecutivo', 15.00, 11.00],
+            ['CEN-BUF', Producto::CENA, 'Cena buffet', 18.00, 13.00],
+            ['OTR-MER', Producto::OTRO, 'Merienda', 6.00, 4.00],
+        ];
+
+        foreach ($comidas as [$codigo, $tipo, $nombre, $precio, $costo]) {
+            $hotel->productos()->firstOrCreate(['codigo' => $codigo, 'version' => 1], [
+                'tipo' => $tipo, 'nombre' => $nombre, 'precio_venta_usd' => $precio, 'costo_base_usd' => $costo, 'activo' => true,
+            ]);
+        }
+
+        $usuarios = [
+            ['admin', 'Administración del hotel', User::ADMIN_HOTEL, null],
+            ['gerente', 'Gerencia del hotel', User::GERENTE_HOTEL, null],
+            ['recepcion', 'Recepción', User::RECEPCIONISTA, null],
+            ['cajero', 'Caja Las Palmas', User::CAJERO_RESTAURANTE, $restaurantes[0]->id],
+            ['restaurante', 'Administración Las Palmas', User::ADMIN_RESTAURANTE, $restaurantes[0]->id],
+        ];
+
+        foreach ($usuarios as [$usuario, $nombre, $rol, $restauranteId]) {
+            User::updateOrCreate(['usuario' => $usuario], [
+                'name' => $nombre, 'rol' => $rol, 'restaurante_id' => $restauranteId, 'password' => $clave, 'activo' => true,
+            ]);
+        }
     }
 }

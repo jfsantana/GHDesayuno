@@ -14,9 +14,14 @@ return new class extends Migration
         Schema::create('users', function (Blueprint $table) {
             $table->id();
             $table->string('name');
-            $table->string('email')->unique();
+            $table->string('usuario', 50)->unique();
+            $table->string('email')->nullable()->unique();
             $table->timestamp('email_verified_at')->nullable();
             $table->string('password');
+            // CLAUDE.md §4. admin_all es el rol de soporte (jsantana); el hotel trabaja con los otros cinco.
+            $table->enum('rol', ['admin_all', 'admin_hotel', 'gerente_hotel', 'recepcionista', 'cajero_restaurante', 'admin_restaurante'])
+                ->default('recepcionista');
+            $table->boolean('activo')->default(true);
             $table->rememberToken();
             $table->timestamps();
         });
