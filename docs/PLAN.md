@@ -1,0 +1,160 @@
+# PLAN — Fases de desarrollo y cierre
+
+Las **3 fases del contrato** (documento de alcance §5 y propuesta económica) se dividen en **fases de desarrollo** cortas. Cada fase de desarrollo se cierra con sus pruebas (`docs/PRUEBAS.md`) antes de empezar la siguiente. Una fase del contrato se cierra cuando todas sus fases de desarrollo están cerradas **y** pasa su prueba de aceptación con el hotel.
+
+| Contrato | Fases de desarrollo | Entregable al hotel (alcance §5) |
+|---|---|---|
+| — | 0 Entorno | — |
+| Fase 1. Adaptación de la base | 1.1 Datos · 1.2 Acceso · 1.3 Administración · 1.4 ICG | Restaurantes, comidas y personal de GHINN cargados y la interfaz nueva aprobada por el hotel |
+| Fase 2. Tarjetas, envío y lectura | 2.1 Asignar tarjeta · 2.2 Envíos · 2.3 Buscar y reenviar · 2.4 Lectura y entrega | GHINN genera y lee tarjetas reales una semana sin entregas por encima de lo vendido |
+| Fase 3. Reportes, tableros y despliegue | 3.1 Tasa · 3.2 Cierre y reportes · 3.3 Tableros · 3.4 Piloto GHINN · 3.5 Suites y Buenaventura | Los tres hoteles operando y el primer periodo cerrado con sus reportes en cada uno |
+
+---
+
+## Regla de cierre (aplica a TODAS las fases de desarrollo)
+Una fase de desarrollo está **cerrada** solo cuando se cumplen los siete puntos:
+
+1. **Pruebas automatizadas en verde:** `php artisan test` pasa completo, incluidas las de fases anteriores (regresión). Ninguna prueba omitida ni marcada como incompleta.
+2. **Estilo:** `vendor/bin/pint --test` sin observaciones.
+3. **Base desde cero:** las migraciones y el seeder corren sin error sobre la base de pruebas `ghdesayuno_test`.
+4. **Pruebas manuales:** el usuario ejecuta las pruebas manuales de la fase (`docs/PRUEBAS.md`) y Claude marca el resultado de cada una.
+5. **Documentos al día:** checklist de esta fase marcado, decisiones nuevas en `docs/DECISIONES.md`, y `CLAUDE.md` o `docs/SPEC.md` actualizados si cambió una regla o pantalla.
+6. **Resultados guardados:** los resultados de las pruebas de la fase quedan en `pruebas/fase-X.Y/` (ver `pruebas/README.md`).
+7. **Visto bueno:** el usuario escribe que la fase está cerrada (100%). Entonces se hace **commit** y etiqueta `fase-X.Y`. Ningún commit de código con una fase a medias.
+
+Si una prueba falla, la fase sigue abierta: se corrige y se vuelven a correr **todas** las pruebas. No se empieza la siguiente fase con pruebas en rojo.
+
+---
+
+## Fase 0. Entorno
+Objetivo: proyecto Laravel corriendo en Wamp, conectado a MySQL y al ICG de desarrollo, sin riesgo de enviar mensajes reales.
+- [x] Copiar el código de `C:\wamp64\www\purisima` (sin `.env`, `vendor`, `node_modules`, `storage/logs`, sus documentos ni el logo de la iglesia) e iniciar git propio (`main`).
+- [x] `composer install`, `npm install`, `.env` desde `.env.example` (`APP_TIMEZONE=America/Caracas`, `APP_LOCALE=es`, base `ghdesayuno`).
+- [x] Base de pruebas `ghdesayuno_test` configurada en `phpunit.xml` (MySQL, no SQLite).
+- [x] Unir el `.gitignore` de `purisima` con el existente, conservando `CLAUDE.local.md` y `.env`.
+- [x] `.env` local con `ADMIN_USUARIO` y `ADMIN_PASSWORD` según `CLAUDE.local.md`; `.env.example` con esas variables vacías.
+- [x] Extensiones `pdo_sqlsrv` y `sqlsrv` en el PHP de Wamp (CLI y Apache) + ODBC Driver 18 for SQL Server. Se usa **PHP 8.3.14** (ya traía los drivers; el `php.ini` de CLI apuntaba a la versión `nts` y se corrigió a `ts`, con respaldo `php.ini.bak-ghdesayuno`).
+- [x] Base puente `GH_DESAYUNO_ICG` y cuenta `gh_desayunos_lectura` en `DESKTOP-MVCGQ34\SQL_LOCAL_JSANTA`.
+- [x] Conexión `icg` con variables `ICG_DB_*`, apuntando a `GH_DESAYUNO_ICG`. Comprobación: `php artisan icg:probar`.
+- [x] `.env.example` con todas las variables vacías (`MAIL_*`, `WHATSAPP_*`, `ICG_DB_*`, `BCV_API_URL`, `MAIL_DESVIO_PRUEBAS`, `WHATSAPP_DESVIO_PRUEBAS`).
+- [x] `.env` de desarrollo con correo a `log` (o buzón de prueba) y WhatsApp desviado a un número de prueba. Desvío en código: `App\Support\Envios\DesvioPruebas`.
+- [x] `GESTION_RECREO` aislada de producción (confirmado el 2026-12-14).
+- [x] Vhost HTTPS en Wamp para probar la cámara: `https://ghdesayuno.local`. Hecho: `mod_ssl` activo, CA local de desarrollo confiada en Windows (usuario actual), certificado del sitio y vhost con PHP 8.3.14 por FCGI (`conf/extra/ghdesayuno-vhost.conf`). Entrada en `hosts` y reinicio de Apache hechos por el usuario.
+- Cierre: pruebas **P0** de `docs/PRUEBAS.md`.
+
+## Fase 1. Adaptación de la base (contrato)
+
+### 1.1 Modelo de datos
+Objetivo: la base `ghdesayuno` completa según `CLAUDE.md` §5, con lo que no aplica del sistema base retirado.
+- [ ] Revisión de `purisima`: qué se reutiliza, adapta o retira, anotado en `docs/DECISIONES.md`.
+- [ ] Migraciones de todas las tablas, con claves foráneas, únicos y la restricción `CHECK (consumidos <= cantidad)`.
+- [ ] Retiro de lo que no aplica: lotes preimpresos, pagos, vista pública `/t/{codigo}`, nombre libre del cliente, categorías.
+- [ ] Modelos Eloquent con relaciones y estados como constantes.
+- [ ] `Periodo::actual($hotel)`: crea el periodo del mes si no existe.
+- [ ] Seeder de desarrollo con datos inventados: GHINN, 3 restaurantes, comidas de cada tipo, un usuario por rol.
+- Cierre: pruebas **P1.1**.
+
+### 1.2 Acceso, roles y auditoría
+Objetivo: cada rol entra y ve solo lo suyo; todo queda auditado.
+- [ ] Login con usuario y contraseña, "mantener sesión", cierre por inactividad.
+- [ ] Bloqueo temporal tras 5 intentos fallidos.
+- [ ] Middleware de los 5 roles del hotel (incluido `gerente_hotel`) más `admin_all` (soporte, `jsantana`) y redirección a la pantalla de cada rol.
+- [ ] Cajero y administrativo atados a su restaurante.
+- [ ] Servicio de auditoría de solo inserción.
+- Cierre: pruebas **P1.2**.
+
+### 1.3 Administración del hotel
+Objetivo: el administrador deja el hotel listo para operar.
+- [ ] Pantalla Hotel: identidad, datos de envío editables y estado de conexiones sin credenciales.
+- [ ] Restaurantes: alta, edición, activar y desactivar.
+- [ ] Comidas: alta y edición con precio de venta y costo base; un cambio de cualquiera de los dos crea versión nueva.
+- [ ] Costos por restaurante: costo propio por comida con versión; si no hay, se usa el costo base.
+- [ ] Usuarios: alta, edición, rol, restaurante, activar y desactivar.
+- [ ] Periodos: lista del año en curso con su estado (el cierre automático llega en 3.2).
+- [ ] Interfaz con tema hotelero y el vocabulario de `CLAUDE.md` §7.
+- Cierre: pruebas **P1.3**.
+
+### 1.4 Conexión con el ICG
+Objetivo: el sistema consulta reservas y huéspedes de la réplica por la puerta controlada.
+- [ ] Levantamiento técnico sobre `GESTION_RECREO`: tablas, claves, estados que permiten el servicio, dónde viven teléfono y correo (completar `docs/ICG.md`).
+- [ ] Vistas `v_gh_reserva`, `v_gh_huesped` y procedimiento `sp_gh_actualizar_contacto` en `GH_DESAYUNO_ICG`, como scripts en `database/icg/`.
+- [ ] Permisos de `gh_desayunos_lectura`: solo `SELECT` en las vistas y `EXECUTE` en el procedimiento.
+- [ ] `IcgGateway`, implementación `IcgSqlServer` y doble `IcgFalso`.
+- Cierre: pruebas **P1.4**.
+
+**Aceptación de la Fase 1 con el hotel** (alcance §8): alta de usuarios con cada rol; consumo de prueba asignado al periodo del mes sin poder elegir otro; carga de restaurantes y comidas; consulta de una reserva real del ICG. Entregable: restaurantes, comidas y personal de GHINN cargados y la interfaz aprobada por el hotel.
+
+## Fase 2. Tarjetas, envío y lectura (contrato)
+
+### 2.1 Vender y asignar tarjeta
+- [ ] Pantalla Vender: filtros por tipo, cantidades, total USD, Vaciar.
+- [ ] Ventana Asignar tarjeta: reserva, check-in, check-out; validación en el ICG; motivo del rechazo conservando la selección.
+- [ ] Verificación y corrección de teléfono y correo, con escritura en el ICG y registro en `contacto_cambios`.
+- [ ] Emisión en una transacción: tarjeta, líneas, código legible y token QR únicos, vigencia, auditoría.
+- Cierre: pruebas **P2.1**.
+
+### 2.2 Envío por correo y WhatsApp
+- [ ] Filas en `envios` por canal y jobs con reintentos de espera creciente.
+- [ ] Correo con QR y WhatsApp con la plantilla del hotel; canales independientes.
+- [ ] Desvío obligatorio a destinos de prueba fuera de `production`.
+- [ ] Programador de tareas procesando la cola.
+- Cierre: pruebas **P2.2**.
+
+### 2.3 Buscar, reenviar y anular
+- [ ] Búsqueda por número de reserva con detalle de cada tarjeta y de sus envíos.
+- [ ] Reenvío del mismo QR por correo, WhatsApp o ambos, con verificación previa del contacto.
+- [ ] Solicitud de anulación con motivo y aprobación o rechazo por el administrador.
+- Cierre: pruebas **P2.3**.
+
+### 2.4 Lectura del QR y entrega
+- [ ] Pantalla del cajero: escáner, campo de código, disponibles por comida, Entregar 1.
+- [ ] Entrega en transacción con bloqueo, `operacion` uuid, consumo con periodo, restaurante, precio de venta, costo, tasa y costo Bs.
+- [ ] Pantalla del cajero con nombre del pagador y sin número de reserva; resultado `EN_ANULACION` sin entrega.
+- [ ] Rechazos AGOTADO, VENCIDO, ANULADO, INEXISTENTE registrados.
+- [ ] Paso automático a `CONSUMIDA` y proceso programado que marca `VENCIDA`.
+- [ ] Proceso cada 15 minutos: anula automáticamente las tarjetas de reservas en estado 6 y avisa de las que están en otro estado que no recibe comidas.
+- [ ] Al validar otra vez la reserva (venta adicional o reenvío), la vigencia toma las fechas actuales del ICG.
+- [ ] Contingencia (SPEC §9b): planilla PDF, carga de entregas en 48 h por el administrativo del restaurante, aprobación del administrador del hotel antes del corte.
+- Cierre: pruebas **P2.4**.
+
+**Aceptación de la Fase 2 con el hotel** (alcance §8): venta con reserva válida e inválida; corrección de contacto reflejada en el ICG; envío por ambos canales; búsqueda por número de reserva y reenvío con el mismo QR; lectura de cada resultado, incluidas dos lecturas simultáneas. Entregable: GHINN generando y leyendo tarjetas reales **una semana** sin entregas por encima de lo vendido.
+
+## Fase 3. Reportes, tableros y despliegue (contrato)
+
+### 3.1 Tasa de cambio
+- [ ] Tasa vigente del día desde el API BCV existente, leída a las 00:01; registro manual de respaldo con origen.
+- [ ] Sin tasa del día, el consumo usa la última registrada; alerta al administrador si tiene más de 3 días.
+- Cierre: pruebas **P3.1**.
+
+### 3.2 Cierre de periodo y reportes
+- [ ] Cierre automático del periodo a las 12:00 de la medianoche del último día del mes (00:00 del día 1), con recuperación de periodos atrasados al arrancar; el mes queda sin cambios.
+- [ ] Reporte de cobro por restaurante y reporte de conciliación del hotel, en USD y Bs, con huella en `cortes_reporte`.
+- [ ] Reportes en PDF; descarga: el administrador todos, el administrativo solo los de su restaurante.
+- [ ] Envío automático por correo de los reportes al gerente del hotel al cerrar el periodo.
+- [ ] Ajustes de cuadre (monto USD escrito a mano con su equivalente en Bs, solo `gerente_hotel`) en el periodo en curso, mostrados como un artículo más en los reportes.
+- [ ] Entregas de contingencia aprobadas después del cierre, incluidas en el periodo en curso como "Contingencia AAAA-MM".
+- [ ] Saldo vencido no consumido reportado como "a favor del hotel".
+- Cierre: pruebas **P3.2**.
+
+### 3.3 Tableros
+- [ ] Tablero del hotel: total por periodo, por año y por tipo de comida, filtro por reserva, total en bolívares, y los indicadores de pago una vez aclarados.
+- [ ] Tablero del restaurante con comidas entregadas por periodo.
+- Cierre: pruebas **P3.3**.
+
+### 3.4 Despliegue piloto en GHINN
+- [ ] Paquete de instalación, `.env.example` y scripts de cuentas de base de datos y objetos ICG.
+- [ ] Respaldos de `ghdesayuno`: **completo semanal y diferencial diario** (en MySQL, el diario se hace con el binlog), con prueba de restauración.
+- [ ] Instalación en el servidor de GHINN, conexión al ICG real y validación de las vistas.
+- [ ] Carga de restaurantes, comidas y usuarios reales; capacitación; manuales por rol en `docs/manuales/`.
+- Cierre: pruebas **P3.4**.
+
+### 3.5 GH Guaparo Suites y GH Buenaventura
+- [ ] Instalación en cada hotel con su `.env`, su ICG y sus datos.
+- Cierre: pruebas **P3.5** en cada hotel.
+
+**Aceptación de la Fase 3 con el hotel** (alcance §8): tasa del día desde el API y manual; cierre de un periodo con reportes cuadrados contra los consumos en USD y Bs; tablero del hotel y del restaurante filtrados por rol. Entregable: los tres hoteles operando, con el primer periodo cerrado y sus reportes en cada uno.
+
+---
+
+## Pendiente de aprobación (no implementar)
+- [ ] **API con el ICG** (`docs/SPEC.md` §9). Estado: **NO APROBADA**. Si se aprueba, entra como fase 2.5 con sus propias pruebas.

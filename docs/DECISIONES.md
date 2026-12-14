@@ -1,0 +1,138 @@
+# DECISIONES
+
+Registro de decisiones técnicas. Agregar al final con fecha; no borrar las anteriores.
+
+## 1. Framework: Laravel 13 (2026-12-14)
+- El sistema base `purisima` ya está en Laravel 13 y cubre cerca del 65% del requerimiento (alcance §1). Cambiar de framework tiraría ese ahorro, que es la base de la propuesta económica.
+- Trae lo que el proyecto necesita sin paquetes extra: migraciones (reemplazan a `version_esquema` de la arquitectura), colas con reintentos, programador de tareas, varias conexiones de base de datos y driver `sqlsrv` nativo.
+
+## 2. Base de datos: MySQL propia + SQL Server solo para el ICG (2026-12-14)
+- La arquitectura entregada al hotel (supuestos S2 y S3, §7) define MySQL para la base de desayunos y SQL Server solo para el ICG. Se mantiene para no contradecir lo aprobado.
+- El código del sistema base ya está probado sobre MySQL (`lockForUpdate`, restricciones).
+- Desarrollo: MySQL 9.1 de Wamp para `ghdesayuno`; SQL Server local `DESKTOP-MVCGQ34\SQL_LOCAL_JSANTA` para simular el ICG.
+- Alternativa evaluada: todo en SQL Server (un solo motor por hotel). Se descarta por ahora porque cambia la arquitectura aprobada; si el hotel no puede instalar MySQL, se revisa como cambio.
+
+## 2.1 Configuración del hotel: datos en la tabla `hoteles`, secretos en `.env` (2026-12-14)
+- En la tabla `hoteles`, editable por el administrador: identidad, correo y nombre remitente, número de WhatsApp, plantilla, texto del mensaje y correo de alertas.
+- En `.env`, solo en el servidor: SMTP con la clave de aplicación, URL y token del proveedor de WhatsApp, conexión y clave del ICG, URL del API BCV.
+- Motivos: la arquitectura aprobada (§6) exige secretos en el archivo de configuración del servidor; los respaldos de la base no deben llevar claves; cada hotel ya tiene su propio `.env`; la conexión al ICG se necesita antes de leer cualquier tabla.
+- Alternativa descartada por ahora: guardar la clave del correo cifrada en la tabla (cast `encrypted`) para que el admin la cambie. Revisable como cambio si el hotel lo pide.
+
+## 2.2 Desarrollo sobre la réplica `GESTION_RECREO` (2026-12-14)
+- El servidor SQL local tiene `GESTION_RECREO`, réplica del ICG de GHINN. Se usa para el levantamiento y las vistas en lugar de una base inventada.
+- Las vistas y el procedimiento van en una base puente aparte (`GH_DESAYUNO_ICG`) para no crear objetos en la réplica.
+- Como tiene datos reales: desvío obligatorio de correo y WhatsApp fuera de producción y sin datos reales en seeders ni pruebas.
+- La réplica está aislada y no se sincroniza con producción (confirmado por el usuario el 2026-12-14): se puede probar la escritura de contacto contra ella.
+
+## 2.3 Tasa faltante: se usa la última registrada (2026-12-14)
+- Decisión del usuario. Si el día de la entrega no hay tasa (fin de semana, feriado o falla del API), el consumo usa la última tasa registrada. La entrega al huésped nunca se bloquea por la tasa. Alerta al administrador si la última tasa tiene más de 3 días.
+
+## 2.4 Periodos: cierre automático al terminar el mes (2026-12-14)
+- Decisión del usuario. Los periodos sirven para los cortes de los restaurantes. Cada consumo queda marcado con el mes en que se entregó la comida, y el periodo se cierra solo el último día de cada mes a las 12:00 de la medianoche (00:00 del día 1), con sus reportes.
+- "12:00" se interpretó como medianoche, para que el periodo sea el mes calendario completo. Si fuera mediodía, lo entregado esa tarde caería en el mes siguiente: confirmar con el usuario si es así.
+- **Cambia lo entregado al hotel:** el documento de alcance (§4.2 y §4.8) y la arquitectura (§5 y §6) dicen que el administrador cierra el periodo a mano. Hay que actualizar esos documentos o avisarle al hotel.
+
+## 2.5 Respuestas del usuario para generar la base (2026-12-14)
+- `jsantana` tiene rol **`admin_all`**: soporte con acceso a todo, invisible para el hotel y no editable por él. No cuenta entre los 4 roles del contrato.
+- **Una sola tarjeta activa por reserva** (ver §2.9).
+- **Vigencia:** del día de check-in al día de check-out, ambos incluidos.
+- **Se puede anular una tarjeta consumida en parte:** lo consumido se mantiene y el saldo queda sin efecto.
+- **Código de la comida:** interno, no viene del ICG.
+- **Restaurante:** empresa, RIF y correo electrónico obligatorios.
+- **Reportes de cierre:** ver §2.7 (PDF y envío al gerente).
+
+## 2.6 Respuestas del usuario sobre el ICG (2026-12-14)
+- **Estados que reciben comidas:** `3` confirmada y `5` ocupada. No reciben: `1` sin confirmar y `6` anulada (ver §2.9).
+- **Reserva cancelada:** actualizado en §2.12: se anula automáticamente.
+- **Contacto de envío:** el del cliente que paga la reserva, aunque tenga varias habitaciones o huéspedes.
+
+## 2.7 Reportes y tableros (2026-12-14)
+- **Toda impresión es PDF.** Se acepta el paquete `barryvdh/laravel-dompdf`.
+- **Los reportes de cierre se envían por correo al gerente del hotel**, no a los restaurantes. Nuevo campo `hoteles.correo_gerente`. Cambia lo dicho antes (solo descarga y envío a restaurantes en la versión 2).
+- **Indicadores del tablero del hotel:** total por periodo, total por año, total por tipo de comida, filtro por reserva, total gestionado de pago, total costos en bolívares y validación de pagos.
+- **Ojo con el alcance:** el contrato cubre "2 reportes y 2 tableros". Si "validación de pagos" implica registrar pagos a los restaurantes, es una función nueva y se cotiza como cambio (15 USD/h).
+
+## 2.8 Brechas revisadas con el usuario (2026-12-14)
+- **Propósito:** es un sistema de **control, no de cobro**. Busca que las comidas que cobra cada restaurante cuadren con las emitidas por el hotel (hoy siempre difieren). No registra pagos del huésped.
+- **Saldo vencido:** queda **a favor del hotel**. No se reembolsa ni se paga al restaurante.
+- **Error en un periodo cerrado:** el periodo cerrado no se toca. Se registra un **ajuste del mes anterior** en el periodo en curso, que aparece en los reportes como un artículo más. La validación contra el ICG busca que esto sea raro.
+- **Tasa:** el monto en Bs, para el hotel y para el restaurante, es el de la tasa del día en que se marcó la comida. No se recalcula al pagar.
+- **Reserva cancelada:** actualizado en §2.12.
+- **QR al portador, sin tope diario:** quien tiene el QR consume; hay grupos de 10 a 15 personas por reserva.
+- **Respaldos:** diferencial diario y completo semanal.
+- **Datos personales:** solo se guarda el nombre del pagador. Teléfono y correo se leen del ICG y quedan enmascarados en el historial.
+- **Contingencia sin sistema:** aprobada (`docs/SPEC.md` §9b): planilla PDF, carga por el administrativo del restaurante en 48 h, validación como entrega normal con fecha y tasa reales, aprobación del administrador antes del corte (actualizado en §2.10).
+
+## 2.9 Tarjetas por reserva e indicadores (2026-12-14)
+- **Estados de la reserva en el ICG:** 1 sin confirmar (no), 3 confirmada (sí), 5 ocupada (sí), 6 anulada (no). Cualquier otro código no recibe comidas.
+- **Venta adicional:** se suma a la tarjeta activa de la reserva y se reenvía el mismo código y QR.
+- **Tarjeta nueva para la misma reserva:** sí, siempre que no tenga una activa. Con una activa y la reserva vigente, se reenvía.
+- **Restricción en la base:** una tarjeta **activa** por reserva (columna generada única en MySQL), no una por reserva.
+- **Interpretación tomada:** "activa" incluye `ANULACION_SOLICITADA`, porque todavía puede volver a `ACTIVA`. Una tarjeta `CONSUMIDA` o `VENCIDA` no es activa: se emite una nueva en vez de sumarle comidas.
+- **Indicadores confirmados:** "total gestionado de pago" = lo que el hotel debe a cada restaurante según su corte; "validación de pagos" = cuadre de comidas emitidas contra entregadas, con lo vencido aparte. No se registran pagos.
+
+## 2.10 Precios, privacidad, contingencia, ajustes y tasa (2026-12-14)
+- **Dos montos por comida:** precio de venta al huésped y costo que se paga al restaurante (menor). El corte del restaurante usa el costo. Costo por restaurante: actualizado en §2.11.
+- **Reserva y nombre nunca juntos para el restaurante:** el cajero ve el nombre del pagador, no la reserva; el reporte del restaurante lleva la reserva, no el nombre.
+- **Contingencia:** fecha fuera de check-in/check-out se rechaza siempre; lo pendiente al cierre queda fuera del reporte y, si se aprueba después, entra en el periodo en curso.
+- **Contingencia, saldo (propuesta respondiendo a tu pregunta):** sí se puede controlar desde que se carga: la línea descuenta saldo al cargarla, como pendiente, y si se rechaza el saldo vuelve. Lo que no se puede controlar es el momento de la caída: si el mismo código se usó en dos restaurantes en papel, la segunda línea que se cargue se rechaza por falta de saldo y queda registrada.
+- **Ajustes de cuadre:** monto total escrito a mano, solo el gerente del hotel, sin tarjeta ni comida.
+- **Anulación solicitada:** no se entrega comida (resultado `EN_ANULACION`, el restaurante llama al hotel) y no admite venta adicional.
+- **Tasa:** la vigente del día, leída a las 00:01.
+- **Incoherencias corregidas:** permiso de carga de contingencia al administrativo del restaurante; código de tarjeta de 6 caracteres; el mensaje saluda al pagador; periodos creados por adelantado.
+
+## 2.11 Gerente, moneda del ajuste y costos por restaurante (2026-12-14)
+- **Nuevo rol `gerente_hotel`:** el único que registra ajustes de cuadre; además ve el tablero del hotel, descarga todos los reportes y recibe los de cierre por correo. No configura, no vende ni aprueba anulaciones (confirmado). El hotel pasa de 4 a 5 roles (cambio frente al alcance §7.1).
+- **Ajuste en USD:** se escribe en dólares; se guarda y se muestra también en Bs. *Interpretación:* como el ajuste no tiene consumo propio, usa la tasa del día en que se registra.
+- **Costo por restaurante:** hoy todos cobran igual (venta 12 USD, costo 9 USD), pero se diseña para que cada restaurante tenga su costo. Costo base en la comida y costo propio opcional por restaurante.
+- **Consecuencia:** el costo ya no se fija al vender, sino **al entregar**, con el costo vigente del restaurante que entrega.
+
+## 2.12 Últimas respuestas del ICG (2026-12-14)
+- **Estados 2 y 4:** no se usan.
+- **Cambio de estadía:** con la reserva abierta (3 o 5) se adicionan comidas sin alterar lo consumido y se reenvía la tarjeta por correo y WhatsApp. La vigencia toma las fechas actuales del ICG cada vez que se valida otra vez la reserva (confirmado).
+- **Reserva cancelada (6):** la tarjeta se anula automáticamente, sin aprobación. El proceso corre cada 15 minutos (confirmado; no solo de noche) para que la tarjeta no siga sirviendo horas después de cancelada. Otros estados que no reciben comidas solo generan aviso.
+
+## 2.13 Entorno (Fase 0, 2026-12-14)
+- **PHP 8.3.14 de Wamp** para este proyecto: ya tiene `sqlsrv`/`pdo_sqlsrv` (el 8.4.0 no). `purisima` también fija la plataforma en 8.3.14.
+- **Pruebas sobre MySQL** (`ghdesayuno_test`), no SQLite: hacen falta `CHECK`, columnas generadas y `lockForUpdate` reales.
+- **Nombres de pruebas en minúsculas** (`test_p0_05_...`): Pint los exige así.
+- **P0-04 se comprueba con `php artisan icg:probar`**, no con `php artisan test`, para que las pruebas automatizadas nunca toquen el ICG.
+- **HTTPS de desarrollo:** CA propia "GHDesayuno CA desarrollo local" (solo en este equipo, almacén del usuario) y certificado para `ghdesayuno.local`, en `C:\wamp64\bin\apache\apache2.4.62.1\conf\ssl\ghdesayuno\`. `mod_ssl` y `mod_socache_shmcb` activados en `httpd.conf`. El sitio usa PHP 8.3.14 por FCGI; el resto de Wamp no cambia. Respaldos: `httpd.conf.bak-ghdesayuno` y `httpd-vhosts.conf.bak-ghdesayuno`. Para tabletas reales (Fase 3.4) se instalará la CA de cada hotel en sus equipos.
+- **Migraciones heredadas:** `ghdesayuno` tiene por ahora las tablas de `purisima`. La Fase 1 las reemplaza y necesitará `migrate:fresh` (se pedirá permiso).
+
+## 3. Equivalencias con `purisima`
+| purisima | GHDesayuno |
+|---|---|
+| empresas (iglesias) | hoteles |
+| eventos | periodos (automáticos por mes, no se eligen) |
+| puestos | restaurantes |
+| productos (con puesto de retiro) | productos/comidas (sin restaurante: se canjean en cualquiera) |
+| categorias | tipo fijo DESAYUNO/ALMUERZO/CENA/OTRO |
+| users rol caja | recepcionista (no cobra) |
+| users rol puesto | cajero_restaurante |
+| admin | admin_hotel |
+| — | admin_restaurante (nuevo) |
+| tarjetas preimpresas en lote (virgen) | tarjeta digital creada al asignar la reserva; **se retiran los lotes e impresión** |
+| venta_items | tarjeta_lineas |
+| pagos | **se retira** |
+| entregas_log | consumos (con periodo, restaurante, tasa y Bs) |
+| vista pública `/t/{codigo}` | **se retira** (el QR viaja por correo y WhatsApp) |
+| nombre_cliente libre | reserva validada en el ICG |
+| cierre de caja + CSV | cierre de periodo con dos reportes y huella |
+
+## 4. Abiertas (reglas de negocio por definir)
+
+### Antes de generar la base
+Ninguna. Todas las reglas que afectan la base están resueltas (2026-12-14).
+
+### Del levantamiento del ICG (Fase 1.4)
+Ninguna regla abierta. En el levantamiento solo se confirman nombres de tablas, claves y cómo se identifica al pagador (`docs/ICG.md`).
+
+### Fuera del alcance aprobado
+- API con el ICG (`docs/SPEC.md` §9).
+
+### Versión 2 (fuera de esta versión)
+- **Código especial del gerente cuando el ICG no responde** (arquitectura §4): requiere un código generado al azar tipo token, y eso complica esta versión. Mientras tanto, sin ICG no se emite tarjeta.
+
+### Operativas (no son reglas de negocio)
+- Proveedor de WhatsApp de cada hotel.

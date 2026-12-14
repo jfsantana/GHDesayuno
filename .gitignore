@@ -1,0 +1,37 @@
+# Datos locales del desarrollador (credenciales de desarrollo)
+CLAUDE.local.md
+.claude/settings.local.json
+
+# Entorno y secretos
+.env
+.env.backup
+.env.production
+
+
+
+# --- Unido desde purisima (Fase 0) ---
+*.log
+.DS_Store
+.phpactor.json
+.phpunit.result.cache
+/.codex
+/.cursor/
+/.idea
+/.nova
+/.phpunit.cache
+/.vscode
+/.zed
+/auth.json
+/node_modules
+/public/build
+/public/documentacion/videos
+/public/fonts-manifest.dev.json
+/public/hot
+/public/storage
+/storage/*.key
+/storage/pail
+/vendor
+_ide_helper.php
+Homestead.json
+Homestead.yaml
+Thumbs.db
