@@ -87,6 +87,8 @@ Sin número de reserva, teléfono ni correo.
 - **Descargar reporte** de su restaurante (disponible para periodos cerrados).
 
 ## 6. Tablero del hotel (Indicadores)
+**Actualizado el 2026-12-15 (DECISIONES §2.24): ver `docs/PROPUESTA-FASE-3.3.md`.**
+
 Indicadores definidos por el usuario (2026-12-14):
 - **Total por periodo** (AAAA-MM).
 - **Total por año.**

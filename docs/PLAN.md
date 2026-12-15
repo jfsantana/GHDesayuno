@@ -152,8 +152,9 @@ Detalle en `docs/PROPUESTA-FASE-2.5.md` y DECISIONES §2.21.
 - Cierre: pruebas **P3.2**.
 
 ### 3.3 Tableros
-- [ ] Tablero del hotel: total por periodo, por año y por tipo de comida, filtro por reserva, total en bolívares, y los indicadores de pago una vez aclarados.
-- [ ] Tablero del restaurante con comidas entregadas por periodo.
+- [x] Tablero del hotel (DECISIONES §2.24): resumen del periodo, total por año, a pagar por restaurante, cuadre de desayunos, búsqueda por reserva, alertas, rechazos, historial de tasas e impresión en PDF. Sin total por tipo de comida (solo hay desayunos).
+- [x] Tablero del restaurante con desayunos entregados por periodo y por día, costo en USD y Bs, contingencias por aprobar e impresión en PDF.
+- [x] Pestaña de Auditoría de consulta para el administrador.
 - Cierre: pruebas **P3.3**.
 
 ### 3.4 Despliegue piloto en GHINN

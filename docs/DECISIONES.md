@@ -216,6 +216,11 @@ Detalle en `docs/PROPUESTA-FASE-2.5.md`.
 - **Ajustes de cuadre:** se mantienen como en SPEC §7b.
 - **Cierre:** `periodos:cerrar` cada hora en producción (cubre las 00:00 del día 1 y los meses atrasados). Correo al gerente con los reportes del hotel y los consolidados de cada restaurante. Un consumo aprobado de un mes cerrado no se cambia.
 
+## 2.24 Tableros (Fase 3.3, aceptado por Jesús el 2026-12-15)
+- Se quita el total por tipo de comida (solo hay desayunos) y, en la búsqueda por reserva, "lo vendido" se cambia por lo entregado y lo no consumido.
+- Se agregan al tablero del hotel los rechazos del periodo y el historial de tasas, y una pestaña de Auditoría de consulta para el administrador; todo paginado.
+- Ver `docs/PROPUESTA-FASE-3.3.md`.
+
 ## 3. Equivalencias con `purisima`
 | purisima | GHDesayuno |
 |---|---|

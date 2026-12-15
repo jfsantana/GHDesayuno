@@ -24,8 +24,9 @@ Este documento sirve para retomar el trabajo, con Claude o sin él, sin depender
 | 2.5 | Contingencia sin sistema: planilla PDF en blanco (dompdf), carga de líneas en 48 h por el administrativo del restaurante con 8 motivos de rechazo, y aprobación o rechazo del administrador del hotel | `fase-2.5` | `pruebas/fase-2.5/` |
 | 3.1 | Tasa de cambio: solo de COTIZACIONES del ICG (nunca a mano), alerta al administrador con más de 3 días y tasa vigente en la pestaña Hotel | `fase-3.1` | `pruebas/fase-3.1/` |
 | 3.2 | Cierre automático del periodo (`periodos:cerrar`), 5 reportes en PDF con huella (consolidado y detalle por restaurante; conciliación completa, de cantidades y de dinero del hotel), correo al gerente, desayunos no consumidos y ajustes de cuadre | `fase-3.2` | `pruebas/fase-3.2/` |
+| 3.3 | Tableros: indicadores del hotel (resumen, año, a pagar por restaurante, cuadre, búsqueda por reserva, alertas, rechazos y tasas, PDF), tablero del restaurante y pestaña de Auditoría | `fase-3.3` | `pruebas/fase-3.3/` |
 
-Repositorio: https://github.com/jfsantana/GHDesayuno, rama `main`. Pruebas automáticas: **199 de 199 en verde** (correr con `XDEBUG_MODE=off`, ver §5).
+Repositorio: https://github.com/jfsantana/GHDesayuno, rama `main`. Pruebas automáticas: **207 de 207 en verde** (correr con `XDEBUG_MODE=off`, ver §5).
 
 ### Fase 1.4 en pocas palabras
 - **Tablas del ICG:**
@@ -67,12 +68,12 @@ Repositorio: https://github.com/jfsantana/GHDesayuno, rama `main`. Pruebas autom
 - **Pregunta 2 o 3 (contacto):** `ContactoIcg` y `sp_gh_contacto`. Al cambiar un procedimiento hay que volver a correr `02_firma.sql`.
 - **Pregunta 9 (hotel y serie):** solo el `.env`.
 
-## 3. Siguiente paso: aceptación de la Fase 2 y Fase 3.3
+## 3. Siguiente paso: aceptación de la Fase 2 y Fase 3.4
 
 **La Fase 2 está completa** (2.1 a 2.5).
 - **Aceptación con el hotel** (`docs/PLAN.md`, Fase 2): demostrar en GHINN los casos de P2.1 a P2.4 indicados en PRUEBAS y operar **una semana** sin entregas por encima de lo que toca. Necesita el pase a producción de GHINN (§6).
 - **Fase 3**, cuando Jesús lo indique; antes hay que confirmar el proceso con él:
-  - **3.3 Tableros:** tablero del hotel y del restaurante filtrados por rol (SPEC §6). Antes hay que confirmar el proceso con Jesús.
+  - **3.4 Piloto en GHINN:** pase a producción (tareas de §6), carga de datos reales, capacitación y manuales por rol; incluye la confirmación de los indicadores con el hotel (P3.3-05). Antes hay que confirmar el plan con Jesús.
   - **Desarrollo:** noviembre 2026 quedó cerrado y vacío para la prueba de la 3.2. El hotel de desarrollo no tiene correo del gerente; en producción hay que cargarlo antes del primer cierre.
 
 **Pendientes fuera del código:**
@@ -125,7 +126,7 @@ C:\wamp64\bin\php\php8.3.14\php.exe artisan icg:probar
 C:\wamp64\bin\php\php8.3.14\php.exe artisan icg:reserva 44520
 ```
 Resultado esperado:
-- `artisan test`: 199 pruebas en verde. Con Xdebug activo, PHP se cae (segmentation fault) en P2.2-05; por eso `XDEBUG_MODE=off`.
+- `artisan test`: 207 pruebas en verde. Con Xdebug activo, PHP se cae (segmentation fault) en P2.2-05; por eso `XDEBUG_MODE=off`.
 - Si se cambian clases de Tailwind en las vistas, correr `npm run build`.
 - `icg:probar`: "ICG responde. Base: GH_DESAYUNO_ICG. Cuenta: gh_desayunos_lectura."
 - `icg:reserva`: la reserva, con sus habitaciones, si desayuna hoy y el contacto enmascarado.

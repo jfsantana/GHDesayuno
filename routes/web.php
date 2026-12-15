@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\AnulacionController;
+use App\Http\Controllers\Admin\AuditoriaController;
 use App\Http\Controllers\Admin\ComidaController;
 use App\Http\Controllers\Admin\ContingenciaController as AdminContingenciaController;
 use App\Http\Controllers\Admin\HotelController;
@@ -15,6 +16,8 @@ use App\Http\Controllers\Gerente\AjusteController;
 use App\Http\Controllers\Recepcion\EmitirController;
 use App\Http\Controllers\Reportes\ReporteController;
 use App\Http\Controllers\Restaurante\ContingenciaController;
+use App\Http\Controllers\Tableros\TableroHotelController;
+use App\Http\Controllers\Tableros\TableroRestauranteController;
 use App\Http\Controllers\Tarjetas\BuscarTarjetaController;
 use App\Models\User;
 use Illuminate\Http\Request;
@@ -59,6 +62,9 @@ Route::middleware('auth')->group(function () {
         Route::put('/hotel', [HotelController::class, 'update'])->name('hotel.update');
         Route::post('/hotel/probar-icg', [HotelController::class, 'probarIcg'])->middleware('throttle:6,1')->name('hotel.probar-icg');
         Route::get('/periodos', [PeriodoController::class, 'index'])->name('periodos.index');
+        Route::get('/indicadores', [TableroHotelController::class, 'index'])->name('indicadores');
+        Route::get('/indicadores/pdf', [TableroHotelController::class, 'pdf'])->name('indicadores.pdf');
+        Route::get('/auditoria', [AuditoriaController::class, 'index'])->name('auditoria.index');
         Route::resource('restaurantes', RestauranteController::class)->except(['show', 'destroy']);
         Route::get('/restaurantes/{restaurante}/costos', [RestauranteController::class, 'costos'])->name('restaurantes.costos');
         Route::put('/restaurantes/{restaurante}/costos', [RestauranteController::class, 'guardarCostos'])->name('restaurantes.costos.guardar');
@@ -75,7 +81,8 @@ Route::middleware('auth')->group(function () {
     });
 
     Route::middleware('rol:'.User::GERENTE_HOTEL)->prefix('gerente')->name('gerente.')->group(function () use ($reportes) {
-        Route::view('/indicadores', 'provisional', ['titulo' => 'Indicadores', 'fase' => '3.3'])->name('indicadores');
+        Route::get('/indicadores', [TableroHotelController::class, 'index'])->name('indicadores');
+        Route::get('/indicadores/pdf', [TableroHotelController::class, 'pdf'])->name('indicadores.pdf');
         Route::get('/ajustes', [AjusteController::class, 'index'])->name('ajustes.index');
         Route::post('/ajustes', [AjusteController::class, 'store'])->middleware('throttle:20,1')->name('ajustes.store');
         $reportes();
@@ -97,7 +104,8 @@ Route::middleware('auth')->group(function () {
     });
 
     Route::middleware('rol:'.User::ADMIN_RESTAURANTE)->prefix('restaurante')->name('restaurante.')->group(function () use ($reportes) {
-        Route::view('/tablero', 'provisional', ['titulo' => 'Tablero', 'fase' => '3.3'])->name('tablero');
+        Route::get('/tablero', [TableroRestauranteController::class, 'index'])->name('tablero');
+        Route::get('/tablero/pdf', [TableroRestauranteController::class, 'pdf'])->name('tablero.pdf');
         Route::get('/contingencia', [ContingenciaController::class, 'index'])->name('contingencia.index');
         Route::get('/contingencia/planilla', [ContingenciaController::class, 'planilla'])->name('contingencia.planilla');
         Route::post('/contingencia', [ContingenciaController::class, 'store'])->middleware('throttle:20,1')->name('contingencia.store');

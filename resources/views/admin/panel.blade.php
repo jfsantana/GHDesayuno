@@ -21,5 +21,5 @@
         @endforeach
     </div>
 
-    <p class="text-sm font-semibold text-stone-600">Los indicadores de tarjetas y entregas llegan en la fase 3.3.</p>
+    <p class="text-sm font-semibold text-stone-600">Las entregas, los montos y las alertas del periodo están en <a href="{{ route('admin.indicadores') }}" class="underline">Indicadores</a>.</p>
 </x-layouts.app>

@@ -241,14 +241,16 @@ Cada fase de desarrollo de `docs/PLAN.md` se cierra cuando **todos** sus casos p
 ## P3.3 · Tableros
 | ID | Tipo | Caso | Resultado esperado | Estado |
 |---|---|---|---|---|
-| P3.3-01 | A | Indicadores del hotel con datos sembrados conocidos | Total por periodo, por año, por tipo de comida y total en Bs coinciden con la consulta de control | |
-| P3.3-06 | A | Filtro por reserva | Muestra solo lo vendido y consumido de esa reserva | |
-| P3.3-07 | M | Imprimir el tablero | Sale en PDF | |
-| P3.3-08 | A | Auditoría, rechazos y tasas con más registros que una página | Se paginan en el servidor | |
-| P3.3-02 | A | Tablero del restaurante | Solo cuenta consumos de su restaurante | |
-| P3.3-03 | A | Cambiar el periodo en el selector | Las cifras cambian al periodo elegido (solo consulta; no afecta dónde caen los consumos) | |
-| P3.3-04 | A | Recepcionista y cajero piden tableros | 403 | |
-| P3.3-05 | M | El hotel revisa el tablero | Indicadores confirmados por el hotel | |
+| P3.3-01 | A | Indicadores del hotel con datos sembrados conocidos | Total por periodo, por año, a pagar por restaurante y total en Bs coinciden con la consulta de control | OK |
+| P3.3-06 | A | Filtro por reserva | Muestra solo lo entregado y lo no consumido de esa reserva | OK |
+| P3.3-07 | M | Imprimir el tablero | Sale en PDF | OK (Jesús, 2026-12-15) |
+| P3.3-08 | A | Auditoría, rechazos y tasas con más registros que una página | Se paginan en el servidor | OK |
+| P3.3-09 | A | Cuadre y alertas | Entregados por restaurante, contingencias por aprobar, no consumidos del mes, tarjetas anuladas por el ICG y activas con reserva sin derecho | OK |
+| P3.3-10 | A | Imprimir el tablero del hotel y del restaurante | PDF con las mismas cifras de la pantalla; el del restaurante sin precio ni nombres | OK |
+| P3.3-02 | A | Tablero del restaurante | Solo cuenta consumos de su restaurante | OK |
+| P3.3-03 | A | Cambiar el periodo en el selector | Las cifras cambian al periodo elegido (solo consulta; no afecta dónde caen los consumos) | OK |
+| P3.3-04 | A | Recepcionista y cajero piden tableros | 403 | OK |
+| P3.3-05 | M | El hotel revisa el tablero | Indicadores confirmados por el hotel | OK (Jesús, 2026-12-15); se confirma con el hotel en el piloto (3.4) |
 
 ## P3.4 · Despliegue piloto en GHINN
 | ID | Tipo | Caso | Resultado esperado | Estado |

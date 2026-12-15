@@ -18,7 +18,7 @@ final class Menu
                 ['texto' => 'Panel', 'ruta' => 'admin.panel', 'activo' => 'admin.*', 'icono' => 'panel'],
             ],
             User::GERENTE_HOTEL => [
-                ['texto' => 'Indicadores', 'ruta' => 'gerente.indicadores', 'activo' => 'gerente.indicadores', 'icono' => 'panel'],
+                ['texto' => 'Indicadores', 'ruta' => 'gerente.indicadores', 'activo' => 'gerente.indicadores*', 'icono' => 'panel'],
                 ['texto' => 'Reportes', 'ruta' => 'gerente.reportes.index', 'activo' => 'gerente.reportes.*', 'icono' => 'evento'],
                 ['texto' => 'Ajustes de cuadre', 'ruta' => 'gerente.ajustes.index', 'activo' => 'gerente.ajustes.*', 'icono' => 'producto'],
             ],
@@ -30,17 +30,18 @@ final class Menu
                 ['texto' => 'Escáner', 'ruta' => 'caja.escaner', 'activo' => 'caja.escaner', 'icono' => 'qr'],
             ],
             User::ADMIN_RESTAURANTE => [
-                ['texto' => 'Tablero', 'ruta' => 'restaurante.tablero', 'activo' => 'restaurante.tablero', 'icono' => 'panel'],
+                ['texto' => 'Tablero', 'ruta' => 'restaurante.tablero', 'activo' => 'restaurante.tablero*', 'icono' => 'panel'],
                 ['texto' => 'Contingencia', 'ruta' => 'restaurante.contingencia.index', 'activo' => 'restaurante.contingencia.*', 'icono' => 'evento'],
                 ['texto' => 'Reportes', 'ruta' => 'restaurante.reportes.index', 'activo' => 'restaurante.reportes.*', 'icono' => 'producto'],
             ],
         };
     }
 
-    /** Pestañas de la administración del hotel (SPEC §2). Indicadores llega en la 3.3. */
+    /** Pestañas de la administración del hotel (SPEC §2). */
     public static function administracion(): array
     {
         return [
+            ['texto' => 'Indicadores', 'ruta' => 'admin.indicadores', 'activo' => 'admin.indicadores*', 'icono' => 'panel'],
             ['texto' => 'Hotel', 'ruta' => 'admin.hotel.edit', 'activo' => 'admin.hotel.*', 'icono' => 'hotel'],
             ['texto' => 'Periodos', 'ruta' => 'admin.periodos.index', 'activo' => 'admin.periodos.*', 'icono' => 'evento'],
             ['texto' => 'Restaurantes', 'ruta' => 'admin.restaurantes.index', 'activo' => 'admin.restaurantes.*', 'icono' => 'puesto'],
@@ -49,6 +50,7 @@ final class Menu
             ['texto' => 'Tarjetas', 'ruta' => 'admin.tarjetas.index', 'activo' => 'admin.tarjetas.*', 'icono' => 'buscar'],
             ['texto' => 'Anulaciones', 'ruta' => 'admin.anulaciones.index', 'activo' => 'admin.anulaciones.*', 'icono' => 'alerta'],
             ['texto' => 'Contingencia', 'ruta' => 'admin.contingencia.index', 'activo' => 'admin.contingencia.*', 'icono' => 'ok'],
+            ['texto' => 'Auditoría', 'ruta' => 'admin.auditoria.index', 'activo' => 'admin.auditoria.*', 'icono' => 'buscar'],
         ];
     }
 }
