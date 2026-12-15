@@ -1,8 +1,8 @@
-reserva #1 estado 5: coincide · recibe comidas: sí · faltan: nada
-reserva #2 estado 5: coincide · recibe comidas: sí · faltan: correo
+reserva #1 estado 5: coincide · recibe comidas: no · faltan: nada
+reserva #2 estado 5: coincide · recibe comidas: no · faltan: correo
 reserva #3 estado 6: coincide · recibe comidas: no · faltan: nada
-reserva #4 estado 3: coincide · recibe comidas: sí · faltan: nada
-reserva #5 estado 3: coincide · recibe comidas: sí · faltan: nada
+reserva #4 estado 3: coincide · recibe comidas: no · faltan: nada
+reserva #5 estado 3: coincide · recibe comidas: no · faltan: nada
 reserva #6 estado 1: coincide · recibe comidas: no · faltan: nada
 estados() devolvió 6 de 6
 TOTAL: 6/6 coinciden

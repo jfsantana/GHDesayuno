@@ -64,7 +64,7 @@ Registro de decisiones técnicas. Agregar al final con fecha; no borrar las ante
 - **Contingencia sin sistema:** aprobada (`docs/SPEC.md` §9b): planilla PDF, carga por el administrativo del restaurante en 48 h, validación como entrega normal con fecha y tasa reales, aprobación del administrador antes del corte (actualizado en §2.10).
 
 ## 2.9 Tarjetas por reserva e indicadores (2026-12-14)
-- **Estados de la reserva en el ICG:** 1 sin confirmar (no), 3 confirmada (sí), 5 ocupada (sí), 6 anulada (no). Cualquier otro código no recibe comidas.
+- **Estados de la reserva en el ICG:** 1 sin confirmar (no), 3 confirmada (sí), 5 ocupada (sí), 6 anulada (no). Cualquier otro código no recibe comidas. *(Reemplazado el 2026-12-15 por la regla por habitación: §2.15.)*
 - **Venta adicional:** se suma a la tarjeta activa de la reserva y se reenvía el mismo código y QR.
 - **Tarjeta nueva para la misma reserva:** sí, siempre que no tenga una activa. Con una activa y la reserva vigente, se reenvía.
 - **Restricción en la base:** una tarjeta **activa** por reserva (columna generada única en MySQL), no una por reserva.
@@ -105,7 +105,32 @@ Registro de decisiones técnicas. Agregar al final con fecha; no borrar las ante
 - **Regla aprobada por el usuario:** la tarjeta va al **contacto de la reserva**. Para cada canal se toma el primer dato válido: 1) el de la cabecera de la reserva; 2) el del ocupante principal; 3) si no hay, **recepción lo escribe** y no se emite sin él. Lo escrito o corregido se guarda en la reserva del ICG. El contacto de la empresa que factura no se usa: la tarjeta debe llegarle a quien desayuna.
 - **"Pagador" pasa a ser "titular de la reserva"** (`OCUPANTE` de la cabecera). El cajero ve el nombre del titular. En la base: `reservas_ref.nombre_titular` y `contacto_cambios.num_reserva` (migración `2026_12_16_000001`; se retira `id_pagador_icg`).
 - **Número de reserva:** `IDRESERVA` del ICG (aprobado por el usuario).
-- **Estados extra del ICG:** 0 Presupuestada, 7 No show, 9 Sin facturar y 10 Finalizada. Ninguno recibe comidas.
+- **Estados extra del ICG:** 0 Presupuestada, 7 No show, 9 Sin facturar y 10 Finalizada. *(Desde el 2026-12-15 el servicio no se decide por el estado de la cabecera sino por habitación: §2.15.)*
+
+## 2.15 Regla del desayuno por habitación y horario (definida por Jesús, 2026-12-15)
+Reemplaza la validación por el estado de la cabecera (3 y 5) de §2.14. Preguntas y respuestas en `docs/CONFIRMAR-ICG-CLIENTE.md` §6 y §7.
+- **El sistema no vende:** controla los desayunos que otorga el hotel (régimen DI, incluido en la tarifa) frente a lo que cobran los restaurantes. Precio de venta y costos por comida y restaurante se mantienen como en la 1.3: el precio es referencia de los reportes.
+- **Se valida por habitación** (`HRESERVAS`, catálogo `HESTADOSRESERVA`). Una habitación da derecho si:
+  - está **Ocupada (3)**, es decir, el huésped hizo check-in;
+  - tiene **número de habitación**;
+  - su régimen es **`DI`** (texto de `HRESERVAS.REGIMEN`, configurable en `ICG_REGIMEN_DESAYUNO`);
+  - no pasó su fecha de salida.
+
+  Además, la cabecera no puede estar anulada (6) ni en no show (7).
+- **La reserva es válida si al menos una habitación da derecho.** Ejemplo: el huésped reservó dos habitaciones, hizo check-in en una con DI y anuló la otra; la tarjeta vale.
+- **Quién no desayuna:**
+  - Sin ocupar (1) y Preasignada (2): el huésped no ha llegado.
+  - SA: es solo alojamiento.
+- **Anulación y fin de la estadía:**
+  - Cabecera anulada o no show, o todas las habitaciones anuladas: se anulan **todas** las tarjetas de la reserva.
+  - Todas las habitaciones con check-out: la tarjeta **termina**; no es una anulación.
+- **Cuántos desayunos:** uno por adulto o niño (`PAX` + `PAXNEN`; los bebés no cuentan) por **cada día**, solo de las habitaciones que siguen ocupadas.
+  - **Día del check-in:** se usa la hora real del check-in (`HORAENTRADA`). Hay desayuno ese día solo si el check-in fue antes del cierre del desayuno, lo que cubre a quien llega de madrugada.
+  - **Día de salida:** sí hay desayuno.
+- **El régimen DI no incluye almuerzo ni cena.** Si algún día se ofrecen, serán productos aparte.
+- **Horario del desayuno:** `hoteles.desayuno_inicio` y `desayuno_cierre`, el mismo todos los días (por defecto de 06:30 a 10:30), en Administración → Hotel. Fuera de ese horario no se entrega desayuno. El cambio queda auditado como `HOTELES_CAMBIO`.
+- **Número de reserva:** recepción escribe solo el `IDRESERVA`. La serie (`AFAA`) es configuración y se muestra solo como dato informativo.
+- **Pendiente para la Fase 2.1:** la pantalla "Vender" pasa a ser "Emitir tarjeta", con los desayunos que calcula la regla. La regla 5 de `CLAUDE.md` y el SPEC §3 se reescriben al arrancarla.
 
 ## 3. Equivalencias con `purisima`
 | purisima | GHDesayuno |

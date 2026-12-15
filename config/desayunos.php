@@ -17,8 +17,8 @@ return [
     | 1 sin confirmar (no), 3 confirmada (sí), 5 ocupada (sí), 6 anulada (no). 2 y 4 no se usan.
     */
     'icg' => [
-        'estados_con_servicio' => [3, 5],
-        'estado_anulada' => 6,
+        // Régimen de la habitación (HRESERVAS.REGIMEN) que incluye desayuno. SA es solo alojamiento.
+        'regimen_desayuno' => env('ICG_REGIMEN_DESAYUNO', 'DI'),
         // Hotel y serie de las reservas dentro del ICG (HRESERVASCAB.IDHOTEL y SERIE).
         'id_hotel' => (int) env('ICG_ID_HOTEL', 1),
         'serie' => env('ICG_SERIE', 'AFAA'),

@@ -33,7 +33,7 @@ Dos pestañas: **Vender** y **Buscar tarjeta**. Sin tablero.
 ### 3.2 Ventana "Asignar tarjeta"
 1. Resumen de comidas y total USD.
 2. Campos: número de reserva, check-in, check-out.
-3. Validar en el ICG (reserva en estado 3 confirmada o 5 ocupada, y fechas que coinciden) → mensaje "Reserva válida" con el nombre del titular, o el motivo del rechazo (la selección se conserva).
+3. Validar en el ICG con la regla por habitación (DECISIONES §2.15): al menos una habitación Ocupada, con número, régimen DI y sin pasar su salida, y la reserva sin anular → mensaje "Reserva válida" con el nombre del titular, los pax con derecho y las habitaciones; o el motivo del rechazo. *(Esta ventana se rediseña al arrancar la 2.1: el sistema no vende, emite los desayunos que tocan.)*
 4. Teléfono (WhatsApp) y correo **de la reserva** traídos del ICG (si la reserva no los tiene, los del ocupante principal), enmascarados y editables. Si falta alguno, recepción lo escribe: no se emite sin él. Lo escrito o corregido se guarda en la reserva del ICG al confirmar.
 5. **Confirmar y enviar tarjeta** → genera la tarjeta y encola los envíos por ambos canales.
 6. **Si la reserva ya tiene una tarjeta activa**, la ventana lo avisa y el botón pasa a **Agregar a la tarjeta y reenviar**: suma las comidas a esa tarjeta y reenvía el mismo código y QR. Si la tarjeta anterior está anulada, vencida o consumida, se emite una nueva.
@@ -55,6 +55,7 @@ Nombre del hotel, saludo con el nombre del titular de la reserva, número de res
 - Resultado: tarjeta con estado, **nombre del titular** (nunca el número de reserva) y vigencia; por comida, disponibles y botón **Entregar 1**.
 - Con anulación solicitada: muestra lo disponible **sin botón de entrega** y el mensaje "Tarjeta en anulación: llame a recepción". Confirmación "Entregado: 1 × … · quedan N · periodo AAAA-MM".
 - Rechazos con mensaje claro por motivo. No muestra datos de contacto del huésped.
+- **Horario del desayuno:** fuera del horario del hotel (Administración → Hotel) el desayuno se rechaza con "Fuera del horario del desayuno (de HH:MM a HH:MM)". Tope por día: un desayuno por adulto o niño de las habitaciones ocupadas.
 
 ### 5.2 Administrativo del restaurante
 - Selector de periodo (por defecto el en curso).

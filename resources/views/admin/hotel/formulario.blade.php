@@ -37,6 +37,13 @@
             <x-interruptor nombre="quitar_logo" etiqueta="Quitar el logo actual" ayuda="Se mostrarán las iniciales." />
         @endif
 
+        <h2 class="pt-2 text-lg font-extrabold">Horario del desayuno</h2>
+
+        <div class="grid gap-4 sm:grid-cols-2">
+            <x-entrada nombre="desayuno_inicio" etiqueta="Hora de inicio" type="time" :valor="$hotel->desayuno_inicio" required ayuda="Es el mismo todos los días." />
+            <x-entrada nombre="desayuno_cierre" etiqueta="Hora de cierre" type="time" :valor="$hotel->desayuno_cierre" required ayuda="Después de esta hora el restaurante no puede entregar desayunos. También decide si quien hace check-in ese día desayuna esa mañana." />
+        </div>
+
         <h2 class="pt-2 text-lg font-extrabold">Envío de la tarjeta al huésped</h2>
 
         <div class="grid gap-4 sm:grid-cols-2">

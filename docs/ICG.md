@@ -13,31 +13,71 @@ Levantamiento técnico hecho el 2026-12-14 sobre `GESTION_RECREO`, la réplica d
 | Tabla | Clave | Uso |
 |---|---|---|
 | `HRESERVASCAB` | `IDHOTEL, SERIE, IDRESERVA` | Cabecera de la reserva: fechas, estado, titular, teléfono y correo |
+| `HRESERVAS` | `IDHOTEL, SERIE, IDRESERVA, IDLINEA` | **Habitaciones** de la reserva: estado, número de habitación, régimen, pax, fechas y hora del check-in. Aquí se decide el desayuno |
 | `HOCUPANTESRESERVA` | `IDHOTEL, SERIE, IDRESERVA, IDLINEA, ORDEN` | Ocupantes: respaldo del teléfono y el correo |
-| `HESTADOSRESERVASCAB` | `CODIGO` | Catálogo de estados de la cabecera (solo de referencia) |
+| `HESTADOSRESERVASCAB` / `HESTADOSRESERVA` | `CODIGO` | Catálogos de estados de la cabecera y de las habitaciones (solo de referencia) |
 
-Columnas usadas de `HRESERVASCAB`: `IDHOTEL`, `SERIE`, `IDRESERVA`, `FECHAENTRADA`, `FECHASALIDA`, `ESTADORESERVA`, `OCUPANTE` (titular), `TELEFONO` (nvarchar 15) y `EMAIL` (nvarchar 255). De `HOCUPANTESRESERVA`: `IDLINEA`, `ORDEN`, `TELEFONO` y `EMAIL`.
+**Columnas usadas:**
+- **`HRESERVASCAB`:** `IDHOTEL`, `SERIE`, `IDRESERVA`, `FECHAENTRADA`, `FECHASALIDA`, `ESTADORESERVA`, `OCUPANTE` (titular), `TELEFONO` (nvarchar 15) y `EMAIL` (nvarchar 255).
+- **`HRESERVAS`:** `IDLINEA`, `ESTADO`, `HABITACION`, `REGIMEN`, `PAX`, `PAXNEN`, `FECHAENTRADA`, `FECHASALIDA` y `HORAENTRADA`.
+- **`HOCUPANTESRESERVA`:** `IDLINEA`, `ORDEN`, `TELEFONO` y `EMAIL`.
 
-- **Número de reserva:** `IDRESERVA`, entero, único dentro de `IDHOTEL` + `SERIE`. Es el que escribe recepción. En la réplica hay un hotel (`IDHOTEL` 1) y una serie (`AFAA`). Van en `.env`: `ICG_ID_HOTEL` y `ICG_SERIE`.
-- **Fechas:** `FECHAENTRADA` y `FECHASALIDA` de la cabecera, sin hora.
-- **Estado:** `ESTADORESERVA` de la cabecera. Las líneas (`HRESERVAS.ESTADO`) usan otro catálogo (`HESTADOSRESERVA`) y no se usan.
-- **No se usan:** `HRESERVAS.PAGADOR` está vacío en todas las líneas. `CODEMPRESA` y `FACTURARA` indican a quién se factura (empresa o agencia), no a quién enviar la tarjeta.
+**Qué significa cada dato:**
+- **Número de reserva:** la reserva es `SERIE` + `IDRESERVA`. Recepción escribe solo el `IDRESERVA` (entero). En la réplica hay un hotel (`IDHOTEL` 1) y una serie (`AFAA`), que van en `.env`: `ICG_ID_HOTEL` y `ICG_SERIE`. La serie se muestra solo como dato informativo.
+- **Régimen:** está en cada habitación (`HRESERVAS.REGIMEN`); en la cabecera viene vacío.
+  - `DI` es alojamiento y desayuno (artículo 2660 "Desayuno Inc", existe desde noviembre de 2026).
+  - `SA` es solo alojamiento.
+  - Ninguna reserva mezcla regímenes entre sus habitaciones.
+- **Pax:** `PAX` son los adultos, `PAXNEN` los niños y `PAXBEBE` los bebés (estos no cuentan).
+- **Hora del check-in:** en las habitaciones Ocupada (3) y Check out (5), `HORAENTRADA` trae la fecha y la hora reales del check-in. En las demás trae solo una hora sin fecha.
+- **Estado y número de habitación van juntos:** ninguna habitación Ocupada está sin número, y ninguna Sin ocupar o Preasignada tiene número.
+- **No se usan:**
+  - `HRESERVAS.PAGADOR`: está vacío en todas las líneas.
+  - `CODEMPRESA` y `FACTURARA`: indican a quién se factura.
+  - `ESTADORESERVA`: solo cuenta para anular (6 y 7); el desayuno se decide por habitación.
 - **Disparador del ICG:** `HRESERVASCAB_UPDATEMODIFICADO` pone `MODIFICADO = GETDATE()` en cada cambio de la cabecera, incluida la corrección de contacto. Es el comportamiento normal del ICG.
 
-## Estados de la reserva (`HESTADOSRESERVASCAB`)
+## Estados
 
-| Código | Estado | ¿Recibe comidas? |
+**Habitación (`HRESERVAS.ESTADO`, catálogo `HESTADOSRESERVA`):**
+
+| Código | Estado | Para el desayuno |
 |---|---|---|
 | 0 | Presupuestada | No |
-| 1 | Sin confirmar | No |
-| 3 | Confirmada | **Sí** |
-| 5 | Ocupada | **Sí** |
-| 6 | Anulada | No (anula la tarjeta automáticamente) |
-| 7 | No show | No |
-| 9 | Sin facturar | No |
-| 10 | Finalizada | No |
+| 1 | Sin ocupar | No: el huésped no ha llegado |
+| 2 | Preasignada | No: el huésped no ha llegado |
+| 3 | Ocupada | **Sí**, si tiene número de habitación y régimen DI |
+| 5 | Check out | No. Si todas están así, la tarjeta termina |
+| 6 | Anulada | No. Si todas están así, se anula la tarjeta |
+| 7 | No show | No. Si todas están así, se anula la tarjeta |
 
-Los códigos 2 y 4 no existen en el ICG (el usuario confirmó que no se usan). Los que reciben comidas van en `config/desayunos.php` (`icg.estados_con_servicio`).
+**Cabecera (`HRESERVASCAB.ESTADORESERVA`, catálogo `HESTADOSRESERVASCAB`):** 0 Presupuestada, 1 Sin confirmar, 3 Confirmada, 5 Ocupada, 6 Anulada, 7 No show, 9 Sin facturar y 10 Finalizada. Solo importa si es **6 o 7**: la reserva y todas sus tarjetas quedan anuladas.
+
+## Regla del desayuno (DECISIONES §2.15)
+Implementada en `App\Support\Icg\ReservaIcg` y `LineaReservaIcg`.
+
+1. **Una habitación da derecho a desayuno** si cumple todo esto:
+   - está Ocupada (3);
+   - tiene número (`HABITACION > 0`);
+   - su régimen es `DI`;
+   - el día todavía no pasó su fecha de salida;
+   - la cabecera no está en 6 ni 7.
+2. **La reserva es válida si al menos una habitación da derecho.**
+   - **Vigencia:** desde el primer check-in hasta la última salida de esas habitaciones.
+   - **Pax con derecho:** la suma de adultos y niños de esas habitaciones.
+3. **Desayunos de un día:** uno por adulto o niño de cada habitación con derecho.
+   - **Día del check-in:** solo si fue **antes de la hora de cierre del desayuno** del hotel.
+   - **Día de salida:** sí.
+   - Si una habitación hace check-out antes, deja de sumar.
+4. **Motivo para recepción** cuando no hay derecho, revisando en este orden:
+   1. reserva anulada;
+   2. sin habitaciones;
+   3. solo alojamiento (SA);
+   4. pasó la fecha de salida;
+   5. todavía no hizo check-in;
+   6. ya hizo check-out;
+   7. "ninguna habitación ocupada con desayuno incluido", para combinaciones como una habitación con check-out y otra sin llegar.
+5. **Horario del desayuno:** `hoteles.desayuno_inicio` y `desayuno_cierre`, el mismo todos los días, en Administración → Hotel.
 
 ## Contacto de la tarjeta (DECISIONES §2.14)
 Para cada canal (WhatsApp y correo), el primer dato válido en este orden:
@@ -51,14 +91,14 @@ Válido: un correo con formato correcto, y un teléfono de al menos 7 dígitos. 
 
 | Procedimiento | Parámetros | Devuelve |
 |---|---|---|
-| `sp_gh_reserva` | `@idhotel, @serie, @idreserva` | `num_reserva, check_in, check_out, estado, titular` |
+| `sp_gh_reserva` | `@idhotel, @serie, @idreserva` | **Una fila por habitación**, con la cabecera repetida. De la cabecera: `num_reserva, check_in, check_out, estado, titular`. De la habitación: `linea, estado_linea, habitacion, regimen, pax, ninos, entrada, salida, checkin_en`. `checkin_en` solo viene en las habitaciones Ocupada o Check out. Si la reserva no tiene habitaciones, viene una fila con estos campos en nulo |
 | `sp_gh_contacto` | `@idhotel, @serie, @idreserva` | `num_reserva, titular, telefono_reserva, correo_reserva, telefono_ocupante, correo_ocupante` |
-| `sp_gh_estados` | `@idhotel, @serie, @reservas` (lista separada por comas) | `num_reserva, check_in, check_out, estado` de cada una |
+| `sp_gh_estados` | `@idhotel, @serie, @reservas` (lista separada por comas) | Lo mismo que `sp_gh_reserva` (sin el titular), para varias reservas |
 | `sp_gh_actualizar_contacto` | `@idhotel, @serie, @idreserva, @telefono, @correo` | `telefono_antes, correo_antes`. Un parámetro nulo no cambia el campo. Si la reserva no existe, error 50001 |
 
 ## Seguridad: firma con certificado (DECISIONES §3.4)
 - Los cuatro procedimientos están **firmados** con el certificado `gh_desayunos_firma`. La clave privada se genera al azar y se borra al firmar: nadie puede firmar otra cosa con él.
-- En la base del ICG existe el mismo certificado (solo la parte pública) y un **usuario ligado al certificado, sin login**, con `SELECT` solo en las columnas listadas arriba y `UPDATE` solo en `TELEFONO` y `EMAIL` de `HRESERVASCAB`.
+- En la base del ICG existe el mismo certificado (solo la parte pública) y un **usuario ligado al certificado, sin login**, con `SELECT` solo en las columnas listadas arriba (de `HRESERVASCAB`, `HRESERVAS` y `HOCUPANTESRESERVA`) y `UPDATE` solo en `TELEFONO` y `EMAIL` de `HRESERVASCAB`.
 - `gh_desayunos_lectura` tiene `EXECUTE` en los cuatro procedimientos y nada más. En la base del ICG tiene un usuario **sin ningún permiso**: lo exige el disparador del ICG, que corre fuera de la firma. Sus consultas directas se rechazan.
 - Objetos creados en la base del ICG: el certificado `gh_desayunos_firma`, el usuario `gh_desayunos_firma` y el usuario `gh_desayunos_lectura`. No se crean tablas, vistas ni procedimientos ahí. **En producción hay que pedir permiso al proveedor del ICG para estos tres objetos.**
 
@@ -75,12 +115,17 @@ Cada vez que se cambie un procedimiento hay que volver a correr `02_firma.sql`, 
   - `contacto($numero): ?ContactoIcg`
   - `actualizarContacto($numero, $telefono, $correo): ContactoAnterior`
   - `estados(array $numeros): array`
-- `ReservaIcg` sabe si recibe comidas y, si no, da el motivo en español. `ContactoIcg` aplica el orden del contacto.
+- `ReservaIcg` (con sus habitaciones `LineaReservaIcg`) aplica la regla del desayuno:
+  - `recibeComidas($dia)`, `motivoSinServicio($dia)`;
+  - `personasConDerecho($dia)`, `desayunosDelDia($dia, $horaCierre)`, `vigencia()`, `habitaciones()`;
+  - `estaAnulada()`, `terminoEstadia()`.
+- `ContactoIcg` aplica el orden del contacto.
+- `Hotel::desayunoAbierto($momento)` y `horarioDesayuno()` resuelven el horario.
 - Implementación real `IcgSqlServer` (conexión `icg`, espera de conexión de 5 segundos). Doble `IcgFalso` en memoria: `tests/TestCase.php` lo usa siempre.
 - Toda falla de conexión lanza `IcgNoDisponible`, con mensaje en español para recepción. Una reserva inexistente al corregir el contacto lanza `ReservaInexistente`.
 - Comandos de consola:
   - `php artisan icg:probar`: comprueba la conexión.
-  - `php artisan icg:reserva <número>`: consulta una reserva, con el contacto enmascarado.
+  - `php artisan icg:reserva <número>`: consulta una reserva, con sus habitaciones, si desayuna hoy y el contacto enmascarado.
 
 ## Desarrollo local
 Instancia `DESKTOP-MVCGQ34\SQL_LOCAL_JSANTA`:
@@ -93,4 +138,4 @@ Instancia `DESKTOP-MVCGQ34\SQL_LOCAL_JSANTA`:
 - **Privacidad:** ningún nombre, teléfono, correo ni número de reserva real va a seeders, pruebas, capturas, documentación ni commits. Las comprobaciones manuales comparan con huellas (hash), sin mostrar datos.
 
 ## Variables de `.env`
-`ICG_DB_HOST`, `ICG_DB_PORT`, `ICG_DB_DATABASE` (`GH_DESAYUNO_ICG`), `ICG_DB_USERNAME` (`gh_desayunos_lectura`), `ICG_DB_PASSWORD`, `ICG_DB_ENCRYPT`, `ICG_DB_TRUST_SERVER_CERTIFICATE`, `ICG_ID_HOTEL` y `ICG_SERIE`. Nunca en la tabla `hoteles`.
+`ICG_DB_HOST`, `ICG_DB_PORT`, `ICG_DB_DATABASE` (`GH_DESAYUNO_ICG`), `ICG_DB_USERNAME` (`gh_desayunos_lectura`), `ICG_DB_PASSWORD`, `ICG_DB_ENCRYPT`, `ICG_DB_TRUST_SERVER_CERTIFICATE`, `ICG_ID_HOTEL`, `ICG_SERIE` e `ICG_REGIMEN_DESAYUNO` (`DI`). Nunca en la tabla `hoteles`.

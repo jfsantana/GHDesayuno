@@ -69,7 +69,7 @@ Cada fase de desarrollo de `docs/PLAN.md` se cierra cuando **todos** sus casos p
 ## P1.4 · Conexión con el ICG
 | ID | Tipo | Caso | Resultado esperado | Estado |
 |---|---|---|---|---|
-| P1.4-01 | M | Buscar por la conexión `icg` 5 reservas conocidas de `GESTION_RECREO` | `sp_gh_reserva` devuelve número, check-in, check-out, estado y titular correctos | |
+| P1.4-01 | M | Buscar por la conexión `icg` 5 reservas conocidas de `GESTION_RECREO` | `sp_gh_reserva` devuelve número, check-in, check-out, estado y titular correctos, y cada habitación (estado, número, régimen, pax, fechas y hora de check-in) igual que `HRESERVAS` | |
 | P1.4-02 | M | Consultar el contacto de esas reservas | `sp_gh_contacto` devuelve el teléfono y correo de cada reserva (y del ocupante principal) | |
 | P1.4-09 | M | Revisar en `GESTION_RECREO` reservas en estado 1, 3, 5 y 6 | Los códigos coinciden con `docs/ICG.md` | |
 | P1.4-03 | M | Con la cuenta `gh_desayunos_lectura`, `SELECT` directo a una tabla de `GESTION_RECREO` | Permiso denegado | |
@@ -78,6 +78,17 @@ Cada fase de desarrollo de `docs/PLAN.md` se cierra cuando **todos** sus casos p
 | P1.4-06 | A | `IcgFalso`: reserva existente, inexistente y en estado sin servicio | El gateway devuelve la reserva, nulo o el motivo correspondiente | |
 | P1.4-07 | A | ICG sin conexión | El gateway lanza la excepción de dominio con mensaje en español | |
 | P1.4-08 | M | `docs/ICG.md` completo | Tablas, claves, estados válidos y ubicación de teléfono y correo documentados | |
+| P1.4-10 | A | Habitación Ocupada, con número y régimen DI | La reserva es válida; pax con derecho, habitaciones y vigencia correctos | |
+| P1.4-11 | A | Habitación Sin ocupar (1) o Preasignada (2) | No desayuna: "El huésped todavía no hizo check-in." | |
+| P1.4-12 | A | Habitación Ocupada con régimen SA | No desayuna: solo alojamiento | |
+| P1.4-13 | A | Dos habitaciones: una Ocupada con DI y otra anulada | La reserva es válida con los pax de la ocupada | |
+| P1.4-14 | A | Cabecera anulada con una habitación ocupada | No válida; la reserva queda anulada | |
+| P1.4-15 | A | Todas las habitaciones con check-out | No válida; la estadía terminó (la tarjeta termina, no se anula) | |
+| P1.4-16 | A | Desayunos por día según la hora del check-in | Uno por adulto o niño; el día del check-in solo si fue antes del cierre; el día de salida sí; después, no | |
+| P1.4-17 | A | Una de dos habitaciones hace check-out antes | Los desayunos del día bajan a los pax de la que sigue ocupada | |
+| P1.4-18 | A | Administración → Hotel: horario del desayuno | Se guarda inicio y cierre, queda auditado; cierre debe ser posterior al inicio | |
+| P1.4-19 | A | Horario abierto o cerrado | Abierto de inicio a cierre (ambos incluidos); cerrado antes y después | |
+| P1.4-20 | M | Regla contra la réplica | La simulación con Laravel da los mismos resultados que la misma regla escrita en SQL | |
 
 **Aceptación Fase 1 (hotel):** P1.2-01, P1.3-01 a 03, P1.3-07 y P1.4-01 repetidos con el hotel sobre los datos de GHINN, más aprobación de la interfaz.
 

@@ -80,6 +80,7 @@ Objetivo: el sistema consulta reservas y huéspedes de la réplica por la puerta
 - [x] Procedimientos firmados `sp_gh_reserva`, `sp_gh_contacto`, `sp_gh_estados` y `sp_gh_actualizar_contacto` en `GH_DESAYUNO_ICG`, como scripts en `database/icg/` (reemplazan las vistas: DECISIONES §3.4).
 - [x] Permisos de `gh_desayunos_lectura`: solo `EXECUTE` en los procedimientos; en la base del ICG, usuario sin permisos.
 - [x] `IcgGateway`, implementación `IcgSqlServer` y doble `IcgFalso`.
+- [x] Regla del desayuno por habitación (`HRESERVAS`: Ocupada, con número, régimen DI) y horario del desayuno en los datos del hotel (2026-12-15, DECISIONES §2.15).
 - Cierre: pruebas **P1.4**.
 
 **Aceptación de la Fase 1 con el hotel** (alcance §8): alta de usuarios con cada rol; consumo de prueba asignado al periodo del mes sin poder elegir otro; carga de restaurantes y comidas; consulta de una reserva real del ICG. Entregable: restaurantes, comidas y personal de GHINN cargados y la interfaz aprobada por el hotel.

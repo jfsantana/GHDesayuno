@@ -1,0 +1,101 @@
+<?php
+
+namespace App\Support\Icg;
+
+use Carbon\CarbonImmutable;
+
+/** Habitación (línea de HRESERVAS) de una reserva del ICG. */
+final class LineaReservaIcg
+{
+    /** Nombre de cada estado de línea del ICG (HESTADOSRESERVA). */
+    public const ESTADOS = [
+        0 => 'Presupuestada',
+        1 => 'Sin ocupar',
+        2 => 'Preasignada',
+        3 => 'Ocupada',
+        5 => 'Check out',
+        6 => 'Anulada',
+        7 => 'No show',
+    ];
+
+    public const OCUPADA = 3;
+
+    public const CHECK_OUT = 5;
+
+    public const ANULADA = 6;
+
+    public const NO_SHOW = 7;
+
+    public function __construct(
+        public readonly int $linea,
+        public readonly int $estado,
+        public readonly int $habitacion,
+        public readonly ?string $regimen,
+        public readonly int $pax,
+        public readonly int $ninos,
+        public readonly CarbonImmutable $entrada,
+        public readonly CarbonImmutable $salida,
+        public readonly ?CarbonImmutable $checkinEn = null,
+    ) {}
+
+    /** Adultos y niños. Los bebés no cuentan (DECISIONES §2.15). */
+    public function personas(): int
+    {
+        return max(0, $this->pax) + max(0, $this->ninos);
+    }
+
+    public function incluyeDesayuno(): bool
+    {
+        return strcasecmp(trim((string) $this->regimen), (string) config('desayunos.icg.regimen_desayuno')) === 0;
+    }
+
+    /** El huésped está en la habitación: hizo check-in y tiene número asignado. */
+    public function estaOcupada(): bool
+    {
+        return $this->estado === self::OCUPADA && $this->habitacion > 0;
+    }
+
+    public function anuladaONoShow(): bool
+    {
+        return in_array($this->estado, [self::ANULADA, self::NO_SHOW], true);
+    }
+
+    /**
+     * Ocupada, con desayuno y sin pasar la fecha de salida: da derecho a la tarjeta.
+     * El día de salida todavía desayuna.
+     */
+    public function daDerecho(CarbonImmutable $dia): bool
+    {
+        return $this->estaOcupada() && $this->incluyeDesayuno() && $dia->startOfDay()->lte($this->salida);
+    }
+
+    /**
+     * Desayunos de esta habitación en un día. El día del check-in solo si fue antes del cierre del desayuno.
+     *
+     * @param  string  $horaCierre  HH:MM del hotel.
+     */
+    public function desayunosDelDia(CarbonImmutable $dia, string $horaCierre): int
+    {
+        if (! $this->daDerecho($dia)) {
+            return 0;
+        }
+
+        $dia = $dia->startOfDay();
+        $desde = $this->checkinEn?->startOfDay() ?? $this->entrada;
+
+        if ($dia->lt($desde)) {
+            return 0;
+        }
+
+        if ($this->checkinEn && $dia->eq($this->checkinEn->startOfDay()) && $this->checkinEn->format('H:i') >= substr($horaCierre, 0, 5)) {
+            return 0;
+        }
+
+        return $this->personas();
+    }
+
+    public function nombreEstado(): string
+    {
+        return self::ESTADOS[$this->estado] ?? "Estado {$this->estado}";
+    }
+}

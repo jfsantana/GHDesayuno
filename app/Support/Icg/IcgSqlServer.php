@@ -26,9 +26,9 @@ class IcgSqlServer implements IcgGateway
             return null;
         }
 
-        $fila = $this->ejecutar('EXEC dbo.sp_gh_reserva ?, ?, ?', [...$this->hotel(), $id])[0] ?? null;
+        $filas = $this->ejecutar('EXEC dbo.sp_gh_reserva ?, ?, ?', [...$this->hotel(), $id]);
 
-        return $fila ? $this->reserva($fila) : null;
+        return $filas ? $this->reserva($filas) : null;
     }
 
     public function contacto(string $numero): ?ContactoIcg
@@ -83,17 +83,16 @@ class IcgSqlServer implements IcgGateway
             return [];
         }
 
-        $reservas = [];
+        $filas = [];
 
-        // Lotes para no armar una lista demasiado larga.
+        // Lotes para no armar una lista demasiado larga. Una fila por habitación.
         foreach (array_chunk($ids, 500) as $lote) {
             foreach ($this->ejecutar('EXEC dbo.sp_gh_estados ?, ?, ?', [...$this->hotel(), implode(',', $lote)]) as $fila) {
-                $fila->titular = null;
-                $reservas[(string) $fila->num_reserva] = $this->reserva($fila);
+                $filas[(string) $fila->num_reserva][] = $fila;
             }
         }
 
-        return $reservas;
+        return array_map($this->reserva(...), $filas);
     }
 
     /** IDRESERVA es entero: cualquier otra cosa no es una reserva del ICG. */
@@ -132,14 +131,37 @@ class IcgSqlServer implements IcgGateway
         }
     }
 
-    private function reserva(object $fila): ReservaIcg
+    /** @param  list<object>  $filas  Una por habitación, con la cabecera repetida. */
+    private function reserva(array $filas): ReservaIcg
     {
+        $cabecera = $filas[0];
+        $lineas = [];
+
+        foreach ($filas as $fila) {
+            if ($fila->linea === null) {
+                continue; // Reserva sin habitaciones.
+            }
+
+            $lineas[] = new LineaReservaIcg(
+                linea: (int) $fila->linea,
+                estado: (int) $fila->estado_linea,
+                habitacion: (int) ($fila->habitacion ?? 0),
+                regimen: $this->texto($fila->regimen),
+                pax: (int) ($fila->pax ?? 0),
+                ninos: (int) ($fila->ninos ?? 0),
+                entrada: CarbonImmutable::parse($fila->entrada)->startOfDay(),
+                salida: CarbonImmutable::parse($fila->salida)->startOfDay(),
+                checkinEn: $fila->checkin_en ? CarbonImmutable::parse($fila->checkin_en) : null,
+            );
+        }
+
         return new ReservaIcg(
-            numero: (string) $fila->num_reserva,
-            checkIn: CarbonImmutable::parse($fila->check_in)->startOfDay(),
-            checkOut: CarbonImmutable::parse($fila->check_out)->startOfDay(),
-            estado: (int) $fila->estado,
-            titular: $this->texto($fila->titular ?? null),
+            numero: (string) $cabecera->num_reserva,
+            checkIn: CarbonImmutable::parse($cabecera->check_in)->startOfDay(),
+            checkOut: CarbonImmutable::parse($cabecera->check_out)->startOfDay(),
+            estado: (int) $cabecera->estado,
+            titular: $this->texto($cabecera->titular ?? null),
+            lineas: $lineas,
         );
     }
 

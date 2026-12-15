@@ -68,6 +68,7 @@ CREATE USER gh_desayunos_firma FROM CERTIFICATE gh_desayunos_firma;
 GRANT SELECT ON dbo.HRESERVASCAB (IDHOTEL, SERIE, IDRESERVA, FECHAENTRADA, FECHASALIDA, ESTADORESERVA, OCUPANTE, TELEFONO, EMAIL) TO gh_desayunos_firma;
 GRANT UPDATE ON dbo.HRESERVASCAB (TELEFONO, EMAIL) TO gh_desayunos_firma;
 GRANT SELECT ON dbo.HOCUPANTESRESERVA (IDHOTEL, SERIE, IDRESERVA, IDLINEA, ORDEN, TELEFONO, EMAIL) TO gh_desayunos_firma;
+GRANT SELECT ON dbo.HRESERVAS (IDHOTEL, SERIE, IDRESERVA, IDLINEA, ESTADO, HABITACION, REGIMEN, PAX, PAXNEN, FECHAENTRADA, FECHASALIDA, HORAENTRADA) TO gh_desayunos_firma;
 -- El disparador del ICG que actualiza MODIFICADO corre fuera de la firma y exige que la cuenta
 -- tenga entrada a la base. Usuario SIN ningún permiso: sus consultas directas se rechazan.
 -- (Sin DENY: un DENY también anularía los permisos del certificado.)

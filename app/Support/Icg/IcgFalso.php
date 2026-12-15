@@ -20,27 +20,83 @@ class IcgFalso implements IcgGateway
     /** @var list<array{numero: string, telefono: ?string, correo: ?string}> */
     public array $correcciones = [];
 
+    /**
+     * Sin $lineas se crea una habitación coherente con el estado de la cabecera:
+     * 5 Ocupada → habitación 101 ocupada con DI y 2 pax (check-in el día de entrada a las 15:00);
+     * 6 → anulada; 10 → check out; otro → sin ocupar.
+     *
+     * @param  list<LineaReservaIcg>|null  $lineas
+     */
     public function agregarReserva(
         string $numero,
         string $checkIn,
         string $checkOut,
-        int $estado = 3,
+        int $estado = 5,
         ?string $titular = 'Huésped de Prueba',
         ?string $telefono = '+584120000000',
         ?string $correo = 'huesped@prueba.test',
         ?string $telefonoOcupante = null,
         ?string $correoOcupante = null,
+        ?array $lineas = null,
     ): ReservaIcg {
-        $this->reservas[$numero] = new ReservaIcg($numero, CarbonImmutable::parse($checkIn), CarbonImmutable::parse($checkOut), $estado, $titular);
+        $lineas ??= [self::linea(
+            estado: match ($estado) {
+                5 => LineaReservaIcg::OCUPADA,
+                6 => LineaReservaIcg::ANULADA,
+                10 => LineaReservaIcg::CHECK_OUT,
+                default => 1,
+            },
+            entrada: $checkIn,
+            salida: $checkOut,
+        )];
+
+        $this->reservas[$numero] = new ReservaIcg($numero, CarbonImmutable::parse($checkIn), CarbonImmutable::parse($checkOut), $estado, $titular, $lineas);
         $this->contactos[$numero] = new ContactoIcg($numero, $titular, $telefono, $correo, $telefonoOcupante, $correoOcupante);
 
         return $this->reservas[$numero];
     }
 
+    /**
+     * Habitación inventada. Si está ocupada o con check-out y no se indica, tiene habitación 101
+     * y check-in el día de entrada a las 15:00.
+     */
+    public static function linea(
+        int $estado = LineaReservaIcg::OCUPADA,
+        string $entrada = '2026-12-10',
+        string $salida = '2026-12-12',
+        ?int $habitacion = null,
+        string $regimen = 'DI',
+        int $pax = 2,
+        int $ninos = 0,
+        ?string $checkinEn = null,
+        int $linea = 1,
+    ): LineaReservaIcg {
+        $enCasa = in_array($estado, [LineaReservaIcg::OCUPADA, LineaReservaIcg::CHECK_OUT], true);
+
+        return new LineaReservaIcg(
+            linea: $linea,
+            estado: $estado,
+            habitacion: $habitacion ?? ($enCasa ? 100 + $linea : 0),
+            regimen: $regimen,
+            pax: $pax,
+            ninos: $ninos,
+            entrada: CarbonImmutable::parse($entrada)->startOfDay(),
+            salida: CarbonImmutable::parse($salida)->startOfDay(),
+            checkinEn: $enCasa ? CarbonImmutable::parse($checkinEn ?? $entrada.' 15:00') : null,
+        );
+    }
+
     public function cambiarEstado(string $numero, int $estado): void
     {
         $r = $this->reservas[$numero];
-        $this->reservas[$numero] = new ReservaIcg($r->numero, $r->checkIn, $r->checkOut, $estado, $r->titular);
+        $this->reservas[$numero] = new ReservaIcg($r->numero, $r->checkIn, $r->checkOut, $estado, $r->titular, $r->lineas);
+    }
+
+    /** Reemplaza las habitaciones (check-in, check-out o anulación de una de ellas). */
+    public function cambiarLineas(string $numero, LineaReservaIcg ...$lineas): void
+    {
+        $r = $this->reservas[$numero];
+        $this->reservas[$numero] = new ReservaIcg($r->numero, $r->checkIn, $r->checkOut, $r->estado, $r->titular, array_values($lineas));
     }
 
     /** A partir de aquí toda llamada falla como si el ICG no respondiera. */

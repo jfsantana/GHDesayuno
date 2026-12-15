@@ -11,20 +11,36 @@ SET NOCOUNT ON;
 USE [$(PUENTE)];
 GO
 
-/* Reserva por número (IDRESERVA). Estado de la cabecera (ESTADORESERVA). */
+/*
+ * Reserva por número (IDRESERVA): una fila por habitación (HRESERVAS), con la cabecera repetida.
+ * La regla del desayuno la aplica Laravel (ReservaIcg, DECISIONES §2.15).
+ * checkin_en: hora real del check-in; solo tiene sentido en líneas Ocupada (3) o Check out (5).
+ */
 CREATE OR ALTER PROCEDURE dbo.sp_gh_reserva
     @idhotel INT, @serie NVARCHAR(4), @idreserva INT
 AS
 BEGIN
     SET NOCOUNT ON;
 
-    SELECT r.IDRESERVA AS num_reserva,
-           CAST(r.FECHAENTRADA AS DATE) AS check_in,
-           CAST(r.FECHASALIDA AS DATE) AS check_out,
-           r.ESTADORESERVA AS estado,
-           r.OCUPANTE AS titular
-    FROM [$(ICG_BASE)].dbo.HRESERVASCAB r
-    WHERE r.IDHOTEL = @idhotel AND r.SERIE = @serie AND r.IDRESERVA = @idreserva;
+    SELECT c.IDRESERVA AS num_reserva,
+           CAST(c.FECHAENTRADA AS DATE) AS check_in,
+           CAST(c.FECHASALIDA AS DATE) AS check_out,
+           c.ESTADORESERVA AS estado,
+           c.OCUPANTE AS titular,
+           l.IDLINEA AS linea,
+           l.ESTADO AS estado_linea,
+           l.HABITACION AS habitacion,
+           l.REGIMEN AS regimen,
+           l.PAX AS pax,
+           l.PAXNEN AS ninos,
+           CAST(l.FECHAENTRADA AS DATE) AS entrada,
+           CAST(l.FECHASALIDA AS DATE) AS salida,
+           CASE WHEN l.ESTADO IN (3, 5) THEN l.HORAENTRADA END AS checkin_en
+    FROM [$(ICG_BASE)].dbo.HRESERVASCAB c
+    LEFT JOIN [$(ICG_BASE)].dbo.HRESERVAS l
+           ON l.IDHOTEL = c.IDHOTEL AND l.SERIE = c.SERIE AND l.IDRESERVA = c.IDRESERVA
+    WHERE c.IDHOTEL = @idhotel AND c.SERIE = @serie AND c.IDRESERVA = @idreserva
+    ORDER BY l.IDLINEA;
 END;
 GO
 
@@ -55,20 +71,32 @@ BEGIN
 END;
 GO
 
-/* Estado actual de varias reservas (lista separada por comas). Lo usa el proceso de cada 15 minutos. */
+/* Estado actual de varias reservas (lista separada por comas), con sus habitaciones. Lo usa el proceso de cada 15 minutos. */
 CREATE OR ALTER PROCEDURE dbo.sp_gh_estados
     @idhotel INT, @serie NVARCHAR(4), @reservas NVARCHAR(MAX)
 AS
 BEGIN
     SET NOCOUNT ON;
 
-    SELECT r.IDRESERVA AS num_reserva,
-           CAST(r.FECHAENTRADA AS DATE) AS check_in,
-           CAST(r.FECHASALIDA AS DATE) AS check_out,
-           r.ESTADORESERVA AS estado
-    FROM [$(ICG_BASE)].dbo.HRESERVASCAB r
-    JOIN (SELECT DISTINCT TRY_CAST(value AS INT) AS id FROM STRING_SPLIT(@reservas, N',')) l ON l.id = r.IDRESERVA
-    WHERE r.IDHOTEL = @idhotel AND r.SERIE = @serie;
+    SELECT c.IDRESERVA AS num_reserva,
+           CAST(c.FECHAENTRADA AS DATE) AS check_in,
+           CAST(c.FECHASALIDA AS DATE) AS check_out,
+           c.ESTADORESERVA AS estado,
+           l.IDLINEA AS linea,
+           l.ESTADO AS estado_linea,
+           l.HABITACION AS habitacion,
+           l.REGIMEN AS regimen,
+           l.PAX AS pax,
+           l.PAXNEN AS ninos,
+           CAST(l.FECHAENTRADA AS DATE) AS entrada,
+           CAST(l.FECHASALIDA AS DATE) AS salida,
+           CASE WHEN l.ESTADO IN (3, 5) THEN l.HORAENTRADA END AS checkin_en
+    FROM [$(ICG_BASE)].dbo.HRESERVASCAB c
+    JOIN (SELECT DISTINCT TRY_CAST(value AS INT) AS id FROM STRING_SPLIT(@reservas, N',')) r ON r.id = c.IDRESERVA
+    LEFT JOIN [$(ICG_BASE)].dbo.HRESERVAS l
+           ON l.IDHOTEL = c.IDHOTEL AND l.SERIE = c.SERIE AND l.IDRESERVA = c.IDRESERVA
+    WHERE c.IDHOTEL = @idhotel AND c.SERIE = @serie
+    ORDER BY c.IDRESERVA, l.IDLINEA;
 END;
 GO
 

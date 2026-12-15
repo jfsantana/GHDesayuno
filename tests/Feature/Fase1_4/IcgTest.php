@@ -8,6 +8,7 @@ use App\Support\Icg\IcgGateway;
 use App\Support\Icg\IcgNoDisponible;
 use App\Support\Icg\IcgSqlServer;
 use App\Support\Icg\ReservaInexistente;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\File;
 use Tests\TestCase;
 
@@ -21,34 +22,36 @@ class IcgTest extends TestCase
 
     public function test_p1_4_06_reserva_existente_inexistente_y_sin_servicio(): void
     {
-        $this->icg->agregarReserva('1001', '2026-12-10', '2026-12-12', estado: 3);
-        $this->icg->agregarReserva('1002', '2026-12-10', '2026-12-12', estado: 5);
+        $this->icg->agregarReserva('1001', '2026-12-10', '2026-12-12', estado: 5);
         $this->icg->agregarReserva('1003', '2026-12-10', '2026-12-12', estado: 6);
-        $this->icg->agregarReserva('1004', '2026-12-10', '2026-12-12', estado: 1);
+        $this->icg->agregarReserva('1004', '2026-12-10', '2026-12-12', estado: 3);
         $this->icg->agregarReserva('1005', '2026-12-10', '2026-12-12', estado: 10);
 
         $icg = app(IcgGateway::class);
+        $dia = CarbonImmutable::parse('2026-12-11');
 
-        $confirmada = $icg->buscarReserva('1001');
-        $this->assertSame('2026-12-10', $confirmada->checkIn->toDateString());
-        $this->assertSame('2026-12-12', $confirmada->checkOut->toDateString());
-        $this->assertTrue($confirmada->recibeComidas());
-        $this->assertNull($confirmada->motivoSinServicio());
-        $this->assertTrue($icg->buscarReserva('1002')->recibeComidas());
+        $ocupada = $icg->buscarReserva('1001');
+        $this->assertSame('2026-12-10', $ocupada->checkIn->toDateString());
+        $this->assertSame('2026-12-12', $ocupada->checkOut->toDateString());
+        $this->assertTrue($ocupada->recibeComidas($dia));
+        $this->assertNull($ocupada->motivoSinServicio($dia));
 
         $this->assertNull($icg->buscarReserva('9999'));
 
-        $this->assertSame('La reserva está anulada en el ICG.', $icg->buscarReserva('1003')->motivoSinServicio());
-        $this->assertSame('La reserva está sin confirmar en el ICG. Confírmala antes de vender comidas.', $icg->buscarReserva('1004')->motivoSinServicio());
-        $this->assertSame('La reserva está en estado "Finalizada" en el ICG y no recibe comidas.', $icg->buscarReserva('1005')->motivoSinServicio());
+        $this->assertSame('La reserva está anulada en el ICG.', $icg->buscarReserva('1003')->motivoSinServicio($dia));
+        $this->assertSame('El huésped todavía no hizo check-in.', $icg->buscarReserva('1004')->motivoSinServicio($dia));
+        $this->assertSame('El huésped ya hizo check-out.', $icg->buscarReserva('1005')->motivoSinServicio($dia));
     }
 
-    public function test_los_estados_con_servicio_salen_de_la_configuracion(): void
+    public function test_el_regimen_con_desayuno_sale_de_la_configuracion(): void
     {
-        $this->icg->agregarReserva('1001', '2026-12-10', '2026-12-12', estado: 3);
-        config(['desayunos.icg.estados_con_servicio' => [5]]);
+        $this->icg->agregarReserva('1001', '2026-12-10', '2026-12-12');
+        $dia = CarbonImmutable::parse('2026-12-11');
 
-        $this->assertFalse(app(IcgGateway::class)->buscarReserva('1001')->recibeComidas());
+        $this->assertTrue(app(IcgGateway::class)->buscarReserva('1001')->recibeComidas($dia));
+
+        config(['desayunos.icg.regimen_desayuno' => 'MP']);
+        $this->assertFalse(app(IcgGateway::class)->buscarReserva('1001')->recibeComidas($dia));
     }
 
     public function test_p1_4_07_icg_sin_conexion_lanza_la_excepcion_de_dominio(): void
@@ -119,7 +122,7 @@ class IcgTest extends TestCase
 
     public function test_estados_de_varias_reservas(): void
     {
-        $this->icg->agregarReserva('1001', '2026-12-10', '2026-12-12', estado: 3);
+        $this->icg->agregarReserva('1001', '2026-12-10', '2026-12-12', estado: 5);
         $this->icg->agregarReserva('1002', '2026-12-10', '2026-12-12', estado: 6);
 
         $estados = app(IcgGateway::class)->estados(['1001', '1002', '9999']);
@@ -140,7 +143,8 @@ class IcgTest extends TestCase
     {
         foreach ([app_path(), base_path('routes')] as $carpeta) {
             foreach (File::allFiles($carpeta) as $archivo) {
-                $this->assertDoesNotMatchRegularExpression('/HRESERVAS|HOCUPANTES|GESTION_RECREO|CLIENTES\b/', $archivo->getContents(), $archivo->getRelativePathname());
+                // Ninguna consulta a tablas del ICG (los comentarios pueden nombrarlas).
+                $this->assertDoesNotMatchRegularExpression('/(FROM|JOIN|UPDATE|INTO|table\(\s*[\'"])\s*[\w.\[\]]*(HRESERVAS|HOCUPANTES|CLIENTES)|GESTION_RECREO/i', $archivo->getContents(), $archivo->getRelativePathname());
             }
         }
     }

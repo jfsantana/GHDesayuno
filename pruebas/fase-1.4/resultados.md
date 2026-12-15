@@ -37,3 +37,54 @@
 - Decisiones de la fase en `docs/DECISIONES.md` §2.14 (contacto y número de reserva) y §3.4 (firma con certificado).
 - Migración nueva `2026_12_16_000001_contacto_de_la_reserva`: "pagador" pasa a "titular de la reserva". Ya se aplicó en la base de desarrollo, con `migrate`, sin borrar nada.
 - Pendiente fuera del sistema: permiso del proveedor del ICG para crear en producción el certificado y los dos usuarios de `docs/ICG.md`.
+
+---
+
+# Ampliación del 2026-12-15 · Regla del desayuno por habitación y horario
+
+- **Estado:** aplicada y en verde. **Sin commit:** espera el visto bueno de Jesús.
+- **Origen:** respuestas de Jesús a las preguntas A–M de `docs/CONFIRMAR-ICG-CLIENTE.md`.
+- **Decisión:** `docs/DECISIONES.md` §2.15.
+
+## Qué cambió
+- **Procedimientos:** `sp_gh_reserva` y `sp_gh_estados` devuelven ahora una fila por habitación de `HRESERVAS` (estado, número, régimen, pax, niños, fechas y hora del check-in). Se volvieron a firmar.
+- **Certificado:** gana `SELECT` solo sobre esas columnas de `HRESERVAS`.
+- **Regla del desayuno en `ReservaIcg` y `LineaReservaIcg`:**
+  - basta una habitación Ocupada, con número, régimen `DI` y sin pasar su salida, en una reserva sin anular;
+  - un desayuno por adulto o niño por día;
+  - el día del check-in solo si fue antes del cierre del desayuno;
+  - motivo en español cuando no hay derecho.
+- **Horario del desayuno:** `hoteles.desayuno_inicio` y `desayuno_cierre` (migración `2026_12_16_000002`, por defecto de 06:30 a 10:30), en Administración → Hotel, con su validación y auditoría.
+- **Configuración:** `ICG_REGIMEN_DESAYUNO=DI`. Se retiran `estados_con_servicio` y `estado_anulada`.
+- **Comando:** `icg:reserva` muestra las habitaciones y si la reserva desayuna hoy.
+
+## Resultados
+- `php artisan test`: **88 pruebas, 88 en verde**, 535 verificaciones (`phpunit.txt`).
+- `pint --test`: sin observaciones.
+
+| ID | Tipo | Caso | Estado |
+|---|---|---|---|
+| P1.4-01 (ampliada) | M | 21 reservas de la réplica: DI, con habitaciones de estados mezclados, ocupadas y preasignadas (62 habitaciones). Lo que devuelven los procedimientos coincide con `HRESERVAS` en las 21 (huellas, `icg-regla-desayuno.txt`) | **OK** |
+| P1.4-03 (repetida) | M | `SELECT` directo a `HRESERVAS` con la cuenta de la app: denegado | **OK** |
+| P1.4-10 a P1.4-17 | A | Regla por habitación: válida, sin check-in o preasignada, SA, una ocupada y otra anulada, cabecera anulada, check-out, desayunos por hora de check-in, salida anticipada de una habitación (`ReglaDesayunoTest`) | **OK** |
+| P1.4-18 y P1.4-19 | A | Horario del desayuno: se guarda, queda auditado, valida que el cierre sea posterior al inicio, y está abierto solo dentro del horario (`HorarioDesayunoTest`) | **OK** |
+| P1.4-20 | M | Simulación de la regla con Laravel sobre las 79 reservas vigentes el 14/12, comparada con la misma regla escrita en SQL directo | **OK** |
+
+**Detalle de P1.4-20** (la misma regla se calculó por separado con Laravel y con SQL directo):
+- **Régimen `DI`:** 0 reservas válidas en los dos. Ese día no había huéspedes DI en casa.
+- **Prueba de la ruta "válida":** se cambió el régimen a `SA` en la configuración. Los dos dieron 11 reservas válidas y 62 pax.
+- **Motivos de las 79 reservas con `DI`:**
+
+  | Motivo | Reservas |
+  |---|---|
+  | Anuladas | 28 |
+  | Con check-out | 24 |
+  | Sin check-in | 14 |
+  | Solo alojamiento | 11 |
+  | Ninguna habitación ocupada con desayuno | 2 |
+
+  Las 2 últimas mezclan una habitación con check-out y otra sin llegar.
+
+## Pendiente
+- Confirmar la regla con el cliente (`docs/CONFIRMAR-ICG-CLIENTE.md` §7).
+- Antes de la Fase 2.1: reescribir la regla 5 de `CLAUDE.md` y el SPEC §3. "Vender" pasa a "Emitir tarjeta".
