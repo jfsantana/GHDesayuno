@@ -49,7 +49,7 @@ Repositorio: https://github.com/jfsantana/GHDesayuno, rama `main`, último commi
 | Pasar las respuestas a `docs/DECISIONES.md` y ajustar el código si alguna cambia | Claude, con las respuestas | §2.14 y §3.4 |
 | Aceptación de la Fase 1 con el hotel: cargar restaurantes, comidas, precios, costos y personal reales de GHINN, y aprobar la interfaz | Hotel | `docs/PLAN.md`, Fase 1 |
 | ~~Permiso para crear en producción el certificado y los 2 usuarios~~ **Aprobado** (2026-12-15); la base de producción es `GESTION_RECREO` | — | `docs/ICG.md`, Seguridad |
-| Hotel y serie en el ICG de GH Suites y GH Buenaventura | Hotel | Fase 3.5 |
+| ~~Hotel y serie de GH Suites y GH Buenaventura~~ Mismo montaje que GHINN; se confirma hotel y serie al instalar | — | Fase 3.5 |
 | Horario real del desayuno de GHINN (se carga en Administración → Hotel) | Hotel | — |
 | Aceptación escrita de los cambios de alcance | Hotel | — |
 | Elegir proveedor de WhatsApp (hace falta en la 2.2) | Hotel | — |

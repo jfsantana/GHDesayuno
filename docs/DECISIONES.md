@@ -202,7 +202,7 @@ Reemplaza la validación por el estado de la cabecera (3 y 5) de §2.14. Pregunt
 Ninguna. Todas las reglas que afectan la base están resueltas (2026-12-14).
 
 ### Del levantamiento del ICG (Fase 1.4)
-Resuelto el 2026-12-14 (§2.14 y §3.4). El permiso para los objetos de §3.4 en producción quedó aprobado el 2026-12-15. Falta saber cómo están en el ICG GH Suites y GH Buenaventura (Fase 3.5).
+Resuelto el 2026-12-14 (§2.14 y §3.4). El permiso para los objetos de §3.4 en producción quedó aprobado el 2026-12-15. GH Suites y GH Buenaventura tienen el mismo montaje que GHINN (misma versión de base de datos, Wampserver y estructura); solo se confirman su hotel y serie al instalar (Fase 3.5).
 
 ### Fuera del alcance aprobado
 - API con el ICG (`docs/SPEC.md` §9).

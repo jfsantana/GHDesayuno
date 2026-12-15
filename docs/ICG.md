@@ -106,6 +106,7 @@ Válido: un correo con formato correcto, y un teléfono de al menos 7 dígitos. 
 - `gh_desayunos_lectura` tiene `EXECUTE` en los cuatro procedimientos y nada más. En la base del ICG tiene un usuario **sin ningún permiso**: lo exige el disparador del ICG, que corre fuera de la firma. Sus consultas directas se rechazan.
 - Objetos creados en la base del ICG: el certificado `gh_desayunos_firma`, el usuario `gh_desayunos_firma` y el usuario `gh_desayunos_lectura`. No se crean tablas, vistas ni procedimientos ahí. **Permiso para crearlos en producción: aprobado (2026-12-15).**
 - **Producción de GHINN:** la base del ICG se llama `GESTION_RECREO`, igual que la réplica local, que es una copia exacta (estructura, hotel `1`, serie `AFAA`). Los scripts se corren con `ICG_BASE=GESTION_RECREO`.
+- **GH Suites y GH Buenaventura:** su montaje es una copia del de GHINN (misma versión de SQL Server, Wampserver y estructura del ICG). Cada hotel tiene su propio servidor e instalación; `ICG_ID_HOTEL` e `ICG_SERIE` se confirman en cada uno al instalar (Fase 3.5).
 
 ### Instalación
 ```
