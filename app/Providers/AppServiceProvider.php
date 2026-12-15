@@ -11,6 +11,8 @@ use App\Support\Auditoria\AuditarAcceso;
 use App\Support\Auditoria\AuditarModelo;
 use App\Support\Auditoria\AuditarUsuario;
 use App\Support\Envios\DesvioPruebas;
+use App\Support\Icg\IcgGateway;
+use App\Support\Icg\IcgSqlServer;
 use App\Support\Marca;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Lockout;
@@ -27,7 +29,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->singleton(IcgGateway::class, IcgSqlServer::class);
     }
 
     /**

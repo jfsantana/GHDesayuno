@@ -5,13 +5,13 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-/** Foto de la reserva leída del ICG. Sin teléfono ni correo del pagador. */
+/** Foto de la reserva leída del ICG. Sin teléfono ni correo: se leen del ICG cuando hacen falta. */
 class ReservaRef extends Model
 {
     protected $table = 'reservas_ref';
 
     protected $fillable = [
-        'num_reserva', 'check_in', 'check_out', 'estado_icg', 'id_pagador_icg', 'nombre_pagador',
+        'num_reserva', 'check_in', 'check_out', 'estado_icg', 'nombre_titular',
         'leida_en', 'revisada_en', 'alerta_cancelacion_en',
     ];
 

@@ -5,7 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-/** Corrección del contacto del pagador. Los valores quedan enmascarados. */
+/** Corrección del contacto de la reserva en el ICG. Los valores quedan enmascarados. */
 class ContactoCambio extends Model
 {
     public const TELEFONO = 'TELEFONO';
@@ -13,7 +13,7 @@ class ContactoCambio extends Model
     public const CORREO = 'CORREO';
 
     protected $fillable = [
-        'id_pagador_icg', 'campo', 'valor_antes_enmascarado', 'valor_despues_enmascarado', 'usuario_id', 'escrito_en_icg',
+        'num_reserva', 'campo', 'valor_antes_enmascarado', 'valor_despues_enmascarado', 'usuario_id', 'escrito_en_icg',
     ];
 
     protected $casts = ['escrito_en_icg' => 'boolean'];

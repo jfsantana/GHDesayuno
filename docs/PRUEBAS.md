@@ -40,8 +40,8 @@ Cada fase de desarrollo de `docs/PLAN.md` se cierra cuando **todos** sus casos p
 | P1.2-03 | A | Usuario desactivado intenta entrar | Rechazado | |
 | P1.2-04 | A | Cada rol pide por URL las rutas de los otros roles | Responde 403 en todas | |
 | P1.2-05 | A | Cajero o administrativo de restaurante pide datos de reservas o contactos de huéspedes | 403; ninguna respuesta incluye teléfono ni correo, y ninguna asocia número de reserva con nombre | |
-| P1.2-11 | A | Pantalla del cajero tras leer una tarjeta | Muestra el nombre del pagador y no el número de reserva | Se ejecuta en la 2.4 (la pantalla nace ahí) |
-| P1.2-12 | A | Reporte y tablero del restaurante | Muestran número de reserva y costo; nunca el nombre del pagador ni el precio de venta | Se ejecuta en la 3.2 y la 3.3 (las pantallas nacen ahí) |
+| P1.2-11 | A | Pantalla del cajero tras leer una tarjeta | Muestra el nombre del titular y no el número de reserva | Se ejecuta en la 2.4 (la pantalla nace ahí) |
+| P1.2-12 | A | Reporte y tablero del restaurante | Muestran número de reserva y costo; nunca el nombre del titular ni el precio de venta | Se ejecuta en la 3.2 y la 3.3 (las pantallas nacen ahí) |
 | P1.2-06 | A | Sesión inactiva más del tiempo configurado | Pide iniciar sesión de nuevo | |
 | P1.2-07 | A | Inicio de sesión, falla de sesión, alta de usuario y cambio de rol | Cada uno deja una fila en `auditoria` con usuario, momento e IP | |
 | P1.2-08 | M | Entrar con cada rol desde un teléfono | Ve solo su menú; botones táctiles y sin scroll horizontal | |
@@ -69,8 +69,8 @@ Cada fase de desarrollo de `docs/PLAN.md` se cierra cuando **todos** sus casos p
 ## P1.4 · Conexión con el ICG
 | ID | Tipo | Caso | Resultado esperado | Estado |
 |---|---|---|---|---|
-| P1.4-01 | M | Buscar por la conexión `icg` 5 reservas conocidas de `GESTION_RECREO` | `v_gh_reserva` devuelve número, check-in, check-out, estado y huésped correctos | |
-| P1.4-02 | M | Consultar el contacto de esas reservas | `v_gh_huesped` devuelve el teléfono y correo del pagador de cada reserva | |
+| P1.4-01 | M | Buscar por la conexión `icg` 5 reservas conocidas de `GESTION_RECREO` | `sp_gh_reserva` devuelve número, check-in, check-out, estado y titular correctos | |
+| P1.4-02 | M | Consultar el contacto de esas reservas | `sp_gh_contacto` devuelve el teléfono y correo de cada reserva (y del ocupante principal) | |
 | P1.4-09 | M | Revisar en `GESTION_RECREO` reservas en estado 1, 3, 5 y 6 | Los códigos coinciden con `docs/ICG.md` | |
 | P1.4-03 | M | Con la cuenta `gh_desayunos_lectura`, `SELECT` directo a una tabla de `GESTION_RECREO` | Permiso denegado | |
 | P1.4-04 | M | Con la misma cuenta, `UPDATE` directo sobre una tabla de huéspedes | Permiso denegado | |
@@ -90,7 +90,7 @@ Cada fase de desarrollo de `docs/PLAN.md` se cierra cuando **todos** sus casos p
 | P2.1-04 | A | Reserva en estado 1 (sin confirmar) y 6 (anulada) | No se crea nada; motivo indicado en cada caso | |
 | P2.1-15 | A | Reserva en estado 3 (confirmada) y 5 (ocupada) | Se emite la tarjeta en ambos casos | |
 | P2.1-16 | A | Reserva con un código de estado desconocido | No se crea nada; motivo "estado de reserva no permitido" | |
-| P2.1-14 | A | Reserva con varias habitaciones y huéspedes | La tarjeta se envía al teléfono y correo del pagador de la reserva | |
+| P2.1-14 | A | Reserva con varias habitaciones y huéspedes | La tarjeta se envía al teléfono y correo de la reserva; si faltan, al del ocupante principal; si tampoco, recepción debe escribirlos | |
 | P2.1-05 | A | ICG sin conexión | No se crea nada; mensaje de error del ICG; no hay opción de código especial (versión 2) | |
 | P2.1-06 | A | Corrección de teléfono y correo al confirmar | Se ejecuta el procedimiento; queda `contacto_cambios` con antes y después; la tarjeta usa el contacto nuevo | |
 | P2.1-07 | A | Falla al escribir el contacto en el ICG | No se escribe nada en el ICG; se puede reintentar o emitir con el contacto escrito sin guardarlo | |
@@ -145,7 +145,7 @@ Cada fase de desarrollo de `docs/PLAN.md` se cierra cuando **todos** sus casos p
 | P2.4-04 | A | Fecha antes del check-in y después del check-out | `VENCIDO` en ambos; rechazo registrado | |
 | P2.4-15 | A | Proceso de revisión con una tarjeta activa cuya reserva volvió a estado 1 | Genera alerta en recepción y administrador y correo a `correo_alertas`; la tarjeta sigue activa | |
 | P2.4-26 | A | Proceso de revisión con el ICG sin conexión | No cambia ninguna tarjeta; lo intenta en la siguiente vuelta | |
-| P2.4-16 | A | Revisar `reservas_ref`, `envios` y `contacto_cambios` tras emitir y corregir contacto | No hay teléfono ni correo en claro; solo enmascarados; el nombre del pagador sí | |
+| P2.4-16 | A | Revisar `reservas_ref`, `envios` y `contacto_cambios` tras emitir y corregir contacto | No hay teléfono ni correo en claro; solo enmascarados; el nombre del titular sí | |
 | P2.4-17 | A | Cargar entregas de contingencia válidas | Consumos con fecha y tasa reales, origen `CONTINGENCIA`, estado `PENDIENTE`; **descuentan saldo**; no suman al corte | |
 | P2.4-18 | A | Administrador aprueba las entregas de contingencia | Pasan a `APROBADO` y suman al corte del periodo de su fecha | |
 | P2.4-19 | A | Línea de contingencia sin saldo o con fecha fuera de check-in/check-out | Rechazada y registrada; el saldo no cambia | |
@@ -218,7 +218,7 @@ Cada fase de desarrollo de `docs/PLAN.md` se cierra cuando **todos** sus casos p
 | ID | Tipo | Caso | Resultado esperado | Estado |
 |---|---|---|---|---|
 | P3.4-01 | M | Instalación desde el paquete en el servidor de GHINN | Termina siguiendo el manual de instalación sin pasos no escritos | |
-| P3.4-02 | M | Vistas contra el ICG real de GHINN | Mismas columnas y resultados correctos que en la réplica | |
+| P3.4-02 | M | Procedimientos contra el ICG real de GHINN | Mismas columnas y resultados correctos que en la réplica | |
 | P3.4-03 | M | Desvío de envíos desactivado solo en producción | Mensaje de prueba llega a un contacto autorizado por el hotel | |
 | P3.4-04 | M | HTTPS interno en equipos de recepción y restaurante | Cámara habilitada sin advertencias | |
 | P3.4-05 | M | Capacitación por rol | Cada rol completa su flujo solo, con su manual | |

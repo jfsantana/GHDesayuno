@@ -76,10 +76,10 @@ Objetivo: el administrador deja el hotel listo para operar.
 
 ### 1.4 Conexión con el ICG
 Objetivo: el sistema consulta reservas y huéspedes de la réplica por la puerta controlada.
-- [ ] Levantamiento técnico sobre `GESTION_RECREO`: tablas, claves, estados que permiten el servicio, dónde viven teléfono y correo (completar `docs/ICG.md`).
-- [ ] Vistas `v_gh_reserva`, `v_gh_huesped` y procedimiento `sp_gh_actualizar_contacto` en `GH_DESAYUNO_ICG`, como scripts en `database/icg/`.
-- [ ] Permisos de `gh_desayunos_lectura`: solo `SELECT` en las vistas y `EXECUTE` en el procedimiento.
-- [ ] `IcgGateway`, implementación `IcgSqlServer` y doble `IcgFalso`.
+- [x] Levantamiento técnico sobre `GESTION_RECREO`: tablas, claves, estados que permiten el servicio, dónde viven teléfono y correo (completar `docs/ICG.md`).
+- [x] Procedimientos firmados `sp_gh_reserva`, `sp_gh_contacto`, `sp_gh_estados` y `sp_gh_actualizar_contacto` en `GH_DESAYUNO_ICG`, como scripts en `database/icg/` (reemplazan las vistas: DECISIONES §3.4).
+- [x] Permisos de `gh_desayunos_lectura`: solo `EXECUTE` en los procedimientos; en la base del ICG, usuario sin permisos.
+- [x] `IcgGateway`, implementación `IcgSqlServer` y doble `IcgFalso`.
 - Cierre: pruebas **P1.4**.
 
 **Aceptación de la Fase 1 con el hotel** (alcance §8): alta de usuarios con cada rol; consumo de prueba asignado al periodo del mes sin poder elegir otro; carga de restaurantes y comidas; consulta de una reserva real del ICG. Entregable: restaurantes, comidas y personal de GHINN cargados y la interfaz aprobada por el hotel.
@@ -109,7 +109,7 @@ Objetivo: el sistema consulta reservas y huéspedes de la réplica por la puerta
 ### 2.4 Lectura del QR y entrega
 - [ ] Pantalla del cajero: escáner, campo de código, disponibles por comida, Entregar 1.
 - [ ] Entrega en transacción con bloqueo, `operacion` uuid, consumo con periodo, restaurante, precio de venta, costo, tasa y costo Bs.
-- [ ] Pantalla del cajero con nombre del pagador y sin número de reserva; resultado `EN_ANULACION` sin entrega.
+- [ ] Pantalla del cajero con nombre del titular y sin número de reserva; resultado `EN_ANULACION` sin entrega.
 - [ ] Rechazos AGOTADO, VENCIDO, ANULADO, INEXISTENTE registrados.
 - [ ] Paso automático a `CONSUMIDA` y proceso programado que marca `VENCIDA`.
 - [ ] Proceso cada 15 minutos: anula automáticamente las tarjetas de reservas en estado 6 y avisa de las que están en otro estado que no recibe comidas.
@@ -144,7 +144,7 @@ Objetivo: el sistema consulta reservas y huéspedes de la réplica por la puerta
 ### 3.4 Despliegue piloto en GHINN
 - [ ] Paquete de instalación, `.env.example` y scripts de cuentas de base de datos y objetos ICG.
 - [ ] Respaldos de `ghdesayuno`: **completo semanal y diferencial diario** (en MySQL, el diario se hace con el binlog), con prueba de restauración.
-- [ ] Instalación en el servidor de GHINN, conexión al ICG real y validación de las vistas.
+- [ ] Instalación en el servidor de GHINN, conexión al ICG real y validación de los procedimientos.
 - [ ] Carga de restaurantes, comidas y usuarios reales; capacitación; manuales por rol en `docs/manuales/`.
 - Cierre: pruebas **P3.4**.
 

@@ -33,8 +33,8 @@ Dos pestañas: **Vender** y **Buscar tarjeta**. Sin tablero.
 ### 3.2 Ventana "Asignar tarjeta"
 1. Resumen de comidas y total USD.
 2. Campos: número de reserva, check-in, check-out.
-3. Validar en el ICG (reserva en estado 3 confirmada o 5 ocupada, y fechas que coinciden) → mensaje "Reserva válida" con el nombre del pagador, o el motivo del rechazo (la selección se conserva).
-4. Teléfono (WhatsApp) y correo **del pagador de la reserva** traídos del ICG, editables. Si se editan, se guardan en el ICG al confirmar.
+3. Validar en el ICG (reserva en estado 3 confirmada o 5 ocupada, y fechas que coinciden) → mensaje "Reserva válida" con el nombre del titular, o el motivo del rechazo (la selección se conserva).
+4. Teléfono (WhatsApp) y correo **de la reserva** traídos del ICG (si la reserva no los tiene, los del ocupante principal), enmascarados y editables. Si falta alguno, recepción lo escribe: no se emite sin él. Lo escrito o corregido se guarda en la reserva del ICG al confirmar.
 5. **Confirmar y enviar tarjeta** → genera la tarjeta y encola los envíos por ambos canales.
 6. **Si la reserva ya tiene una tarjeta activa**, la ventana lo avisa y el botón pasa a **Agregar a la tarjeta y reenviar**: suma las comidas a esa tarjeta y reenvía el mismo código y QR. Si la tarjeta anterior está anulada, vencida o consumida, se emite una nueva.
 7. **Cambio de estadía:** si el huésped extiende o adelanta su salida, recepción usa la misma ventana con las fechas nuevas; lo consumido no cambia, la vigencia toma las fechas del ICG y la tarjeta se reenvía.
@@ -46,19 +46,19 @@ Dos pestañas: **Vender** y **Buscar tarjeta**. Sin tablero.
 - Acciones en tarjetas activas: **Reenviar por correo**, **Reenviar por WhatsApp**, **Reenviar ambos** (con verificación previa del contacto) y **Solicitar anulación** (pide motivo).
 
 ## 4. Mensaje al huésped (correo y WhatsApp)
-Nombre del hotel, saludo con el nombre del pagador de la reserva, número de reserva, QR, código legible, comidas incluidas con cantidad, vigencia y la frase "Muéstrala en el restaurante del hotel que prefieras". WhatsApp usa la plantilla aprobada por el proveedor.
+Nombre del hotel, saludo con el nombre del titular de la reserva, número de reserva, QR, código legible, comidas incluidas con cantidad, vigencia y la frase "Muéstrala en el restaurante del hotel que prefieras". WhatsApp usa la plantilla aprobada por el proveedor.
 
 ## 5. Restaurante
 ### 5.1 Cajero
 - Barra "Estás entregando en [restaurante]".
 - Escáner de cámara y campo para escribir el código (sirve también para lector USB/Bluetooth).
-- Resultado: tarjeta con estado, **nombre del pagador** (nunca el número de reserva) y vigencia; por comida, disponibles y botón **Entregar 1**.
+- Resultado: tarjeta con estado, **nombre del titular** (nunca el número de reserva) y vigencia; por comida, disponibles y botón **Entregar 1**.
 - Con anulación solicitada: muestra lo disponible **sin botón de entrega** y el mensaje "Tarjeta en anulación: llame a recepción". Confirmación "Entregado: 1 × … · quedan N · periodo AAAA-MM".
 - Rechazos con mensaje claro por motivo. No muestra datos de contacto del huésped.
 
 ### 5.2 Administrativo del restaurante
 - Selector de periodo (por defecto el en curso).
-- Indicadores: comidas entregadas, por tipo y total de **costo** USD/Bs del periodo. Nunca ve el precio de venta ni el nombre del pagador.
+- Indicadores: comidas entregadas, por tipo y total de **costo** USD/Bs del periodo. Nunca ve el precio de venta ni el nombre del titular.
 - **Entregas de contingencia:** carga de la planilla de su restaurante (ver §9b).
 - Tabla por día: desayunos, almuerzos, cenas, total.
 - **Descargar reporte** de su restaurante (disponible para periodos cerrados).

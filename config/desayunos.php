@@ -19,6 +19,9 @@ return [
     'icg' => [
         'estados_con_servicio' => [3, 5],
         'estado_anulada' => 6,
+        // Hotel y serie de las reservas dentro del ICG (HRESERVASCAB.IDHOTEL y SERIE).
+        'id_hotel' => (int) env('ICG_ID_HOTEL', 1),
+        'serie' => env('ICG_SERIE', 'AFAA'),
     ],
 
     /*

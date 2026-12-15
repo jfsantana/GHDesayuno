@@ -34,7 +34,7 @@ class ModeloDatosTest extends TestCase
     {
         return ReservaRef::create([
             'num_reserva' => $numero, 'check_in' => '2026-12-10', 'check_out' => '2026-12-12', 'estado_icg' => 3,
-            'id_pagador_icg' => 'P-1', 'nombre_pagador' => 'Pagador de Prueba', 'leida_en' => now(),
+            'nombre_titular' => 'Titular de Prueba', 'leida_en' => now(),
         ]);
     }
 

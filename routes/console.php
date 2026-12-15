@@ -1,8 +1,12 @@
 <?php
 
+use App\Support\Enmascarar;
+use App\Support\Icg\IcgGateway;
+use App\Support\Icg\IcgNoDisponible;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
@@ -25,3 +29,37 @@ Artisan::command('icg:probar', function () {
 
     return 0;
 })->purpose('Comprueba la conexión con el ICG (base puente)');
+
+/*
+| Consulta manual de una reserva por la puerta controlada (pruebas P1.4-01 y P1.4-02).
+| El contacto sale enmascarado: no se muestra completo ni queda en la terminal.
+*/
+Artisan::command('icg:reserva {numero}', function (IcgGateway $icg, string $numero) {
+    try {
+        $reserva = $icg->buscarReserva($numero);
+        $contacto = $icg->contacto($numero);
+    } catch (IcgNoDisponible $e) {
+        $this->error($e->getMessage());
+
+        return 1;
+    }
+
+    if (! $reserva) {
+        $this->warn("La reserva {$numero} no existe en el ICG.");
+
+        return 1;
+    }
+
+    $this->table(['Campo', 'Valor'], [
+        ['Reserva', $reserva->numero],
+        ['Check-in', $reserva->checkIn->format('d/m/Y')],
+        ['Check-out', $reserva->checkOut->format('d/m/Y')],
+        ['Estado', "{$reserva->estado} · {$reserva->nombreEstado()}"],
+        ['Recibe comidas', $reserva->motivoSinServicio() ?? 'Sí'],
+        ['Titular', $reserva->titular ? Str::mask($reserva->titular, '*', 3) : '—'],
+        ['Teléfono', (Enmascarar::telefono($contacto?->telefono()) ?? 'Falta: lo escribe recepción').' ('.($contacto?->origen('telefono') ?? '—').')'],
+        ['Correo', (Enmascarar::correo($contacto?->correo()) ?? 'Falta: lo escribe recepción').' ('.($contacto?->origen('correo') ?? '—').')'],
+    ]);
+
+    return 0;
+})->purpose('Consulta una reserva del ICG por la puerta controlada (contacto enmascarado)');

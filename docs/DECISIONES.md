@@ -100,6 +100,13 @@ Registro de decisiones técnicas. Agregar al final con fecha; no borrar las ante
 - **HTTPS de desarrollo:** CA propia "GHDesayuno CA desarrollo local" (solo en este equipo, almacén del usuario) y certificado para `ghdesayuno.local`, en `C:\wamp64\bin\apache\apache2.4.62.1\conf\ssl\ghdesayuno\`. `mod_ssl` y `mod_socache_shmcb` activados en `httpd.conf`. El sitio usa PHP 8.3.14 por FCGI; el resto de Wamp no cambia. Respaldos: `httpd.conf.bak-ghdesayuno` y `httpd-vhosts.conf.bak-ghdesayuno`. Para tabletas reales (Fase 3.4) se instalará la CA de cada hotel en sus equipos.
 - **Migraciones heredadas:** `ghdesayuno` tiene por ahora las tablas de `purisima`. La Fase 1 las reemplaza y necesitará `migrate:fresh` (se pedirá permiso).
 
+## 2.14 Contacto y número de reserva (levantamiento del ICG, 2026-12-14)
+- **El ICG no tiene un pagador por reserva:** `HRESERVAS.PAGADOR` está vacío en todas las líneas, y `CODEMPRESA`/`FACTURARA` indican a quién se factura (empresa o agencia). Ninguna fuente sola cubre el 100% de las reservas.
+- **Regla aprobada por el usuario:** la tarjeta va al **contacto de la reserva**. Para cada canal se toma el primer dato válido: 1) el de la cabecera de la reserva; 2) el del ocupante principal; 3) si no hay, **recepción lo escribe** y no se emite sin él. Lo escrito o corregido se guarda en la reserva del ICG. El contacto de la empresa que factura no se usa: la tarjeta debe llegarle a quien desayuna.
+- **"Pagador" pasa a ser "titular de la reserva"** (`OCUPANTE` de la cabecera). El cajero ve el nombre del titular. En la base: `reservas_ref.nombre_titular` y `contacto_cambios.num_reserva` (migración `2026_12_16_000001`; se retira `id_pagador_icg`).
+- **Número de reserva:** `IDRESERVA` del ICG (aprobado por el usuario).
+- **Estados extra del ICG:** 0 Presupuestada, 7 No show, 9 Sin facturar y 10 Finalizada. Ninguno recibe comidas.
+
 ## 3. Equivalencias con `purisima`
 | purisima | GHDesayuno |
 |---|---|
@@ -149,13 +156,20 @@ Registro de decisiones técnicas. Agregar al final con fecha; no borrar las ante
 - **Periodos:** una página por año, con los 12 meses. "Ver reportes" llega en la 3.2.
 - **Auditoría de configuración:** `HOTELES_`, `RESTAURANTES_`, `PRODUCTOS_` y `COSTOS_RESTAURANTE_` con `ALTA` o `CAMBIO`, e `ICG_PRUEBA`.
 
+### 3.4 Decisiones de la Fase 1.4 (2026-12-14)
+- **Firma con certificado en vez de vistas** (elegido por el usuario): para leer la base del ICG sin dar acceso a sus tablas, SQL Server exige crear algo en ella. Se usan cuatro procedimientos firmados en la base puente y un usuario de certificado en el ICG con permisos por columna. Las vistas no se pueden firmar; por eso se cambian por procedimientos. No se enciende el encadenamiento entre bases.
+- **Usuario sin permisos de la app en la base del ICG:** el disparador `HRESERVASCAB_UPDATEMODIFICADO` del ICG corre fuera de la firma y exige que la cuenta tenga entrada a la base. Sin `DENY`, porque anularía los permisos del certificado. En la base del ICG, `public` no tiene permisos sobre tablas del ICG (verificado).
+- **Objetos en la base del ICG:** certificado y usuario `gh_desayunos_firma`, y usuario `gh_desayunos_lectura`. Hay que pedirle permiso al proveedor del ICG para producción (pendiente fuera del sistema).
+- **Comprobaciones manuales sin ver datos:** se comparan huellas (hash) entre los procedimientos y las tablas; el comando `icg:reserva` muestra el contacto enmascarado.
+- **Reserva de la réplica tocada en P1.4-05:** una reserva finalizada de 2021. Su teléfono y correo se restauraron, pero no quedaron idénticos: el valor anterior se recortó de espacios. `MODIFICADO` cambió por el disparador del ICG. Ya se corrigió `ContactoAnterior` para devolver el valor exacto. Ver resultados de la 1.4.
+
 ## 4. Abiertas (reglas de negocio por definir)
 
 ### Antes de generar la base
 Ninguna. Todas las reglas que afectan la base están resueltas (2026-12-14).
 
 ### Del levantamiento del ICG (Fase 1.4)
-Ninguna regla abierta. En el levantamiento solo se confirman nombres de tablas, claves y cómo se identifica al pagador (`docs/ICG.md`).
+Resuelto el 2026-12-14 (§2.14 y §3.4). Queda pedirle al proveedor del ICG permiso para los objetos de §3.4 en producción.
 
 ### Fuera del alcance aprobado
 - API con el ICG (`docs/SPEC.md` §9).

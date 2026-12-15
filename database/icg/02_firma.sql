@@ -1,0 +1,87 @@
+/*
+ * Firma los procedimientos con un certificado y da a ese certificado, dentro de la base del ICG,
+ * solo lo que necesitan: leer 3 columnas de reservas y ocupantes, y cambiar TELEFONO y EMAIL.
+ * La cuenta de la aplicación tiene usuario en la base del ICG, pero sin ningún permiso (ver paso 3).
+ *
+ *   sqlcmd -S <instancia> -E -v ICG_BASE=GESTION_RECREO PUENTE=GH_DESAYUNO_ICG -i 02_firma.sql
+ *
+ * Se puede correr cuantas veces haga falta: rehace certificado, firmas y permisos.
+ * La clave privada se genera al azar y se borra al terminar: nadie la conoce ni hay que guardarla.
+ */
+SET NOCOUNT ON;
+SET XACT_ABORT ON;
+USE [$(PUENTE)];
+GO
+
+DECLARE @cert_cifrado VARBINARY(MAX);
+DECLARE @sql NVARCHAR(MAX);
+DECLARE @clave NVARCHAR(128) = CONVERT(NVARCHAR(36), NEWID()) + N'Aa1!' + CONVERT(NVARCHAR(36), NEWID());
+DECLARE @proc SYSNAME;
+DECLARE @procs TABLE (nombre SYSNAME);
+INSERT @procs VALUES (N'sp_gh_reserva'), (N'sp_gh_contacto'), (N'sp_gh_estados'), (N'sp_gh_actualizar_contacto');
+
+-- 1. Retira firmas y certificado anteriores en la base puente.
+DECLARE c CURSOR LOCAL FAST_FORWARD FOR SELECT nombre FROM @procs;
+OPEN c; FETCH NEXT FROM c INTO @proc;
+WHILE @@FETCH_STATUS = 0
+BEGIN
+    IF EXISTS (SELECT 1 FROM sys.crypt_properties cp JOIN sys.certificates ce ON ce.thumbprint = cp.thumbprint
+               WHERE cp.major_id = OBJECT_ID(N'dbo.' + @proc) AND ce.name = N'gh_desayunos_firma')
+    BEGIN
+        SET @sql = N'DROP SIGNATURE FROM dbo.' + QUOTENAME(@proc) + N' BY CERTIFICATE gh_desayunos_firma;';
+        EXEC (@sql);
+    END;
+    FETCH NEXT FROM c INTO @proc;
+END;
+CLOSE c; DEALLOCATE c;
+
+IF EXISTS (SELECT 1 FROM sys.certificates WHERE name = N'gh_desayunos_firma')
+    DROP CERTIFICATE gh_desayunos_firma;
+
+-- 2. Certificado nuevo y firma de cada procedimiento.
+SET @sql = N'CREATE CERTIFICATE gh_desayunos_firma ENCRYPTION BY PASSWORD = ' + QUOTENAME(@clave, '''')
+         + N' WITH SUBJECT = N''Control de Desayunos: acceso firmado al ICG'', EXPIRY_DATE = ''20991231'';';
+EXEC (@sql);
+
+DECLARE c CURSOR LOCAL FAST_FORWARD FOR SELECT nombre FROM @procs;
+OPEN c; FETCH NEXT FROM c INTO @proc;
+WHILE @@FETCH_STATUS = 0
+BEGIN
+    SET @sql = N'ADD SIGNATURE TO dbo.' + QUOTENAME(@proc) + N' BY CERTIFICATE gh_desayunos_firma WITH PASSWORD = ' + QUOTENAME(@clave, '''') + N';';
+    EXEC (@sql);
+    FETCH NEXT FROM c INTO @proc;
+END;
+CLOSE c; DEALLOCATE c;
+
+-- Sin clave privada ya no se puede firmar nada más con este certificado.
+ALTER CERTIFICATE gh_desayunos_firma REMOVE PRIVATE KEY;
+
+SET @cert_cifrado = CERTENCODED(CERT_ID(N'gh_desayunos_firma'));
+
+-- 3. En la base del ICG: el mismo certificado (solo la parte pública) y un usuario ligado a él, sin login.
+SET @sql = N'
+USE [$(ICG_BASE)];
+IF USER_ID(N''gh_desayunos_firma'') IS NOT NULL DROP USER gh_desayunos_firma;
+IF EXISTS (SELECT 1 FROM sys.certificates WHERE name = N''gh_desayunos_firma'') DROP CERTIFICATE gh_desayunos_firma;
+CREATE CERTIFICATE gh_desayunos_firma FROM BINARY = ' + CONVERT(NVARCHAR(MAX), @cert_cifrado, 1) + N';
+CREATE USER gh_desayunos_firma FROM CERTIFICATE gh_desayunos_firma;
+GRANT SELECT ON dbo.HRESERVASCAB (IDHOTEL, SERIE, IDRESERVA, FECHAENTRADA, FECHASALIDA, ESTADORESERVA, OCUPANTE, TELEFONO, EMAIL) TO gh_desayunos_firma;
+GRANT UPDATE ON dbo.HRESERVASCAB (TELEFONO, EMAIL) TO gh_desayunos_firma;
+GRANT SELECT ON dbo.HOCUPANTESRESERVA (IDHOTEL, SERIE, IDRESERVA, IDLINEA, ORDEN, TELEFONO, EMAIL) TO gh_desayunos_firma;
+-- El disparador del ICG que actualiza MODIFICADO corre fuera de la firma y exige que la cuenta
+-- tenga entrada a la base. Usuario SIN ningún permiso: sus consultas directas se rechazan.
+-- (Sin DENY: un DENY también anularía los permisos del certificado.)
+IF USER_ID(N''gh_desayunos_lectura'') IS NULL CREATE USER gh_desayunos_lectura FOR LOGIN gh_desayunos_lectura;';
+EXEC (@sql);
+GO
+
+-- 4. La cuenta de la aplicación solo ejecuta los cuatro procedimientos.
+USE [$(PUENTE)];
+GRANT EXECUTE ON dbo.sp_gh_reserva TO gh_desayunos_lectura;
+GRANT EXECUTE ON dbo.sp_gh_contacto TO gh_desayunos_lectura;
+GRANT EXECUTE ON dbo.sp_gh_estados TO gh_desayunos_lectura;
+GRANT EXECUTE ON dbo.sp_gh_actualizar_contacto TO gh_desayunos_lectura;
+GO
+
+PRINT N'Procedimientos firmados y permisos aplicados.';
+GO

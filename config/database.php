@@ -128,6 +128,8 @@ return [
             'prefix_indexes' => true,
             'encrypt' => env('ICG_DB_ENCRYPT', 'yes'),
             'trust_server_certificate' => filter_var(env('ICG_DB_TRUST_SERVER_CERTIFICATE', false), FILTER_VALIDATE_BOOLEAN),
+            // Segundos: recepción no debe quedar esperando si el ICG no responde.
+            'login_timeout' => 5,
         ],
 
     ],

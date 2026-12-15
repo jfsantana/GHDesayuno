@@ -312,7 +312,7 @@ class AdministracionHotelTest extends TestCase
 
     private function lineaDeTarjeta(Producto $comida): TarjetaLinea
     {
-        $reserva = ReservaRef::create(['num_reserva' => 'R-1', 'check_in' => '2026-12-10', 'check_out' => '2026-12-12', 'estado_icg' => 3, 'id_pagador_icg' => 'P', 'nombre_pagador' => 'Pagador', 'leida_en' => now()]);
+        $reserva = ReservaRef::create(['num_reserva' => 'R-1', 'check_in' => '2026-12-10', 'check_out' => '2026-12-12', 'estado_icg' => 3, 'nombre_titular' => 'Titular', 'leida_en' => now()]);
         $tarjeta = Tarjeta::create(['codigo' => 'ABC234', 'token_qr' => str_repeat('a', 64), 'reserva_ref_id' => $reserva->id, 'valido_desde' => '2026-12-10', 'valido_hasta' => '2026-12-12', 'total_usd' => 24, 'estado' => Tarjeta::ACTIVA, 'origen' => Tarjeta::RECEPCION, 'emitida_en' => now()]);
 
         return TarjetaLinea::create(['tarjeta_id' => $tarjeta->id, 'producto_id' => $comida->id, 'cantidad' => 2, 'precio_venta_usd' => $comida->precio_venta_usd]);
