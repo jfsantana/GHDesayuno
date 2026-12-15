@@ -15,6 +15,9 @@ class IcgFalso implements IcgGateway
     /** @var array<string, ContactoIcg> */
     private array $contactos = [];
 
+    /** @var array<string, string> */
+    private array $tasas = [];
+
     private bool $caido = false;
 
     /** @var list<array{numero: string, telefono: ?string, correo: ?string}> */
@@ -101,6 +104,12 @@ class IcgFalso implements IcgGateway
         $this->reservas[$numero] = new ReservaIcg($r->numero, $r->checkIn, $r->checkOut, $r->estado, $r->titular, array_values($lineas));
     }
 
+    /** Tasa del dólar de un día en COTIZACIONES (fecha Y-m-d => tasa). */
+    public function agregarTasa(string $fecha, string $tasa): void
+    {
+        $this->tasas[$fecha] = $tasa;
+    }
+
     /** A partir de aquí toda llamada falla como si el ICG no respondiera. */
     public function simularCaida(bool $caido = true): void
     {
@@ -140,6 +149,21 @@ class IcgFalso implements IcgGateway
         $this->verificar();
 
         return array_intersect_key($this->reservas, array_flip(array_map('strval', $numeros)));
+    }
+
+    public function tasa(CarbonImmutable $fecha): ?array
+    {
+        $this->verificar();
+        $anteriores = array_filter($this->tasas, fn ($t, $dia) => $dia <= $fecha->toDateString(), ARRAY_FILTER_USE_BOTH);
+
+        if ($anteriores === []) {
+            return null;
+        }
+
+        krsort($anteriores);
+        $dia = array_key_first($anteriores);
+
+        return ['fecha' => CarbonImmutable::parse($dia), 'tasa' => $anteriores[$dia]];
     }
 
     private function verificar(): void

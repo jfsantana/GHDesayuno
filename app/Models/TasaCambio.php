@@ -11,6 +11,8 @@ class TasaCambio extends Model
 
     public const USUARIO = 'USUARIO';
 
+    public const ICG = 'ICG';
+
     protected $table = 'tasas_cambio';
 
     protected $fillable = ['fecha', 'tasa', 'origen', 'usuario_id'];

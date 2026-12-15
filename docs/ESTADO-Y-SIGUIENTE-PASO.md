@@ -20,8 +20,9 @@ Este documento sirve para retomar el trabajo, con Claude o sin él, sin depender
 | 2.1 | Emitir tarjeta: consulta por número de reserva con la regla DI, contacto verificado, tarjeta con código y QR, envíos registrados (se envían en la 2.2), reenvío y página del huésped `/t/{token}` de solo consulta | `fase-2.1` | `pruebas/fase-2.1/` |
 | 2.2 | Envío por correo (QR incrustado, Gmail) y WhatsApp (conector de Meta, sin proveedor todavía); reintentos con espera creciente, solo automáticos en producción; desvío fuera de producción | `fase-2.2` | `pruebas/fase-2.2/` |
 | 2.3 | Buscar tarjeta por reserva o código, reenvío por correo, WhatsApp o ambos, anulación con aprobación del administrador, y `tarjetas:revisar-icg` cada 15 min en producción (anula, vence tras el check-out, reenvía por cambios, avisa) | `fase-2.3` | `pruebas/fase-2.3/` |
+| 2.4 | Pantalla del cajero: lectura por QR, código o lector USB; entrega con selector de cantidad, bloqueo y `operacion` única; tasa del día desde `COTIZACIONES` del ICG (`sp_gh_tasa`); 7 motivos de rechazo registrados | `fase-2.4` | `pruebas/fase-2.4/` |
 
-Repositorio: https://github.com/jfsantana/GHDesayuno, rama `main`. Pruebas automáticas: **139 de 139 en verde** (correr con `XDEBUG_MODE=off`, ver §5).
+Repositorio: https://github.com/jfsantana/GHDesayuno, rama `main`. Pruebas automáticas: **158 de 158 en verde** (correr con `XDEBUG_MODE=off`, ver §5).
 
 ### Fase 1.4 en pocas palabras
 - **Tablas del ICG:**
@@ -63,16 +64,12 @@ Repositorio: https://github.com/jfsantana/GHDesayuno, rama `main`. Pruebas autom
 - **Pregunta 2 o 3 (contacto):** `ContactoIcg` y `sp_gh_contacto`. Al cambiar un procedimiento hay que volver a correr `02_firma.sql`.
 - **Pregunta 9 (hotel y serie):** solo el `.env`.
 
-## 3. Siguiente paso: Fase 2.4, lectura del QR y entrega
+## 3. Siguiente paso: Fase 2.5, contingencia sin sistema
 
-Se arranca cuando Jesús lo indique. Según `docs/PLAN.md` (2.4) y SPEC:
-- **Pantalla del cajero:** escáner del QR o código escrito, con el nombre del titular (sin número de reserva) y los desayunos que le quedan hoy. Botón *Entregar 1*.
-- **Entrega segura:** en transacción con bloqueo y `operacion` uuid. El consumo guarda periodo, restaurante, precio, costo, tasa y costo en Bs.
-- **Rechazos registrados:** agotado, vencida, anulada, inexistente y en anulación.
-- **Horario:** fuera del horario del desayuno no se entrega.
-- **Contingencia** (SPEC §9b).
-
-Antes de empezar hay que confirmar el proceso del cajero con Jesús.
+Se arranca cuando Jesús lo indique. Antes hay que confirmar el proceso con él. Según SPEC §9b y PRUEBAS P2.5:
+- **Planilla PDF** que el cajero usa cuando el sistema no responde.
+- **Carga de la planilla** por el administrativo del restaurante dentro de las 48 horas, validando la vigencia y lo que le quedaba ese día.
+- **Aprobación o rechazo** del administrador del hotel antes del corte.
 
 **Pendientes fuera del código:**
 - **WhatsApp:** definir el proveedor con el cliente. Para Meta hace falta `WHATSAPP_API_URL`, `WHATSAPP_TOKEN` y la plantilla aprobada en Admin → Hotel. En desarrollo, además, `WHATSAPP_DESVIO_PRUEBAS`.
@@ -124,7 +121,7 @@ C:\wamp64\bin\php\php8.3.14\php.exe artisan icg:probar
 C:\wamp64\bin\php\php8.3.14\php.exe artisan icg:reserva 44520
 ```
 Resultado esperado:
-- `artisan test`: 139 pruebas en verde. Con Xdebug activo, PHP se cae (segmentation fault) en P2.2-05; por eso `XDEBUG_MODE=off`.
+- `artisan test`: 158 pruebas en verde. Con Xdebug activo, PHP se cae (segmentation fault) en P2.2-05; por eso `XDEBUG_MODE=off`.
 - Si se cambian clases de Tailwind en las vistas, correr `npm run build`.
 - `icg:probar`: "ICG responde. Base: GH_DESAYUNO_ICG. Cuenta: gh_desayunos_lectura."
 - `icg:reserva`: la reserva, con sus habitaciones, si desayuna hoy y el contacto enmascarado.
@@ -143,5 +140,5 @@ Se hacen al instalar en el servidor de cada hotel, no antes.
 | 4 | `MAIL_DESVIO_PRUEBAS` y `WHATSAPP_DESVIO_PRUEBAS` vacíos y `APP_ENV=production` | Fuera de producción todo envío se desvía al buzón y al número de prueba |
 | 5 | WhatsApp: `WHATSAPP_API_URL`, `WHATSAPP_TOKEN` y la plantilla aprobada en Admin → Hotel | Sin eso, los WhatsApp esperan sin enviarse |
 | 6 | Actualizar Laravel, Guzzle y Carbon (avisos de Composer) y volver a correr las pruebas | Vulnerabilidades de severidad media o baja |
-| 7 | Crear en el ICG de producción el certificado y los 2 usuarios (`database/icg`) | Aprobado por el cliente el 2026-12-15 |
+| 7 | Crear en el ICG de producción el certificado y los 2 usuarios (`database/icg`: `01_procedimientos.sql` y `02_firma.sql`, ya con `sp_gh_tasa`) y comprobar el `CODMONEDA` del dólar (`ICG_MONEDA_DOLAR`, 2 en GHINN) | Aprobado por el cliente el 2026-12-15 |
 | 8 | `APP_URL` con la dirección real del hotel | El QR y el botón del correo abren `APP_URL/t/{token}` |

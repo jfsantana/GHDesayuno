@@ -130,6 +130,8 @@ return [
             'trust_server_certificate' => filter_var(env('ICG_DB_TRUST_SERVER_CERTIFICATE', false), FILTER_VALIDATE_BOOLEAN),
             // Segundos: recepción no debe quedar esperando si el ICG no responde.
             'login_timeout' => 5,
+            // Segundos por consulta: si el ICG tarda más, el cajero usa la última lectura (regla 7d).
+            'options' => defined('PDO::SQLSRV_ATTR_QUERY_TIMEOUT') ? [constant('PDO::SQLSRV_ATTR_QUERY_TIMEOUT') => 5] : [],
         ],
 
     ],

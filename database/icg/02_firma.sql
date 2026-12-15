@@ -1,6 +1,6 @@
 /*
  * Firma los procedimientos con un certificado y da a ese certificado, dentro de la base del ICG,
- * solo lo que necesitan: leer 3 columnas de reservas y ocupantes, y cambiar TELEFONO y EMAIL.
+ * solo lo que necesitan: leer columnas de reservas, ocupantes y cotizaciones, y cambiar TELEFONO y EMAIL.
  * La cuenta de la aplicación tiene usuario en la base del ICG, pero sin ningún permiso (ver paso 3).
  *
  *   sqlcmd -S <instancia> -E -v ICG_BASE=GESTION_RECREO PUENTE=GH_DESAYUNO_ICG -i 02_firma.sql
@@ -18,7 +18,7 @@ DECLARE @sql NVARCHAR(MAX);
 DECLARE @clave NVARCHAR(128) = CONVERT(NVARCHAR(36), NEWID()) + N'Aa1!' + CONVERT(NVARCHAR(36), NEWID());
 DECLARE @proc SYSNAME;
 DECLARE @procs TABLE (nombre SYSNAME);
-INSERT @procs VALUES (N'sp_gh_reserva'), (N'sp_gh_contacto'), (N'sp_gh_estados'), (N'sp_gh_actualizar_contacto');
+INSERT @procs VALUES (N'sp_gh_reserva'), (N'sp_gh_contacto'), (N'sp_gh_estados'), (N'sp_gh_actualizar_contacto'), (N'sp_gh_tasa');
 
 -- 1. Retira firmas y certificado anteriores en la base puente.
 DECLARE c CURSOR LOCAL FAST_FORWARD FOR SELECT nombre FROM @procs;
@@ -69,6 +69,7 @@ GRANT SELECT ON dbo.HRESERVASCAB (IDHOTEL, SERIE, IDRESERVA, FECHAENTRADA, FECHA
 GRANT UPDATE ON dbo.HRESERVASCAB (TELEFONO, EMAIL) TO gh_desayunos_firma;
 GRANT SELECT ON dbo.HOCUPANTESRESERVA (IDHOTEL, SERIE, IDRESERVA, IDLINEA, ORDEN, TELEFONO, EMAIL) TO gh_desayunos_firma;
 GRANT SELECT ON dbo.HRESERVAS (IDHOTEL, SERIE, IDRESERVA, IDLINEA, ESTADO, HABITACION, REGIMEN, PAX, PAXNEN, FECHAENTRADA, FECHASALIDA, HORAENTRADA, HORASALIDA) TO gh_desayunos_firma;
+GRANT SELECT ON dbo.COTIZACIONES (FECHA, CODMONEDA, COTIZACION) TO gh_desayunos_firma;
 -- El disparador del ICG que actualiza MODIFICADO corre fuera de la firma y exige que la cuenta
 -- tenga entrada a la base. Usuario SIN ningún permiso: sus consultas directas se rechazan.
 -- (Sin DENY: un DENY también anularía los permisos del certificado.)
@@ -76,12 +77,13 @@ IF USER_ID(N''gh_desayunos_lectura'') IS NULL CREATE USER gh_desayunos_lectura F
 EXEC (@sql);
 GO
 
--- 4. La cuenta de la aplicación solo ejecuta los cuatro procedimientos.
+-- 4. La cuenta de la aplicación solo ejecuta los cinco procedimientos.
 USE [$(PUENTE)];
 GRANT EXECUTE ON dbo.sp_gh_reserva TO gh_desayunos_lectura;
 GRANT EXECUTE ON dbo.sp_gh_contacto TO gh_desayunos_lectura;
 GRANT EXECUTE ON dbo.sp_gh_estados TO gh_desayunos_lectura;
 GRANT EXECUTE ON dbo.sp_gh_actualizar_contacto TO gh_desayunos_lectura;
+GRANT EXECUTE ON dbo.sp_gh_tasa TO gh_desayunos_lectura;
 GO
 
 PRINT N'Procedimientos firmados y permisos aplicados.';

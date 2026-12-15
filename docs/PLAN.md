@@ -6,7 +6,7 @@ Las **3 fases del contrato** (documento de alcance §5 y propuesta económica) s
 |---|---|---|
 | — | 0 Entorno | — |
 | Fase 1. Adaptación de la base | 1.1 Datos · 1.2 Acceso · 1.3 Administración · 1.4 ICG | Restaurantes, comidas y personal de GHINN cargados y la interfaz nueva aprobada por el hotel |
-| Fase 2. Tarjetas, envío y lectura | 2.1 Asignar tarjeta · 2.2 Envíos · 2.3 Buscar y reenviar · 2.4 Lectura y entrega | GHINN genera y lee tarjetas reales una semana sin entregas por encima de lo vendido |
+| Fase 2. Tarjetas, envío y lectura | 2.1 Asignar tarjeta · 2.2 Envíos · 2.3 Buscar y reenviar · 2.4 Lectura y entrega · 2.5 Contingencia | GHINN genera y lee tarjetas reales una semana sin entregas por encima de lo vendido |
 | Fase 3. Reportes, tableros y despliegue | 3.1 Tasa · 3.2 Cierre y reportes · 3.3 Tableros · 3.4 Piloto GHINN · 3.5 Suites y Buenaventura | Los tres hoteles operando y el primer periodo cerrado con sus reportes en cada uno |
 
 ---
@@ -115,21 +115,29 @@ Objetivo: el sistema consulta reservas y huéspedes de la réplica por la puerta
 - Cierre: pruebas **P2.3**.
 
 ### 2.4 Lectura del QR y entrega
-- [ ] Pantalla del cajero: escáner, campo de código, disponibles por comida, Entregar 1.
-- [ ] Entrega en transacción con bloqueo, `operacion` uuid, consumo con periodo, restaurante, precio de venta, costo, tasa y costo Bs.
-- [ ] Pantalla del cajero con nombre del titular y sin número de reserva; resultado `EN_ANULACION` sin entrega.
-- [ ] Rechazos AGOTADO, VENCIDO, ANULADO, INEXISTENTE registrados.
-- [ ] Al entregar, comprobar en línea el ICG (check-out, anulación) sin esperar a la vuelta de `tarjetas:revisar-icg`.
-- [ ] Contingencia (SPEC §9b): planilla PDF, carga de entregas en 48 h por el administrativo del restaurante, aprobación del administrador del hotel antes del corte.
+Detalle en `docs/PROPUESTA-FASE-2.4.md` y DECISIONES §2.20.
+- [x] Pantalla del cajero: escáner, código escrito o lector USB; desayunos de hoy (tocan, entregados, quedan) y selector de cantidad (empieza en 1).
+- [x] Consulta del ICG en línea al leer y al entregar; si tarda más de 5 s o falla, la última lectura guardada.
+- [x] Entrega en transacción con bloqueo y `operacion` uuid: un consumo por desayuno, con periodo, restaurante, precio, costo, tasa y costo Bs.
+- [x] Pantalla con el nombre del titular, sin número de reserva, teléfono, correo ni montos; `EN_ANULACION` sin entrega.
+- [x] Rechazos registrados: `INEXISTENTE`, `ANULADO`, `VENCIDO`, `EN_ANULACION`, `FUERA_DE_HORARIO`, `SIN_DERECHO_HOY`, `AGOTADO`.
+- [x] Tasa del día desde `COTIZACIONES` del ICG (procedimiento firmado `sp_gh_tasa`); si falta, la última; sin ninguna, no se entrega.
 - Cierre: pruebas **P2.4**.
+
+### 2.5 Contingencia sin sistema (SPEC §9b)
+- [ ] Planilla PDF de contingencia.
+- [ ] Carga de las entregas en 48 h por el administrativo del restaurante.
+- [ ] Aprobación del administrador del hotel antes del corte.
+- Cierre: pruebas **P2.5**.
 
 **Aceptación de la Fase 2 con el hotel** (alcance §8): venta con reserva válida e inválida; corrección de contacto reflejada en el ICG; envío por ambos canales; búsqueda por número de reserva y reenvío con el mismo QR; lectura de cada resultado, incluidas dos lecturas simultáneas. Entregable: GHINN generando y leyendo tarjetas reales **una semana** sin entregas por encima de lo vendido.
 
 ## Fase 3. Reportes, tableros y despliegue (contrato)
 
 ### 3.1 Tasa de cambio
-- [ ] Tasa vigente del día desde el API BCV existente, leída a las 00:01; registro manual de respaldo con origen.
-- [ ] Sin tasa del día, el consumo usa la última registrada; alerta al administrador si tiene más de 3 días.
+- [x] Tasa del día desde `COTIZACIONES` del ICG (se adelantó a la 2.4, DECISIONES §2.20). Ya no se usa el API del BCV.
+- [ ] Registro manual de respaldo con origen `USUARIO`.
+- [ ] Alerta al administrador si la última tasa tiene más de 3 días.
 - Cierre: pruebas **P3.1**.
 
 ### 3.2 Cierre de periodo y reportes

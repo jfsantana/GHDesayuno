@@ -74,8 +74,8 @@ Sin número de reserva, teléfono ni correo.
 ### 5.1 Cajero
 - Barra "Estás entregando en [restaurante]".
 - Escáner de cámara y campo para escribir el código (sirve también para lector USB/Bluetooth).
-- Resultado: tarjeta con estado, **nombre del titular** (nunca el número de reserva) y vigencia; por comida, disponibles y botón **Entregar 1**.
-- Con anulación solicitada: muestra lo disponible **sin botón de entrega** y el mensaje "Tarjeta en anulación: llame a recepción". Confirmación "Entregado: 1 × … · quedan N · periodo AAAA-MM".
+- Resultado: tarjeta con estado, **nombre del titular** (nunca el número de reserva) y vigencia; desayunos de hoy (tocan, entregados y quedan), **selector de cantidad** (empieza en 1) y botón **Entregar**. Nunca ve montos.
+- Con anulación solicitada: muestra lo disponible **sin botón de entrega** y el mensaje "Tarjeta en anulación: llame a recepción". Confirmación "Entregado: N × Desayuno · quedan M hoy · periodo AAAA-MM".
 - Rechazos con mensaje claro por motivo. No muestra datos de contacto del huésped.
 - **Horario del desayuno:** fuera del horario del hotel (Administración → Hotel) el desayuno se rechaza con "Fuera del horario del desayuno (de HH:MM a HH:MM)". Tope por día: un desayuno por adulto o niño de las habitaciones ocupadas.
 
@@ -117,7 +117,7 @@ Pantalla **solo del gerente del hotel** (`gerente_hotel`): periodo cerrado que s
 - Procesar la cola de envíos cada pocos minutos, con reintentos de espera creciente.
 - Marcar `VENCIDA` las tarjetas activas con check-out pasado.
 - Cada 15 minutos, revisar en el ICG las reservas de las tarjetas activas o en anulación: estado 6 → **anular la tarjeta automáticamente** y avisar; otro estado que no recibe comidas → solo avisar.
-- A las 00:01, traer del API BCV la tasa vigente del día; si falta, alertar al administrador cuando la última tasa tenga más de 3 días.
+- Tasa del día: se lee de `COTIZACIONES` del ICG al entregar (DECISIONES §2.20); alertar al administrador cuando la última tasa tenga más de 3 días.
 - Cerrar el periodo del mes a las 12:00 de la medianoche del último día (00:00 del día 1), crear el del mes siguiente y generar los reportes; al arrancar, cerrar cualquier periodo atrasado.
 
 ## 9b. Contingencia sin sistema (aprobada por el usuario, 2026-12-14)

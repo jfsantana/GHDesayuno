@@ -8,6 +8,7 @@ use App\Http\Controllers\Admin\PeriodoController;
 use App\Http\Controllers\Admin\RestauranteController;
 use App\Http\Controllers\Admin\UsuarioController;
 use App\Http\Controllers\Auth\SesionController;
+use App\Http\Controllers\Caja\EscanerController;
 use App\Http\Controllers\ConsultaTarjetaController;
 use App\Http\Controllers\Recepcion\EmitirController;
 use App\Http\Controllers\Tarjetas\BuscarTarjetaController;
@@ -71,7 +72,9 @@ Route::middleware('auth')->group(function () {
     });
 
     Route::middleware('rol:'.User::CAJERO_RESTAURANTE)->prefix('caja')->name('caja.')->group(function () {
-        Route::view('/escaner', 'provisional', ['titulo' => 'Escáner', 'fase' => '2.4'])->name('escaner');
+        Route::get('/escaner', [EscanerController::class, 'index'])->name('escaner');
+        Route::post('/leer', [EscanerController::class, 'leer'])->middleware('throttle:120,1')->name('leer');
+        Route::post('/entregar', [EscanerController::class, 'entregar'])->middleware('throttle:60,1')->name('entregar');
     });
 
     Route::middleware('rol:'.User::ADMIN_RESTAURANTE)->prefix('restaurante')->name('restaurante.')->group(function () {

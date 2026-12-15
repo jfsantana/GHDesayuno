@@ -2,6 +2,8 @@
 
 namespace App\Support\Icg;
 
+use Carbon\CarbonImmutable;
+
 /**
  * Única puerta al ICG (docs/ICG.md). En pruebas se usa IcgFalso: nunca el ICG real.
  * Toda falla de conexión lanza IcgNoDisponible.
@@ -27,4 +29,12 @@ interface IcgGateway
      * @return array<string, ReservaIcg>
      */
     public function estados(array $numeros): array;
+
+    /**
+     * Tasa del dólar en Bs de COTIZACIONES: la de ese día o, si todavía no está, la última anterior.
+     * Null si no hay ninguna (DECISIONES §2.20).
+     *
+     * @return array{fecha: CarbonImmutable, tasa: string}|null
+     */
+    public function tasa(CarbonImmutable $fecha): ?array;
 }

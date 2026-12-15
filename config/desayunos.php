@@ -22,6 +22,8 @@ return [
         // Hotel y serie de las reservas dentro del ICG (HRESERVASCAB.IDHOTEL y SERIE).
         'id_hotel' => (int) env('ICG_ID_HOTEL', 1),
         'serie' => env('ICG_SERIE', 'AFAA'),
+        // CODMONEDA del dólar en COTIZACIONES (MONEDAS): la tasa de los consumos (DECISIONES §2.20).
+        'moneda_dolar' => (int) env('ICG_MONEDA_DOLAR', 2),
     ],
 
     /*

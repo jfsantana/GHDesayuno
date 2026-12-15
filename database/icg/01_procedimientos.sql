@@ -137,3 +137,20 @@ BEGIN
     SELECT telefono_antes, correo_antes FROM @antes;
 END;
 GO
+
+/*
+ * Tasa del dólar en Bs (COTIZACIONES): la del día pedido o, si todavía no está cargada, la última
+ * anterior. Solo lectura. @moneda es el CODMONEDA del dólar (2 en GHINN; DECISIONES §2.20).
+ */
+CREATE OR ALTER PROCEDURE dbo.sp_gh_tasa
+    @moneda INT, @fecha DATE
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT TOP 1 CAST(t.FECHA AS DATE) AS fecha, CAST(t.COTIZACION AS DECIMAL(18, 8)) AS tasa
+    FROM [$(ICG_BASE)].dbo.COTIZACIONES t
+    WHERE t.CODMONEDA = @moneda AND t.FECHA < DATEADD(DAY, 1, CAST(@fecha AS DATETIME)) AND t.COTIZACION > 0
+    ORDER BY t.FECHA DESC;
+END;
+GO

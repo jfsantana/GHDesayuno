@@ -158,40 +158,47 @@ Cada fase de desarrollo de `docs/PLAN.md` se cierra cuando **todos** sus casos p
 ## P2.4 · Lectura del QR y entrega
 | ID | Tipo | Caso | Resultado esperado | Estado |
 |---|---|---|---|---|
-| P2.4-01 | A | Tarjeta activa dentro de vigencia, entregar 1 desayuno | `ACEPTADO`; `consumidos` +1; `consumo` con periodo del mes, restaurante del cajero, precio de venta de la línea, costo vigente de ese restaurante, tasa del día y costo Bs | |
-| P2.4-02 | A | Entregar la última unidad de la última línea | La tarjeta pasa a `CONSUMIDA` | |
-| P2.4-03 | A | Comida sin unidades | `AGOTADO`; fila en `escaneos_rechazados` | |
-| P2.4-04 | A | Fecha antes del check-in y después del check-out | `VENCIDO` en ambos; rechazo registrado | |
-| P2.4-15 | A | Proceso de revisión con una tarjeta activa cuya reserva volvió a estado 1 | Genera alerta en recepción y administrador y correo a `correo_alertas`; la tarjeta sigue activa | |
-| P2.4-26 | A | Proceso de revisión con el ICG sin conexión | No cambia ninguna tarjeta; lo intenta en la siguiente vuelta | |
-| P2.4-16 | A | Revisar `reservas_ref`, `envios` y `contacto_cambios` tras emitir y corregir contacto | No hay teléfono ni correo en claro; solo enmascarados; el nombre del titular sí | |
-| P2.4-17 | A | Cargar entregas de contingencia válidas | Consumos con fecha y tasa reales, origen `CONTINGENCIA`, estado `PENDIENTE`; **descuentan saldo**; no suman al corte | |
-| P2.4-18 | A | Administrador aprueba las entregas de contingencia | Pasan a `APROBADO` y suman al corte del periodo de su fecha | |
-| P2.4-19 | A | Línea de contingencia sin saldo o con fecha fuera de check-in/check-out | Rechazada y registrada; el saldo no cambia | |
-| P2.4-23 | A | Administrador rechaza una entrega de contingencia | Pasa a `RECHAZADO` y el saldo vuelve a la tarjeta | |
-| P2.4-24 | A | Contingencia del día del check-out cargada al día siguiente, con la tarjeta ya `VENCIDA` | Aceptada: la fecha está dentro de la vigencia | |
-| P2.4-25 | A | Leer una tarjeta con anulación solicitada | `EN_ANULACION`; muestra lo disponible, no permite entregar y pide llamar a recepción; rechazo registrado | |
-| P2.4-20 | A | Carga de contingencia después de 48 horas | Rechazada | |
-| P2.4-21 | A | Contingencia del último día del mes aprobada después del cierre | No está en el reporte del mes cerrado; entra en el periodo en curso como "Contingencia AAAA-MM" con su fecha y tasa reales | |
-| P2.4-22 | M | Imprimir la planilla de contingencia | Sale en PDF con los campos de la planilla | |
-| P2.4-14 | A | Entrega el mismo día del check-in y el mismo día del check-out | `ACEPTADO` en ambos (los dos días están incluidos) | |
-| P2.4-05 | A | Tarjeta anulada | `ANULADO`; rechazo registrado | |
-| P2.4-06 | A | Código que no existe | `INEXISTENTE`; rechazo registrado | |
-| P2.4-07 | A | Misma `operacion` enviada dos veces | Se descuenta una sola vez | |
-| P2.4-08 | A | Dos entregas concurrentes de la última unidad (dos procesos) | Una `ACEPTADO` y otra `AGOTADO`; nunca `consumidos > cantidad` | |
-| P2.4-09 | A | La misma tarjeta en dos restaurantes distintos del hotel | Ambos entregan; cada consumo queda en su restaurante | |
-| P2.4-10 | A | Respuesta del cajero | No incluye teléfono ni correo del huésped | |
-| P2.4-11 | A | Proceso de vencimiento con tarjeta activa, check-out pasado y saldo | Pasa a `VENCIDA`; las que no tienen saldo o siguen vigentes no cambian | |
-| P2.4-12 | M | Dos teléfonos escanean el mismo QR con 1 unidad al mismo tiempo | Solo uno entrega | |
-| P2.4-13 | M | Lectura con cámara, con código escrito y con lector USB | Los tres funcionan | |
+| P2.4-01 | A | Tarjeta activa, en horario, entregar 1 desayuno | `ACEPTADO`; 1 `consumo` con periodo del mes, restaurante del cajero, precio de la comida, costo vigente de ese restaurante, tasa y costo Bs; `consumidos` +1 | OK |
+| P2.4-02 | A | Entregar 3 de una vez con 3 pendientes hoy | 3 consumos; quedan 0 hoy; la confirmación dice "Entregado: 3 × Desayuno · quedan 0 hoy" | OK |
+| P2.4-03 | A | Pedir más de lo que le queda hoy, o con todo retirado | `AGOTADO` sin entregar nada; rechazo registrado | OK |
+| P2.4-04 | A | Tarjeta vencida, o fecha fuera de su vigencia | `VENCIDO`; rechazo registrado | OK |
+| P2.4-05 | A | Tarjeta anulada | `ANULADO`; rechazo registrado | OK |
+| P2.4-06 | A | Código que no existe | `INEXISTENTE`; rechazo registrado | OK |
+| P2.4-07 | A | Misma `operacion` enviada dos veces | Se entrega una sola vez | OK |
+| P2.4-08 | A | Dos entregas concurrentes del último desayuno de hoy | Una `ACEPTADO` y otra `AGOTADO`; nunca más de lo que toca en el día | OK |
+| P2.4-09 | A | La misma tarjeta en dos restaurantes del hotel | Ambos entregan dentro del total del día; cada consumo queda en su restaurante | OK |
+| P2.4-10 | A | Respuestas y pantalla del cajero | Sin número de reserva, teléfono, correo ni montos; con el nombre del titular | OK |
+| P2.4-11 | A | Lectura fuera del horario del desayuno | `FUERA_DE_HORARIO` con el horario del hotel; rechazo registrado | OK |
+| P2.4-12 | A | Hoy no le toca: sin check-in, o check-out después del cierre | `SIN_DERECHO_HOY` con el motivo; rechazo registrado | OK |
+| P2.4-13 | A | Tarjeta con anulación solicitada | `EN_ANULACION`; muestra lo disponible, no permite entregar y pide llamar a recepción; rechazo registrado | OK |
+| P2.4-14 | A | El check-out se hizo en el ICG hace 5 minutos (antes del cierre) | El cajero ve el dato del ICG en línea y todavía puede entregar lo de hoy | OK |
+| P2.4-15 | A | ICG sin conexión al leer | Usa la última lectura guardada y lo indica; la entrega funciona | OK |
+| P2.4-16 | A | Tasa: con la del día en el ICG, sin la del día, y sin ninguna | Usa la del día (origen `ICG`); si falta, la última; sin ninguna, no entrega y queda en auditoría | OK |
+| P2.4-17 | A | Costo Bs del consumo | Costo USD × tasa, redondeado a 2 decimales | OK |
+| P2.4-18 | A | Leer por la dirección del QR (`/t/{token}`), por el código en minúsculas y con espacios | Encuentra la tarjeta en los tres casos | OK |
+| P2.4-19 | A | Recepción, gerente o administrativo del restaurante entran a la pantalla del cajero | 403; un cajero sin restaurante asignado no entrega | OK |
+| P2.4-20 | M | Lectura con cámara, con código escrito y con lector USB | Los tres funcionan | OK (Jesús, 2026-12-15) |
+| P2.4-21 | M | Dos teléfonos leen la misma tarjeta con 1 desayuno pendiente | Solo uno entrega | OK (Jesús, 2026-12-15) |
+
+## P2.5 · Contingencia sin sistema
+| ID | Tipo | Caso | Resultado esperado | Estado |
+|---|---|---|---|---|
+| P2.5-01 | A | Cargar entregas de contingencia válidas | Consumos con fecha y tasa reales, origen `CONTINGENCIA`, estado `PENDIENTE`; descuentan lo del día; no suman al corte | |
+| P2.5-02 | A | Administrador aprueba las entregas de contingencia | Pasan a `APROBADO` y suman al corte del periodo de su fecha | |
+| P2.5-03 | A | Línea de contingencia sin desayuno pendiente ese día o con fecha fuera de la vigencia | Rechazada y registrada | |
+| P2.5-04 | A | Administrador rechaza una entrega de contingencia | Pasa a `RECHAZADO` y lo del día vuelve a quedar disponible | |
+| P2.5-05 | A | Contingencia del día del check-out cargada al día siguiente, con la tarjeta ya `VENCIDA` | Aceptada: la fecha está dentro de la vigencia | |
+| P2.5-06 | A | Carga de contingencia después de 48 horas | Rechazada | |
+| P2.5-07 | A | Contingencia del último día del mes aprobada después del cierre | No está en el reporte del mes cerrado; entra en el periodo en curso como "Contingencia AAAA-MM" con su fecha y tasa reales | |
+| P2.5-08 | M | Imprimir la planilla de contingencia | Sale en PDF con los campos de la planilla | |
 
 **Aceptación Fase 2 (hotel):** P2.1-01 a 03, P2.1-06, P2.2-02 y 03, P2.3-02 y P2.4-01 a 08 demostrados en GHINN, y **una semana** de operación real sin entregas por encima de lo vendido (consulta de control: ninguna línea con `consumidos > cantidad` y total de consumos = suma de `consumidos`).
 
 ## P3.1 · Tasa de cambio
 | ID | Tipo | Caso | Resultado esperado | Estado |
 |---|---|---|---|---|
-| P3.1-01 | A | Proceso de las 00:01 con el API BCV respondiendo | Se guarda la tasa vigente con la fecha de ese día y origen `API`; los consumos del día la usan | |
-| P3.1-02 | A | API BCV falla | No se guarda nada y se avisa; el administrador registra la tasa con origen `USUARIO` y queda auditado | |
+| P3.1-01 | A | Lectura de la tasa del ICG (`COTIZACIONES`) | Se guarda con su fecha y origen `ICG`; los consumos del día la usan (se prueba en P2.4-16) | |
+| P3.1-02 | A | El ICG no tiene la tasa | El administrador registra la tasa con origen `USUARIO` y queda auditado | |
 | P3.1-03 | A | Dos tasas para el mismo día | La segunda se rechaza o reemplaza según la regla, nunca duplica | |
 | P3.1-04 | A | Consumo en un día sin tasa registrada | La entrega no se bloquea; el consumo usa la última tasa registrada y su `tasa_id` | |
 | P3.1-06 | A | Última tasa con más de 3 días | El administrador ve la alerta; con 3 días o menos, no | |

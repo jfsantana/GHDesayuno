@@ -17,6 +17,10 @@ class EscaneoRechazado extends Model
 
     public const INEXISTENTE = 'INEXISTENTE';
 
+    public const FUERA_DE_HORARIO = 'FUERA_DE_HORARIO';
+
+    public const SIN_DERECHO_HOY = 'SIN_DERECHO_HOY';
+
     public $timestamps = false;
 
     protected $table = 'escaneos_rechazados';

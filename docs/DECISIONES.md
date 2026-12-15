@@ -182,6 +182,17 @@ Detalle en `docs/PROPUESTA-FASE-2.2.md`.
 - **Reenvío:** por correo, WhatsApp o ambos.
 - **Anulación:** recepción la pide con un motivo de al menos 10 caracteres y el administrador la aprueba o la rechaza.
 
+## 2.20 Lectura del QR y entrega (Fase 2.4, confirmado por Jesús el 2026-12-15)
+Detalle en `docs/PROPUESTA-FASE-2.4.md`.
+- **Cantidad:** el cajero elige cuántos desayunos entrega, con un selector que empieza en 1 y llega hasta lo que le queda hoy. Cada desayuno es un `consumo`.
+- **Tasa:**
+  - se toma de `COTIZACIONES` del ICG (moneda dólar, `ICG_MONEDA_DOLAR`, `2` en GHINN) con el procedimiento firmado `sp_gh_tasa`, y se guarda con origen `ICG`;
+  - si falta la del día, se usa la última; sin ninguna tasa, no se entrega;
+  - reemplaza al API del BCV de la Fase 3.1;
+  - el cajero nunca ve montos.
+- **Rechazos nuevos registrados:** `FUERA_DE_HORARIO` y `SIN_DERECHO_HOY`. Sirven para atender reclamos ("no me dieron desayuno") y para que el gerente vea intentos raros.
+- **Contingencia sin sistema:** pasa a la Fase 2.5.
+
 ## 3. Equivalencias con `purisima`
 | purisima | GHDesayuno |
 |---|---|

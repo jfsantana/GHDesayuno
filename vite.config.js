@@ -6,7 +6,7 @@ import tailwindcss from '@tailwindcss/vite';
 export default defineConfig({
     plugins: [
         laravel({
-            input: ['resources/css/app.css', 'resources/js/app.js', 'resources/js/caja.js', 'resources/js/puesto.js'],
+            input: ['resources/css/app.css', 'resources/js/app.js', 'resources/js/caja.js', 'resources/js/puesto.js', 'resources/js/cajero.js'],
             refresh: true,
             // Se descarga de Google Fonts al compilar y se sirve desde el propio dominio.
             fonts: [

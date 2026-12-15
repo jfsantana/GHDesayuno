@@ -1,0 +1,232 @@
+// Pantalla del cajero (Fase 2.4): lee la tarjeta, muestra lo de hoy y entrega desayunos.
+import { crearEscaner, nuevoIdentificador } from './comun/escaner';
+
+const raiz = document.querySelector('[data-cajero]');
+
+if (raiz) {
+    iniciarCajero(raiz);
+}
+
+function iniciarCajero(raiz) {
+    const $ = (selector) => raiz.querySelector(selector);
+    const datos = JSON.parse($('[data-cajero-datos]').textContent);
+    const csrf = document.querySelector('meta[name="csrf-token"]').content;
+    const manual = $('#codigo-manual');
+    const cantidad = $('[data-cantidad]');
+
+    let tarjeta = null; // código de la tarjeta en pantalla
+    let quedan = 0;
+    let ocupado = false;
+    // Entrega enviada sin respuesta: se reintenta con el mismo identificador y no se duplica.
+    let pendiente = null;
+
+    // Acepta la dirección del QR (/t/{token}) o el código de 6 caracteres; el servidor decide.
+    const patronCodigo = new RegExp(`^[${datos.alfabeto}]{6}$`);
+    const extraer = (texto) => {
+        const limpio = texto.trim();
+
+        if (/\/t\/[a-f0-9]{48}\/?(?:[?#].*)?$/i.test(limpio)) {
+            return limpio;
+        }
+
+        const codigo = limpio.replace(/[\s-]+/g, '').toUpperCase();
+
+        return patronCodigo.test(codigo) ? codigo : null;
+    };
+
+    const escaner = crearEscaner({ base: raiz, libreria: datos.librerias.escaner, extraer, alLeer: (leido) => leer(leido) });
+
+    const vista = (cual) => {
+        raiz.querySelectorAll('[data-vista]').forEach((seccion) => {
+            seccion.hidden = seccion.dataset.vista !== cual;
+        });
+
+        if (cual !== 'escanear') {
+            escaner.detener();
+        }
+    };
+
+    const mostrarError = (mensaje) => {
+        const error = $('[data-error]');
+
+        error.textContent = mensaje ?? '';
+        error.hidden = !mensaje;
+    };
+
+    const pedir = async (url, cuerpo) => {
+        try {
+            const respuesta = await fetch(url, {
+                method: 'POST',
+                cache: 'no-store',
+                signal: AbortSignal.timeout?.(20000),
+                headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf },
+                body: JSON.stringify(cuerpo),
+            });
+            const json = await respuesta.json().catch(() => ({}));
+
+            if (respuesta.status === 401 || respuesta.status === 419) {
+                window.alert('Tu sesión terminó. Vuelve a entrar.');
+                window.location.assign(datos.urls.acceso);
+
+                return { cortado: true };
+            }
+
+            if (respuesta.status >= 500) {
+                return null;
+            }
+
+            return { estado: respuesta.status, json };
+        } catch {
+            return null;
+        }
+    };
+
+    const mensajeDe = (json) => Object.values(json.errors ?? {})[0]?.[0] ?? json.mensaje ?? json.message ?? 'No se pudo completar.';
+
+    function pintar(r) {
+        const aviso = $('[data-aviso]');
+        const aceptado = r.resultado === 'ACEPTADO';
+
+        aviso.textContent = r.mensaje;
+        aviso.className = `rounded-2xl p-3 text-lg font-extrabold ${aceptado ? 'bg-emerald-100 text-emerald-950' : 'bg-red-100 text-red-950'}`;
+
+        $('[data-datos-tarjeta]').hidden = !r.tarjeta;
+        $('[data-hoy]').hidden = !r.hoy;
+
+        if (r.tarjeta) {
+            $('[data-titular]').textContent = r.tarjeta.titular ?? '';
+            $('[data-codigo]').textContent = r.tarjeta.codigo;
+            $('[data-estado]').textContent = r.tarjeta.estado;
+            $('[data-vigencia]').textContent = r.tarjeta.vigencia;
+        }
+
+        if (r.hoy) {
+            $('[data-tocan]').textContent = r.hoy.tocan;
+            $('[data-entregados]').textContent = r.hoy.entregados;
+            $('[data-quedan]').textContent = r.hoy.quedan;
+            $('[data-ultima-lectura]').hidden = !r.hoy.ultima_lectura;
+        }
+
+        tarjeta = r.tarjeta?.codigo ?? null;
+        quedan = r.hoy?.quedan ?? 0;
+        $('[data-entrega]').hidden = !r.puede_entregar;
+        cantidad.max = String(Math.max(1, quedan));
+        cantidad.value = '1';
+        vista('tarjeta');
+    }
+
+    async function leer(leido) {
+        if (ocupado) {
+            return;
+        }
+
+        ocupado = true;
+        mostrarError(null);
+        $('[data-cargando-texto]').textContent = 'Buscando la tarjeta…';
+        vista('cargando');
+
+        const r = await pedir(datos.urls.leer, { lectura: leido });
+
+        ocupado = false;
+
+        if (r?.cortado) {
+            return;
+        }
+
+        if (r?.estado === 200 && r.json.ok) {
+            pendiente = null;
+            pintar(r.json);
+
+            return;
+        }
+
+        vista('escanear');
+        manual.value = leido.length <= 12 ? leido : '';
+        $('[data-reintentar-camara]').hidden = false;
+        mostrarError(r ? mensajeDe(r.json) : 'No hubo respuesta. Revisa la conexión y vuelve a intentarlo.');
+    }
+
+    async function entregar() {
+        if (ocupado || !tarjeta) {
+            return;
+        }
+
+        const n = Math.min(Math.max(1, parseInt(cantidad.value, 10) || 1), Math.max(1, quedan));
+
+        pendiente ??= { codigo: tarjeta, cantidad: n, operacion: nuevoIdentificador() };
+        ocupado = true;
+        $('[data-entregar]').disabled = true;
+        mostrarError(null);
+
+        const r = await pedir(datos.urls.entregar, pendiente);
+
+        ocupado = false;
+        $('[data-entregar]').disabled = false;
+
+        if (r?.cortado) {
+            return;
+        }
+
+        if (r?.estado === 200 && r.json.ok) {
+            pendiente = null;
+            navigator.vibrate?.(r.json.resultado === 'ACEPTADO' ? 80 : [60, 60, 60]);
+            pintar(r.json);
+
+            return;
+        }
+
+        if (r) {
+            pendiente = null;
+            mostrarError(mensajeDe(r.json));
+
+            return;
+        }
+
+        // Sin respuesta: el próximo intento usa el mismo identificador y no duplica la entrega.
+        mostrarError('No hubo respuesta. Pulsa Entregar otra vez: no se entregará dos veces.');
+    }
+
+    const siguiente = () => {
+        tarjeta = null;
+        pendiente = null;
+        manual.value = '';
+        mostrarError(null);
+        vista('escanear');
+        window.scrollTo({ top: 0 });
+        escaner.iniciar();
+    };
+
+    // ---------- Eventos ----------
+    $('[data-manual]').addEventListener('submit', (evento) => {
+        evento.preventDefault();
+
+        const leido = extraer(manual.value);
+
+        if (!leido) {
+            mostrarError('Escribe el código de 6 caracteres de la tarjeta.');
+
+            return;
+        }
+
+        leer(leido);
+    });
+
+    $('[data-entrega]').addEventListener('submit', (evento) => {
+        evento.preventDefault();
+        entregar();
+    });
+
+    const ajustar = (delta) => {
+        pendiente = null;
+        cantidad.value = String(Math.min(Math.max(1, (parseInt(cantidad.value, 10) || 1) + delta), Math.max(1, quedan)));
+    };
+
+    $('[data-menos]').addEventListener('click', () => ajustar(-1));
+    $('[data-mas]').addEventListener('click', () => ajustar(1));
+    cantidad.addEventListener('input', () => {
+        pendiente = null;
+    });
+    $('[data-siguiente]').addEventListener('click', siguiente);
+
+    escaner.iniciar();
+}

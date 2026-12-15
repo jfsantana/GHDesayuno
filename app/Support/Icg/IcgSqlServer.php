@@ -95,6 +95,13 @@ class IcgSqlServer implements IcgGateway
         return array_map($this->reserva(...), $filas);
     }
 
+    public function tasa(CarbonImmutable $fecha): ?array
+    {
+        $fila = $this->ejecutar('EXEC dbo.sp_gh_tasa ?, ?', [(int) config('desayunos.icg.moneda_dolar'), $fecha->toDateString()])[0] ?? null;
+
+        return $fila ? ['fecha' => CarbonImmutable::parse($fila->fecha)->startOfDay(), 'tasa' => (string) $fila->tasa] : null;
+    }
+
     /** IDRESERVA es entero: cualquier otra cosa no es una reserva del ICG. */
     private function id(string $numero): ?int
     {
