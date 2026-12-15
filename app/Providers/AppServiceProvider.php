@@ -2,8 +2,13 @@
 
 namespace App\Providers;
 
+use App\Models\CostoRestaurante;
+use App\Models\Hotel;
+use App\Models\Producto;
+use App\Models\Restaurante;
 use App\Models\User;
 use App\Support\Auditoria\AuditarAcceso;
+use App\Support\Auditoria\AuditarModelo;
 use App\Support\Auditoria\AuditarUsuario;
 use App\Support\Envios\DesvioPruebas;
 use App\Support\Marca;
@@ -37,6 +42,10 @@ class AppServiceProvider extends ServiceProvider
         Event::listen(Failed::class, [AuditarAcceso::class, 'fallo']);
         Event::listen(Lockout::class, [AuditarAcceso::class, 'bloqueo']);
         User::observe(AuditarUsuario::class);
+
+        foreach ([Hotel::class, Restaurante::class, Producto::class, CostoRestaurante::class] as $modelo) {
+            $modelo::observe(AuditarModelo::class);
+        }
 
         View::composer(
             ['components.layouts.app', 'components.layouts.guest', 'components.layouts.pos'],

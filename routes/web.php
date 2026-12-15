@@ -1,5 +1,10 @@
 <?php
 
+use App\Http\Controllers\Admin\ComidaController;
+use App\Http\Controllers\Admin\HotelController;
+use App\Http\Controllers\Admin\PanelController;
+use App\Http\Controllers\Admin\PeriodoController;
+use App\Http\Controllers\Admin\RestauranteController;
 use App\Http\Controllers\Admin\UsuarioController;
 use App\Http\Controllers\Auth\SesionController;
 use App\Models\User;
@@ -20,7 +25,15 @@ Route::middleware('auth')->group(function () {
 
     // admin_all entra a todas (lo resuelve el middleware `rol`).
     Route::middleware('rol:'.User::ADMIN_HOTEL)->prefix('admin')->name('admin.')->group(function () {
-        Route::view('/', 'provisional', ['titulo' => 'Panel', 'fase' => '1.3'])->name('panel');
+        Route::get('/', PanelController::class)->name('panel');
+        Route::get('/hotel', [HotelController::class, 'edit'])->name('hotel.edit');
+        Route::put('/hotel', [HotelController::class, 'update'])->name('hotel.update');
+        Route::post('/hotel/probar-icg', [HotelController::class, 'probarIcg'])->middleware('throttle:6,1')->name('hotel.probar-icg');
+        Route::get('/periodos', [PeriodoController::class, 'index'])->name('periodos.index');
+        Route::resource('restaurantes', RestauranteController::class)->except(['show', 'destroy']);
+        Route::get('/restaurantes/{restaurante}/costos', [RestauranteController::class, 'costos'])->name('restaurantes.costos');
+        Route::put('/restaurantes/{restaurante}/costos', [RestauranteController::class, 'guardarCostos'])->name('restaurantes.costos.guardar');
+        Route::resource('comidas', ComidaController::class)->except(['show', 'destroy']);
         Route::resource('usuarios', UsuarioController::class)->except(['show', 'destroy']);
     });
 

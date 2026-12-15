@@ -54,6 +54,10 @@
             </p>
         </div>
 
+        @if (request()->routeIs('admin.*'))
+            <x-admin-pestanas />
+        @endif
+
         <x-alertas />
 
         {{ $slot }}

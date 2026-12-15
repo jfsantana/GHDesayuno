@@ -35,4 +35,10 @@ return [
         ],
     ],
 
+    // Proveedor de WhatsApp (por definir con el hotel). Claves solo en .env.
+    'whatsapp' => [
+        'url' => env('WHATSAPP_API_URL'),
+        'token' => env('WHATSAPP_TOKEN'),
+    ],
+
 ];

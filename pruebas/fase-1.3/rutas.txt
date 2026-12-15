@@ -1,0 +1,34 @@
+
+ GET|HEAD / .. inicio › routes/web.php:14
+ GET|HEAD admin .. admin.panel › Admin\PanelController
+ GET|HEAD admin/comidas .. admin.comidas.index › Admin\ComidaController@index
+ POST admin/comidas .. admin.comidas.store › Admin\ComidaController@store
+ GET|HEAD admin/comidas/create .. admin.comidas.create › Admin\ComidaController@create
+ PUT|PATCH admin/comidas/{comida} .. admin.comidas.update › Admin\ComidaController@update
+ GET|HEAD admin/comidas/{comida}/edit .. admin.comidas.edit › Admin\ComidaController@edit
+ GET|HEAD admin/hotel .. admin.hotel.edit › Admin\HotelController@edit
+ PUT admin/hotel .. admin.hotel.update › Admin\HotelController@update
+ POST admin/hotel/probar-icg .. admin.hotel.probar-icg › Admin\HotelController@probarIcg
+ GET|HEAD admin/periodos .. admin.periodos.index › Admin\PeriodoController@index
+ GET|HEAD admin/restaurantes .. admin.restaurantes.index › Admin\RestauranteController@index
+ POST admin/restaurantes .. admin.restaurantes.store › Admin\RestauranteController@store
+ GET|HEAD admin/restaurantes/create .. admin.restaurantes.create › Admin\RestauranteController@create
+ PUT|PATCH admin/restaurantes/{restaurante} .. admin.restaurantes.update › Admin\RestauranteController@update
+ GET|HEAD admin/restaurantes/{restaurante}/costos admin.restaurantes.costos › Admin\RestauranteController@cos…
+ PUT admin/restaurantes/{restaurante}/costos admin.restaurantes.costos.guardar › Admin\RestauranteContro…
+ GET|HEAD admin/restaurantes/{restaurante}/edit .. admin.restaurantes.edit › Admin\RestauranteController@edit
+ GET|HEAD admin/usuarios .. admin.usuarios.index › Admin\UsuarioController@index
+ POST admin/usuarios .. admin.usuarios.store › Admin\UsuarioController@store
+ GET|HEAD admin/usuarios/create .. admin.usuarios.create › Admin\UsuarioController@create
+ PUT|PATCH admin/usuarios/{usuario} .. admin.usuarios.update › Admin\UsuarioController@update
+ GET|HEAD admin/usuarios/{usuario}/edit .. admin.usuarios.edit › Admin\UsuarioController@edit
+ GET|HEAD caja/escaner .. caja.escaner
+ GET|HEAD gerente/indicadores .. gerente.indicadores
+ GET|HEAD login .. login › Auth\SesionController@create
+ POST login .. login.store › Auth\SesionController@store
+ POST logout .. logout › Auth\SesionController@destroy
+ GET|HEAD recepcion/vender .. recepcion.vender
+ GET|HEAD restaurante/tablero .. restaurante.tablero
+
+ Showing [30] routes
+

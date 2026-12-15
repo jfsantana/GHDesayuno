@@ -15,8 +15,7 @@ final class Menu
     {
         return match ($usuario->rol) {
             User::ADMIN_ALL, User::ADMIN_HOTEL => [
-                ['texto' => 'Panel', 'ruta' => 'admin.panel', 'activo' => 'admin.panel', 'icono' => 'panel'],
-                ['texto' => 'Usuarios', 'ruta' => 'admin.usuarios.index', 'activo' => 'admin.usuarios.*', 'icono' => 'equipo'],
+                ['texto' => 'Panel', 'ruta' => 'admin.panel', 'activo' => 'admin.*', 'icono' => 'panel'],
             ],
             User::GERENTE_HOTEL => [
                 ['texto' => 'Indicadores', 'ruta' => 'gerente.indicadores', 'activo' => 'gerente.indicadores', 'icono' => 'panel'],
@@ -31,5 +30,17 @@ final class Menu
                 ['texto' => 'Tablero', 'ruta' => 'restaurante.tablero', 'activo' => 'restaurante.tablero', 'icono' => 'panel'],
             ],
         };
+    }
+
+    /** Pestañas de la administración del hotel (SPEC §2). Indicadores llega en la 3.3. */
+    public static function administracion(): array
+    {
+        return [
+            ['texto' => 'Hotel', 'ruta' => 'admin.hotel.edit', 'activo' => 'admin.hotel.*', 'icono' => 'iglesia'],
+            ['texto' => 'Periodos', 'ruta' => 'admin.periodos.index', 'activo' => 'admin.periodos.*', 'icono' => 'evento'],
+            ['texto' => 'Restaurantes', 'ruta' => 'admin.restaurantes.index', 'activo' => 'admin.restaurantes.*', 'icono' => 'puesto'],
+            ['texto' => 'Comidas', 'ruta' => 'admin.comidas.index', 'activo' => 'admin.comidas.*', 'icono' => 'producto'],
+            ['texto' => 'Usuarios', 'ruta' => 'admin.usuarios.index', 'activo' => 'admin.usuarios.*', 'icono' => 'equipo'],
+        ];
     }
 }

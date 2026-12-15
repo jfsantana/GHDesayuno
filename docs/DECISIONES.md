@@ -139,6 +139,16 @@ Registro de decisiones técnicas. Agregar al final con fecha; no borrar las ante
 - **Auditoría de acceso y usuarios:** LOGIN, LOGOUT, LOGIN_FALLIDO (guarda el usuario escrito, nunca la clave), LOGIN_BLOQUEADO, USUARIO_ALTA, USUARIO_CAMBIO y USUARIO_CAMBIO_ROL. De la clave solo queda "cambiada".
 - **P1.2-11 y P1.2-12** se ejecutan cuando nacen sus pantallas (2.4, 3.2 y 3.3).
 
+### 3.3 Decisiones de la Fase 1.3 (2026-12-14)
+- **Pestañas del administrador:** Hotel, Periodos, Restaurantes, Comidas y Usuarios. Indicadores llega en la 3.3 y la tasa del día de la pantalla Hotel en la 3.1.
+- **Panel:** resumen de restaurantes, comidas y usuarios activos, y aviso si falta el correo del gerente.
+- **Conexiones en Hotel:** solo "Configurada" o "Sin configurar". El botón Probar del ICG responde sí o no, sin el error ni el servidor; queda en la auditoría.
+- **Restaurantes y comidas no se borran:** se desactivan. Al desactivar un restaurante se cierran las sesiones de su personal.
+- **Código de comida:** en mayúsculas, se fija al crear y no se repite entre versiones. El precio de venta no puede quedar por debajo del costo propio de algún restaurante.
+- **Costos por restaurante:** pantalla paginada; se guarda la página que se envía. Vacío vuelve al costo base. Nunca se modifica un costo: se cierra y se abre otro.
+- **Periodos:** una página por año, con los 12 meses. "Ver reportes" llega en la 3.2.
+- **Auditoría de configuración:** `HOTELES_`, `RESTAURANTES_`, `PRODUCTOS_` y `COSTOS_RESTAURANTE_` con `ALTA` o `CAMBIO`, e `ICG_PRUEBA`.
+
 ## 4. Abiertas (reglas de negocio por definir)
 
 ### Antes de generar la base

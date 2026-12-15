@@ -65,13 +65,13 @@ Objetivo: cada rol entra y ve solo lo suyo; todo queda auditado.
 
 ### 1.3 Administración del hotel
 Objetivo: el administrador deja el hotel listo para operar.
-- [ ] Pantalla Hotel: identidad, datos de envío editables y estado de conexiones sin credenciales.
-- [ ] Restaurantes: alta, edición, activar y desactivar.
-- [ ] Comidas: alta y edición con precio de venta y costo base; un cambio de cualquiera de los dos crea versión nueva.
-- [ ] Costos por restaurante: costo propio por comida con versión; si no hay, se usa el costo base.
+- [x] Pantalla Hotel: identidad, datos de envío editables y estado de conexiones sin credenciales.
+- [x] Restaurantes: alta, edición, activar y desactivar.
+- [x] Comidas: alta y edición con precio de venta y costo base; un cambio de cualquiera de los dos crea versión nueva.
+- [x] Costos por restaurante: costo propio por comida con versión; si no hay, se usa el costo base.
 - [x] Usuarios: alta, edición, rol, restaurante, activar y desactivar (adelantado en la 1.2).
-- [ ] Periodos: lista del año en curso con su estado (el cierre automático llega en 3.2).
-- [ ] Interfaz con tema hotelero y el vocabulario de `CLAUDE.md` §7.
+- [x] Periodos: lista del año en curso con su estado (el cierre automático llega en 3.2).
+- [x] Interfaz con tema hotelero y el vocabulario de `CLAUDE.md` §7.
 - Cierre: pruebas **P1.3**.
 
 ### 1.4 Conexión con el ICG
