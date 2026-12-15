@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Models\User;
+use Illuminate\Auth\Events\Lockout;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
@@ -11,10 +12,7 @@ use Illuminate\Validation\ValidationException;
 
 class LoginRequest extends FormRequest
 {
-    /** Intentos fallidos por minuto para un mismo usuario desde una misma conexión. */
-    private const INTENTOS_POR_USUARIO = 5;
-
-    /** Intentos fallidos por minuto desde una misma conexión (el Wi-Fi del evento se comparte). */
+    /** Intentos fallidos por minuto desde una misma conexión (la red del hotel se comparte). */
     private const INTENTOS_POR_IP = 30;
 
     public function authorize(): bool
@@ -37,16 +35,16 @@ class LoginRequest extends FormRequest
             'usuario.required' => 'Escribe tu usuario.',
             'usuario.string' => 'El usuario no es válido.',
             'usuario.max' => 'El usuario es demasiado largo.',
-            'password.required' => 'Escribe tu contraseña o PIN.',
-            'password.string' => 'La contraseña o PIN no es válido.',
-            'password.max' => 'La contraseña o PIN es demasiado largo.',
+            'password.required' => 'Escribe tu contraseña.',
+            'password.string' => 'La contraseña no es válida.',
+            'password.max' => 'La contraseña es demasiado larga.',
         ];
     }
 
     /** @throws ValidationException */
     public function autenticar(): void
     {
-        $this->verificarLimite();
+        $this->verificarBloqueo();
 
         $autenticado = Auth::attemptWhen(
             $this->only('usuario', 'password'),
@@ -55,38 +53,43 @@ class LoginRequest extends FormRequest
         );
 
         if (! $autenticado) {
-            RateLimiter::hit($this->claveUsuario());
+            RateLimiter::hit($this->claveUsuario(), config('desayunos.acceso.bloqueo_minutos') * 60);
             RateLimiter::hit($this->claveIp());
 
             throw ValidationException::withMessages([
-                'usuario' => 'Usuario o contraseña/PIN incorrectos.',
+                'usuario' => 'Usuario o contraseña incorrectos.',
             ]);
         }
 
         RateLimiter::clear($this->claveUsuario());
     }
 
-    private function verificarLimite(): void
+    /** Tras 5 claves erradas el usuario queda bloqueado, aunque la siguiente sea la correcta. */
+    private function verificarBloqueo(): void
     {
-        $limites = [
-            $this->claveUsuario() => self::INTENTOS_POR_USUARIO,
-            $this->claveIp() => self::INTENTOS_POR_IP,
-        ];
+        if (RateLimiter::tooManyAttempts($this->claveUsuario(), config('desayunos.acceso.intentos'))) {
+            event(new Lockout($this));
+            $minutos = max(1, (int) ceil(RateLimiter::availableIn($this->claveUsuario()) / 60));
 
-        foreach ($limites as $clave => $maximo) {
-            if (RateLimiter::tooManyAttempts($clave, $maximo)) {
-                $segundos = RateLimiter::availableIn($clave);
+            throw ValidationException::withMessages([
+                'usuario' => "Este usuario está bloqueado por demasiados intentos fallidos. Espera {$minutos} minutos o pide ayuda al administrador.",
+            ]);
+        }
 
-                throw ValidationException::withMessages([
-                    'usuario' => "Demasiados intentos. Espera {$segundos} segundos y vuelve a probar.",
-                ]);
-            }
+        if (RateLimiter::tooManyAttempts($this->claveIp(), self::INTENTOS_POR_IP)) {
+            event(new Lockout($this));
+            $segundos = RateLimiter::availableIn($this->claveIp());
+
+            throw ValidationException::withMessages([
+                'usuario' => "Demasiados intentos desde este equipo. Espera {$segundos} segundos y vuelve a probar.",
+            ]);
         }
     }
 
-    private function claveUsuario(): string
+    /** El bloqueo es por usuario, desde cualquier equipo. */
+    public function claveUsuario(): string
     {
-        return 'acceso:'.Str::transliterate(Str::lower($this->string('usuario')->value())).'|'.$this->ip();
+        return 'acceso:'.Str::transliterate(Str::lower($this->string('usuario')->trim()->value()));
     }
 
     private function claveIp(): string

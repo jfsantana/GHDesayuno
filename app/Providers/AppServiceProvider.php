@@ -2,8 +2,16 @@
 
 namespace App\Providers;
 
+use App\Models\User;
+use App\Support\Auditoria\AuditarAcceso;
+use App\Support\Auditoria\AuditarUsuario;
 use App\Support\Envios\DesvioPruebas;
 use App\Support\Marca;
+use Illuminate\Auth\Events\Failed;
+use Illuminate\Auth\Events\Lockout;
+use Illuminate\Auth\Events\Login;
+use Illuminate\Auth\Events\Logout;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
@@ -23,6 +31,12 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         DesvioPruebas::aplicarAlCorreo($this->app);
+
+        Event::listen(Login::class, [AuditarAcceso::class, 'entrada']);
+        Event::listen(Logout::class, [AuditarAcceso::class, 'salida']);
+        Event::listen(Failed::class, [AuditarAcceso::class, 'fallo']);
+        Event::listen(Lockout::class, [AuditarAcceso::class, 'bloqueo']);
+        User::observe(AuditarUsuario::class);
 
         View::composer(
             ['components.layouts.app', 'components.layouts.guest', 'components.layouts.pos'],

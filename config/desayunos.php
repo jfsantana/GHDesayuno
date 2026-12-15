@@ -21,4 +21,13 @@ return [
         'estado_anulada' => 6,
     ],
 
+    /*
+    | Acceso: tras `intentos` claves erradas seguidas, el usuario queda bloqueado `bloqueo_minutos`.
+    | El cierre por inactividad lo da SESSION_LIFETIME (minutos).
+    */
+    'acceso' => [
+        'intentos' => 5,
+        'bloqueo_minutos' => (int) env('ACCESO_BLOQUEO_MINUTOS', 15),
+    ],
+
 ];

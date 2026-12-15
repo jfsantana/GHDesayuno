@@ -109,17 +109,24 @@ if (logoEntrada) {
     });
 }
 
-// Formulario de usuario: el puesto solo se pide a quien tiene ese rol.
+// Formulario de usuario: el restaurante solo se pide a los roles de restaurante.
 const rol = document.querySelector('[data-rol]');
-const campoPuesto = document.querySelector('[data-campo-puesto]');
+const campoRestaurante = document.querySelector('[data-campo-restaurante]');
 
-if (rol && campoPuesto) {
-    const mostrarPuesto = () => {
-        campoPuesto.hidden = rol.value !== 'puesto';
+if (rol && campoRestaurante) {
+    const rolesRestaurante = campoRestaurante.dataset.roles.split(',');
+    const selector = campoRestaurante.querySelector('select');
+
+    const mostrarRestaurante = () => {
+        const aplica = rolesRestaurante.includes(rol.value);
+
+        campoRestaurante.hidden = !aplica;
+        // Oculto no se envía: un rol del hotel nunca lleva restaurante.
+        selector.disabled = !aplica;
     };
 
-    rol.addEventListener('change', mostrarPuesto);
-    mostrarPuesto();
+    rol.addEventListener('change', mostrarRestaurante);
+    mostrarRestaurante();
 }
 
 // Botones "Ver / Ocultar" de los campos de clave.
@@ -135,61 +142,3 @@ document.querySelectorAll('[data-ver-clave]').forEach((boton) => {
         boton.textContent = mostrar ? 'Ocultar' : 'Ver';
     });
 });
-
-// Pantalla de acceso: modo contraseña o PIN con teclado numérico grande.
-const acceso = document.querySelector('[data-acceso]');
-
-if (acceso) {
-    const campo = acceso.querySelector('[data-clave]');
-    const modos = acceso.querySelector('[data-modos]');
-    const teclado = acceso.querySelector('[data-teclado]');
-    const botonesModo = modos.querySelectorAll('[data-modo]');
-    const PREFERENCIA = 'modo-acceso';
-
-    const leerPreferencia = () => {
-        try {
-            return window.localStorage.getItem(PREFERENCIA);
-        } catch {
-            return null;
-        }
-    };
-
-    const aplicarModo = (modo) => {
-        const esPin = modo === 'pin';
-
-        teclado.hidden = !esPin;
-        // En modo PIN se usa el teclado en pantalla y se evita abrir también el del teléfono.
-        campo.setAttribute('inputmode', esPin ? 'none' : 'text');
-        botonesModo.forEach((boton) => boton.setAttribute('aria-pressed', String(boton.dataset.modo === modo)));
-
-        try {
-            window.localStorage.setItem(PREFERENCIA, modo);
-        } catch {
-            // Navegación privada: simplemente no se recuerda la preferencia.
-        }
-    };
-
-    botonesModo.forEach((boton) => boton.addEventListener('click', () => {
-        campo.value = '';
-        aplicarModo(boton.dataset.modo);
-    }));
-
-    teclado.addEventListener('click', (evento) => {
-        const tecla = evento.target.closest('[data-tecla]')?.dataset.tecla;
-
-        if (tecla === undefined) {
-            return;
-        }
-
-        if (tecla === 'limpiar') {
-            campo.value = '';
-        } else if (tecla === 'borrar') {
-            campo.value = campo.value.slice(0, -1);
-        } else {
-            campo.value += tecla;
-        }
-    });
-
-    modos.hidden = false;
-    aplicarModo(leerPreferencia() === 'pin' ? 'pin' : 'clave');
-}

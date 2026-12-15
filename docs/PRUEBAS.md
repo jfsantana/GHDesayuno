@@ -40,8 +40,8 @@ Cada fase de desarrollo de `docs/PLAN.md` se cierra cuando **todos** sus casos p
 | P1.2-03 | A | Usuario desactivado intenta entrar | Rechazado | |
 | P1.2-04 | A | Cada rol pide por URL las rutas de los otros roles | Responde 403 en todas | |
 | P1.2-05 | A | Cajero o administrativo de restaurante pide datos de reservas o contactos de huéspedes | 403; ninguna respuesta incluye teléfono ni correo, y ninguna asocia número de reserva con nombre | |
-| P1.2-11 | A | Pantalla del cajero tras leer una tarjeta | Muestra el nombre del pagador y no el número de reserva | |
-| P1.2-12 | A | Reporte y tablero del restaurante | Muestran número de reserva y costo; nunca el nombre del pagador ni el precio de venta | |
+| P1.2-11 | A | Pantalla del cajero tras leer una tarjeta | Muestra el nombre del pagador y no el número de reserva | Se ejecuta en la 2.4 (la pantalla nace ahí) |
+| P1.2-12 | A | Reporte y tablero del restaurante | Muestran número de reserva y costo; nunca el nombre del pagador ni el precio de venta | Se ejecuta en la 3.2 y la 3.3 (las pantallas nacen ahí) |
 | P1.2-06 | A | Sesión inactiva más del tiempo configurado | Pide iniciar sesión de nuevo | |
 | P1.2-07 | A | Inicio de sesión, falla de sesión, alta de usuario y cambio de rol | Cada uno deja una fila en `auditoria` con usuario, momento e IP | |
 | P1.2-08 | M | Entrar con cada rol desde un teléfono | Ve solo su menú; botones táctiles y sin scroll horizontal | |

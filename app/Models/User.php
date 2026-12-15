@@ -3,10 +3,13 @@
 namespace App\Models;
 
 use Database\Factories\UserFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 class User extends Authenticatable
 {
@@ -45,10 +48,38 @@ class User extends Authenticatable
         'activo' => 'boolean',
     ];
 
-    /** Nombre de la ruta principal de cada rol. Las pantallas de cada rol llegan en las fases 1.2 y siguientes. */
+    /** Nombre de la ruta principal de cada rol (SPEC §1). */
     public function rutaInicio(): string
     {
-        return 'inicio.panel';
+        return match ($this->rol) {
+            self::ADMIN_ALL, self::ADMIN_HOTEL => 'admin.panel',
+            self::GERENTE_HOTEL => 'gerente.indicadores',
+            self::RECEPCIONISTA => 'recepcion.vender',
+            self::CAJERO_RESTAURANTE => 'caja.escaner',
+            self::ADMIN_RESTAURANTE => 'restaurante.tablero',
+        };
+    }
+
+    /** Roles que el hotel puede asignar desde la pantalla Usuarios (admin_all no). */
+    public static function rolesDelHotel(): array
+    {
+        return array_values(array_diff(self::ROLES, [self::ADMIN_ALL]));
+    }
+
+    /** Usuarios que ve y administra el hotel: nunca el de soporte. */
+    public function scopeDelHotel(Builder $query): Builder
+    {
+        return $query->where('rol', '!=', self::ADMIN_ALL);
+    }
+
+    /** Cierra sus sesiones abiertas y anula "mantener mi sesión abierta". */
+    public function cerrarSesiones(): void
+    {
+        $this->forceFill(['remember_token' => Str::random(60)])->saveQuietly();
+
+        if (config('session.driver') === 'database') {
+            DB::table(config('session.table', 'sessions'))->where('user_id', $this->id)->delete();
+        }
     }
 
     public function etiquetaRol(): string

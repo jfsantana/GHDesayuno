@@ -56,11 +56,11 @@ Objetivo: la base `ghdesayuno` completa según `CLAUDE.md` §5, con lo que no ap
 
 ### 1.2 Acceso, roles y auditoría
 Objetivo: cada rol entra y ve solo lo suyo; todo queda auditado.
-- [ ] Login con usuario y contraseña, "mantener sesión", cierre por inactividad.
-- [ ] Bloqueo temporal tras 5 intentos fallidos.
-- [ ] Middleware de los 5 roles del hotel (incluido `gerente_hotel`) más `admin_all` (soporte, `jsantana`) y redirección a la pantalla de cada rol.
-- [ ] Cajero y administrativo atados a su restaurante.
-- [ ] Servicio de auditoría de solo inserción.
+- [x] Login con usuario y contraseña, "mantener sesión", cierre por inactividad.
+- [x] Bloqueo temporal tras 5 intentos fallidos.
+- [x] Middleware de los 5 roles del hotel (incluido `gerente_hotel`) más `admin_all` (soporte, `jsantana`) y redirección a la pantalla de cada rol.
+- [x] Cajero y administrativo atados a su restaurante.
+- [x] Servicio de auditoría de solo inserción.
 - Cierre: pruebas **P1.2**.
 
 ### 1.3 Administración del hotel
@@ -69,7 +69,7 @@ Objetivo: el administrador deja el hotel listo para operar.
 - [ ] Restaurantes: alta, edición, activar y desactivar.
 - [ ] Comidas: alta y edición con precio de venta y costo base; un cambio de cualquiera de los dos crea versión nueva.
 - [ ] Costos por restaurante: costo propio por comida con versión; si no hay, se usa el costo base.
-- [ ] Usuarios: alta, edición, rol, restaurante, activar y desactivar.
+- [x] Usuarios: alta, edición, rol, restaurante, activar y desactivar (adelantado en la 1.2).
 - [ ] Periodos: lista del año en curso con su estado (el cierre automático llega en 3.2).
 - [ ] Interfaz con tema hotelero y el vocabulario de `CLAUDE.md` §7.
 - Cierre: pruebas **P1.3**.

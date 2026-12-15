@@ -1,0 +1,18 @@
+
+ GET|HEAD / .. inicio › routes/web.php:9
+ GET|HEAD admin .. admin.panel
+ GET|HEAD admin/usuarios .. admin.usuarios.index › Admin\UsuarioController@index
+ POST admin/usuarios .. admin.usuarios.store › Admin\UsuarioController@store
+ GET|HEAD admin/usuarios/create .. admin.usuarios.create › Admin\UsuarioController@create
+ PUT|PATCH admin/usuarios/{usuario} .. admin.usuarios.update › Admin\UsuarioController@update
+ GET|HEAD admin/usuarios/{usuario}/edit .. admin.usuarios.edit › Admin\UsuarioController@edit
+ GET|HEAD caja/escaner .. caja.escaner
+ GET|HEAD gerente/indicadores .. gerente.indicadores
+ GET|HEAD login .. login › Auth\SesionController@create
+ POST login .. login.store › Auth\SesionController@store
+ POST logout .. logout › Auth\SesionController@destroy
+ GET|HEAD recepcion/vender .. recepcion.vender
+ GET|HEAD restaurante/tablero .. restaurante.tablero
+
+ Showing [14] routes
+

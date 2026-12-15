@@ -20,8 +20,8 @@ class AplicacionArrancaTest extends TestCase
     public function test_el_administrador_principal_entra_al_panel(): void
     {
         $this->post('/login', ['usuario' => 'jsantana', 'password' => 'clave-solo-para-pruebas'])
-            ->assertRedirect(route('inicio.panel'));
+            ->assertRedirect(route('admin.panel'));
 
-        $this->get(route('inicio.panel'))->assertOk()->assertSee('Soporte');
+        $this->get(route('admin.panel'))->assertOk()->assertSee('Soporte');
     }
 }

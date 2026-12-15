@@ -2,13 +2,15 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\User;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Uso: ->middleware(['auth', 'rol:caja,admin'])
+ * Uso: ->middleware(['auth', 'rol:recepcionista'])
+ * admin_all (soporte) entra a las pantallas de todos los roles.
  */
 class VerificarRol
 {
@@ -16,7 +18,7 @@ class VerificarRol
     {
         $usuario = $request->user();
 
-        // Cubre a quien fue desactivado mientras tenía la sesión abierta.
+        // Cubre a quien fue desactivado (o a cuyo restaurante desactivaron) con la sesión abierta.
         if (! $usuario->puedeIngresar()) {
             Auth::logout();
             $request->session()->invalidate();
@@ -28,12 +30,11 @@ class VerificarRol
                 ->with('aviso', 'Tu cuenta está desactivada. Avisa al administrador.');
         }
 
-        if (! in_array($usuario->rol, $roles, true)) {
-            abort_if($request->expectsJson(), 403, 'No tienes permiso para realizar esta acción.');
-
-            return redirect()->route($usuario->rutaInicio())
-                ->with('aviso', 'No tienes permiso para entrar a esa sección. Te trajimos a tu pantalla principal.');
-        }
+        abort_unless(
+            $usuario->rol === User::ADMIN_ALL || in_array($usuario->rol, $roles, true),
+            403,
+            'No tienes permiso para entrar a esta sección.',
+        );
 
         $respuesta = $next($request);
 

@@ -129,6 +129,16 @@ Registro de decisiones técnicas. Agregar al final con fecha; no borrar las ante
 - **Seeder en production:** no hay forma de comparar con la clave de desarrollo sin escribirla en el código; por eso exige al menos 12 caracteres (la de desarrollo tiene menos).
 - **Una versión abierta por comida y un costo vigente por restaurante y comida:** columnas generadas únicas en MySQL (igual que la tarjeta activa por reserva).
 
+### 3.2 Decisiones de la Fase 1.2 (2026-12-14)
+- **Solo contraseña, sin PIN:** se retira el modo PIN del acceso heredado. Mínimo 8 caracteres para todos los roles.
+- **Bloqueo:** 5 claves erradas seguidas bloquean al usuario 15 minutos (`ACCESO_BLOQUEO_MINUTOS`), desde cualquier equipo. Además, 30 intentos por minuto por conexión.
+- **Inactividad:** la da `SESSION_LIFETIME` (120 minutos). "Mantener mi sesión abierta" la conserva a propósito.
+- **Ruta de otro rol:** responde 403 (antes redirigía a la pantalla propia). `admin_all` entra a todas.
+- **Pantalla Usuarios adelantada de la 1.3 a la 1.2:** la pide P1.2-09. Con paginación y filtros. `admin_all` no aparece, no se puede editar ni asignar desde ella. No se borran usuarios: se desactivan (la auditoría los referencia).
+- **Al desactivar o cambiar clave, rol o restaurante** se cierran las sesiones abiertas de esa persona.
+- **Auditoría de acceso y usuarios:** LOGIN, LOGOUT, LOGIN_FALLIDO (guarda el usuario escrito, nunca la clave), LOGIN_BLOQUEADO, USUARIO_ALTA, USUARIO_CAMBIO y USUARIO_CAMBIO_ROL. De la clave solo queda "cambiada".
+- **P1.2-11 y P1.2-12** se ejecutan cuando nacen sus pantallas (2.4, 3.2 y 3.3).
+
 ## 4. Abiertas (reglas de negocio por definir)
 
 ### Antes de generar la base
