@@ -88,6 +88,7 @@ Cada fase de desarrollo de `docs/PLAN.md` se cierra cuando **todos** sus casos p
 | P1.4-17 | A | Una de dos habitaciones hace check-out antes | Los desayunos del día bajan a los pax de la que sigue ocupada | |
 | P1.4-18 | A | Administración → Hotel: horario del desayuno | Se guarda inicio y cierre, queda auditado; cierre debe ser posterior al inicio | |
 | P1.4-19 | A | Horario abierto o cerrado | Abierto de inicio a cierre (ambos incluidos); cerrado antes y después | |
+| P1.4-21 | A | Check-out el mismo día | Ese día todavía desayuna (y la tarjeta no termina); al día siguiente, no y la tarjeta termina | |
 | P1.4-20 | M | Regla contra la réplica | La simulación con Laravel da los mismos resultados que la misma regla escrita en SQL | |
 
 **Aceptación Fase 1 (hotel):** P1.2-01, P1.3-01 a 03, P1.3-07 y P1.4-01 repetidos con el hotel sobre los datos de GHINN, más aprobación de la interfaz.

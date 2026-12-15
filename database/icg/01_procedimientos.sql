@@ -15,6 +15,7 @@ GO
  * Reserva por número (IDRESERVA): una fila por habitación (HRESERVAS), con la cabecera repetida.
  * La regla del desayuno la aplica Laravel (ReservaIcg, DECISIONES §2.15).
  * checkin_en: hora real del check-in; solo tiene sentido en líneas Ocupada (3) o Check out (5).
+ * checkout_en: hora real del check-out; solo en líneas Check out (5).
  */
 CREATE OR ALTER PROCEDURE dbo.sp_gh_reserva
     @idhotel INT, @serie NVARCHAR(4), @idreserva INT
@@ -35,7 +36,8 @@ BEGIN
            l.PAXNEN AS ninos,
            CAST(l.FECHAENTRADA AS DATE) AS entrada,
            CAST(l.FECHASALIDA AS DATE) AS salida,
-           CASE WHEN l.ESTADO IN (3, 5) THEN l.HORAENTRADA END AS checkin_en
+           CASE WHEN l.ESTADO IN (3, 5) THEN l.HORAENTRADA END AS checkin_en,
+           CASE WHEN l.ESTADO = 5 THEN l.HORASALIDA END AS checkout_en
     FROM [$(ICG_BASE)].dbo.HRESERVASCAB c
     LEFT JOIN [$(ICG_BASE)].dbo.HRESERVAS l
            ON l.IDHOTEL = c.IDHOTEL AND l.SERIE = c.SERIE AND l.IDRESERVA = c.IDRESERVA
@@ -90,7 +92,8 @@ BEGIN
            l.PAXNEN AS ninos,
            CAST(l.FECHAENTRADA AS DATE) AS entrada,
            CAST(l.FECHASALIDA AS DATE) AS salida,
-           CASE WHEN l.ESTADO IN (3, 5) THEN l.HORAENTRADA END AS checkin_en
+           CASE WHEN l.ESTADO IN (3, 5) THEN l.HORAENTRADA END AS checkin_en,
+           CASE WHEN l.ESTADO = 5 THEN l.HORASALIDA END AS checkout_en
     FROM [$(ICG_BASE)].dbo.HRESERVASCAB c
     JOIN (SELECT DISTINCT TRY_CAST(value AS INT) AS id FROM STRING_SPLIT(@reservas, N',')) r ON r.id = c.IDRESERVA
     LEFT JOIN [$(ICG_BASE)].dbo.HRESERVAS l

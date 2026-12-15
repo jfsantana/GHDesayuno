@@ -1,19 +1,20 @@
-== sp_gh_reserva y sp_gh_estados contra HRESERVAS (huellas, sin datos) ==
+== sp_gh_reserva y sp_gh_estados contra HRESERVAS (huellas, sin datos; incluye hora de check-in y de check-out) ==
 sp_gh_reserva: 21/21 reservas coinciden con HRESERVAS (62 habitaciones)
 sp_gh_estados: 21/21 con las mismas habitaciones
 
-== Regla del desayuno sobre las 79 reservas vigentes el 2026-12-14 ==
-SQL independiente, misma regla: DI validas=0 · SA (prueba de la ruta válida) validas=11 pax=62
-DI laravel: validas=0 pax=0 de 79 reservas
+== Regla del desayuno el 2026-12-14 sobre 81 reservas (vigentes ese día o con check-out ese día) ==
+SQL independiente (habitación ocupada sin pasar su salida, o con check-out ese día; con número y régimen; cabecera sin anular):
+  DI validas=1 pax=2
+  SA validas=38 pax=186
+Laravel (ReservaIcg):
+DI laravel: validas=1 pax=2 de 81 reservas
  14 · El huésped todavía no hizo check-in.
- 24 · El huésped ya hizo check-out.
- 11 · La reserva es solo alojamiento: su régimen no incluye desayuno.
+ 38 · La reserva es solo alojamiento: su régimen no incluye desayuno.
  28 · La reserva está anulada en el ICG.
- 2 · Ninguna habitación de la reserva está ocupada con desayuno incluido.
-SA laravel: validas=11 pax=62 de 79 reservas
+ 1 · VÁLIDA
+SA laravel: validas=38 pax=186 de 81 reservas
  14 · El huésped todavía no hizo check-in.
- 24 · El huésped ya hizo check-out.
+ 1 · La reserva es solo alojamiento: su régimen no incluye desayuno.
  28 · La reserva está anulada en el ICG.
- 2 · Ninguna habitación de la reserva está ocupada con desayuno incluido.
- 11 · VÁLIDA
+ 38 · VÁLIDA
 SELECT directo a HRESERVAS con la cuenta de la app: denegado (permiso)

@@ -152,6 +152,7 @@ class IcgSqlServer implements IcgGateway
                 entrada: CarbonImmutable::parse($fila->entrada)->startOfDay(),
                 salida: CarbonImmutable::parse($fila->salida)->startOfDay(),
                 checkinEn: $fila->checkin_en ? CarbonImmutable::parse($fila->checkin_en) : null,
+                checkoutEn: ($fila->checkout_en ?? null) ? CarbonImmutable::parse($fila->checkout_en) : null,
             );
         }
 

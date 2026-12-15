@@ -8,7 +8,8 @@ use Carbon\CarbonImmutable;
  * Reserva leída del ICG: cabecera (HRESERVASCAB) y habitaciones (HRESERVAS).
  *
  * Regla del desayuno (DECISIONES §2.15): la reserva es válida si la cabecera no está anulada ni en no show
- * y al menos una habitación está Ocupada (check-in hecho), con número asignado, régimen DI y sin pasar su salida.
+ * y al menos una habitación está Ocupada (check-in hecho), con número asignado, régimen DI y sin pasar su salida,
+ * o hizo check-out ese mismo día (puede desayunar antes de irse).
  */
 final class ReservaIcg
 {
@@ -106,10 +107,13 @@ final class ReservaIcg
         return $this->lineas !== [] && self::todas($this->lineas, fn (LineaReservaIcg $l) => $l->anuladaONoShow());
     }
 
-    /** Ninguna habitación sigue en el hotel y al menos una hizo check-out: sus tarjetas terminan. */
-    public function terminoEstadia(): bool
+    /**
+     * Ninguna habitación sigue en el hotel, al menos una hizo check-out y ese día ya no queda desayuno
+     * (el día del check-out todavía puede desayunar): sus tarjetas terminan.
+     */
+    public function terminoEstadia(?CarbonImmutable $dia = null): bool
     {
-        if ($this->estaAnulada() || $this->lineas === []) {
+        if ($this->estaAnulada() || $this->lineas === [] || $this->recibeComidas($dia)) {
             return false;
         }
 
@@ -160,8 +164,9 @@ final class ReservaIcg
             $this->lineas === [] => 'La reserva no tiene habitaciones en el ICG.',
             $hay(fn (LineaReservaIcg $l) => $l->estaOcupada() && ! $l->incluyeDesayuno()) && ! $hay(fn (LineaReservaIcg $l) => $l->estaOcupada() && $l->incluyeDesayuno()) => 'La reserva es solo alojamiento: su régimen no incluye desayuno.',
             $hay(fn (LineaReservaIcg $l) => $l->estaOcupada()) => 'La estadía ya terminó: pasó la fecha de salida.',
+            $hay(fn (LineaReservaIcg $l) => $l->salioEse($dia) && ! $l->incluyeDesayuno()) => 'La reserva es solo alojamiento: su régimen no incluye desayuno.',
             $hay(fn (LineaReservaIcg $l) => in_array($l->estado, [0, 1, 2], true)) && ! $hay(fn (LineaReservaIcg $l) => $l->estado === LineaReservaIcg::CHECK_OUT) => 'El huésped todavía no hizo check-in.',
-            $this->terminoEstadia() => 'El huésped ya hizo check-out.',
+            $this->terminoEstadia($dia) => 'El huésped ya hizo check-out.',
             default => 'Ninguna habitación de la reserva está ocupada con desayuno incluido.',
         };
     }

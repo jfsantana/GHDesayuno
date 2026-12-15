@@ -158,4 +158,4 @@ Objetivo: el sistema consulta reservas y huéspedes de la réplica por la puerta
 ---
 
 ## Pendiente de aprobación (no implementar)
-- [ ] **API con el ICG** (`docs/SPEC.md` §9). Estado: **NO APROBADA**. Si se aprueba, entra como fase 2.5 con sus propias pruebas.
+- [ ] **API con el ICG** (`docs/SPEC.md` §9). Estado: **NO APROBADA**. Jesús confirmó (2026-12-15, DECISIONES §2.16) que existirá como segunda vía de emisión, disparada desde el ICG. Falta aprobar su alcance y su costo; si se aprueba, entra como fase 2.5 con sus propias pruebas.

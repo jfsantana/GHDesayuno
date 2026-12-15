@@ -94,9 +94,27 @@ class ReglaDesayunoTest extends TestCase
         );
 
         $this->assertFalse($r->recibeComidas($this->dia('2026-12-11')));
-        $this->assertTrue($r->terminoEstadia());
+        $this->assertTrue($r->terminoEstadia($this->dia('2026-12-11')));
         $this->assertFalse($r->estaAnulada());
         $this->assertSame('El huésped ya hizo check-out.', $r->motivoSinServicio($this->dia('2026-12-11')));
+    }
+
+    public function test_p1_4_21_el_dia_del_check_out_todavia_desayuna(): void
+    {
+        // Check-out a las 07:00 del día de salida: ese día desayuna (si está en horario); al día siguiente, no.
+        $r = $this->reserva(10, IcgFalso::linea(estado: LineaReservaIcg::CHECK_OUT, pax: 2, ninos: 1, salida: '2026-12-13', checkoutEn: '2026-12-13 07:00'));
+
+        $this->assertTrue($r->recibeComidas($this->dia('2026-12-13')));
+        $this->assertSame(3, $r->desayunosDelDia($this->dia('2026-12-13'), '10:30'));
+        $this->assertFalse($r->terminoEstadia($this->dia('2026-12-13')), 'la tarjeta no termina antes del desayuno');
+
+        $this->assertFalse($r->recibeComidas($this->dia('2026-12-14')));
+        $this->assertTrue($r->terminoEstadia($this->dia('2026-12-14')));
+        $this->assertSame('El huésped ya hizo check-out.', $r->motivoSinServicio($this->dia('2026-12-14')));
+
+        // Check-out con régimen SA: no.
+        $sa = $this->reserva(10, IcgFalso::linea(estado: LineaReservaIcg::CHECK_OUT, regimen: 'SA', salida: '2026-12-13'));
+        $this->assertFalse($sa->recibeComidas($this->dia('2026-12-13')));
     }
 
     public function test_pasada_la_fecha_de_salida_no_desayuna(): void

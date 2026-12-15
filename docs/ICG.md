@@ -19,7 +19,7 @@ Levantamiento técnico hecho el 2026-12-14 sobre `GESTION_RECREO`, la réplica d
 
 **Columnas usadas:**
 - **`HRESERVASCAB`:** `IDHOTEL`, `SERIE`, `IDRESERVA`, `FECHAENTRADA`, `FECHASALIDA`, `ESTADORESERVA`, `OCUPANTE` (titular), `TELEFONO` (nvarchar 15) y `EMAIL` (nvarchar 255).
-- **`HRESERVAS`:** `IDLINEA`, `ESTADO`, `HABITACION`, `REGIMEN`, `PAX`, `PAXNEN`, `FECHAENTRADA`, `FECHASALIDA` y `HORAENTRADA`.
+- **`HRESERVAS`:** `IDLINEA`, `ESTADO`, `HABITACION`, `REGIMEN`, `PAX`, `PAXNEN`, `FECHAENTRADA`, `FECHASALIDA`, `HORAENTRADA` y `HORASALIDA`.
 - **`HOCUPANTESRESERVA`:** `IDLINEA`, `ORDEN`, `TELEFONO` y `EMAIL`.
 
 **Qué significa cada dato:**
@@ -30,6 +30,7 @@ Levantamiento técnico hecho el 2026-12-14 sobre `GESTION_RECREO`, la réplica d
   - Ninguna reserva mezcla regímenes entre sus habitaciones.
 - **Pax:** `PAX` son los adultos, `PAXNEN` los niños y `PAXBEBE` los bebés (estos no cuentan).
 - **Hora del check-in:** en las habitaciones Ocupada (3) y Check out (5), `HORAENTRADA` trae la fecha y la hora reales del check-in. En las demás trae solo una hora sin fecha.
+- **Hora del check-out:** en las habitaciones Check out (5), `HORASALIDA` trae la fecha y la hora reales. Nunca es anterior a `FECHASALIDA` (el ICG la ajusta si el huésped se va antes); en 40 casos al año el check-out fue pasada la medianoche.
 - **Estado y número de habitación van juntos:** ninguna habitación Ocupada está sin número, y ninguna Sin ocupar o Preasignada tiene número.
 - **No se usan:**
   - `HRESERVAS.PAGADOR`: está vacío en todas las líneas.
@@ -47,7 +48,7 @@ Levantamiento técnico hecho el 2026-12-14 sobre `GESTION_RECREO`, la réplica d
 | 1 | Sin ocupar | No: el huésped no ha llegado |
 | 2 | Preasignada | No: el huésped no ha llegado |
 | 3 | Ocupada | **Sí**, si tiene número de habitación y régimen DI |
-| 5 | Check out | No. Si todas están así, la tarjeta termina |
+| 5 | Check out | **Solo el día del check-out**. Si todas están así, la tarjeta termina al día siguiente |
 | 6 | Anulada | No. Si todas están así, se anula la tarjeta |
 | 7 | No show | No. Si todas están así, se anula la tarjeta |
 
@@ -62,12 +63,15 @@ Implementada en `App\Support\Icg\ReservaIcg` y `LineaReservaIcg`.
    - su régimen es `DI`;
    - el día todavía no pasó su fecha de salida;
    - la cabecera no está en 6 ni 7.
+
+   **También da derecho** una habitación con **Check out (5) hecho ese mismo día** (hora real en `HORASALIDA`): el huésped puede desayunar antes de irse (DECISIONES §2.16).
 2. **La reserva es válida si al menos una habitación da derecho.**
    - **Vigencia:** desde el primer check-in hasta la última salida de esas habitaciones.
    - **Pax con derecho:** la suma de adultos y niños de esas habitaciones.
 3. **Desayunos de un día:** uno por adulto o niño de cada habitación con derecho.
    - **Día del check-in:** solo si fue **antes de la hora de cierre del desayuno** del hotel.
-   - **Día de salida:** sí.
+   - **Día de salida:** sí, aunque ya haya hecho check-out ese día.
+   - **El desayuno no tomado se pierde:** no se acumula.
    - Si una habitación hace check-out antes, deja de sumar.
 4. **Motivo para recepción** cuando no hay derecho, revisando en este orden:
    1. reserva anulada;
@@ -91,7 +95,7 @@ Válido: un correo con formato correcto, y un teléfono de al menos 7 dígitos. 
 
 | Procedimiento | Parámetros | Devuelve |
 |---|---|---|
-| `sp_gh_reserva` | `@idhotel, @serie, @idreserva` | **Una fila por habitación**, con la cabecera repetida. De la cabecera: `num_reserva, check_in, check_out, estado, titular`. De la habitación: `linea, estado_linea, habitacion, regimen, pax, ninos, entrada, salida, checkin_en`. `checkin_en` solo viene en las habitaciones Ocupada o Check out. Si la reserva no tiene habitaciones, viene una fila con estos campos en nulo |
+| `sp_gh_reserva` | `@idhotel, @serie, @idreserva` | **Una fila por habitación**, con la cabecera repetida. De la cabecera: `num_reserva, check_in, check_out, estado, titular`. De la habitación: `linea, estado_linea, habitacion, regimen, pax, ninos, entrada, salida, checkin_en, checkout_en`. `checkin_en` solo viene en las habitaciones Ocupada o Check out, y `checkout_en` solo en Check out. Si la reserva no tiene habitaciones, viene una fila con estos campos en nulo |
 | `sp_gh_contacto` | `@idhotel, @serie, @idreserva` | `num_reserva, titular, telefono_reserva, correo_reserva, telefono_ocupante, correo_ocupante` |
 | `sp_gh_estados` | `@idhotel, @serie, @reservas` (lista separada por comas) | Lo mismo que `sp_gh_reserva` (sin el titular), para varias reservas |
 | `sp_gh_actualizar_contacto` | `@idhotel, @serie, @idreserva, @telefono, @correo` | `telefono_antes, correo_antes`. Un parámetro nulo no cambia el campo. Si la reserva no existe, error 50001 |

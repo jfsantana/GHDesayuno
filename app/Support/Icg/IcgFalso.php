@@ -58,7 +58,7 @@ class IcgFalso implements IcgGateway
 
     /**
      * Habitación inventada. Si está ocupada o con check-out y no se indica, tiene habitación 101
-     * y check-in el día de entrada a las 15:00.
+     * y check-in el día de entrada a las 15:00; con check-out, salida el día de salida a las 12:00.
      */
     public static function linea(
         int $estado = LineaReservaIcg::OCUPADA,
@@ -70,6 +70,7 @@ class IcgFalso implements IcgGateway
         int $ninos = 0,
         ?string $checkinEn = null,
         int $linea = 1,
+        ?string $checkoutEn = null,
     ): LineaReservaIcg {
         $enCasa = in_array($estado, [LineaReservaIcg::OCUPADA, LineaReservaIcg::CHECK_OUT], true);
 
@@ -83,6 +84,7 @@ class IcgFalso implements IcgGateway
             entrada: CarbonImmutable::parse($entrada)->startOfDay(),
             salida: CarbonImmutable::parse($salida)->startOfDay(),
             checkinEn: $enCasa ? CarbonImmutable::parse($checkinEn ?? $entrada.' 15:00') : null,
+            checkoutEn: $estado === LineaReservaIcg::CHECK_OUT ? CarbonImmutable::parse($checkoutEn ?? $salida.' 12:00') : null,
         );
     }
 

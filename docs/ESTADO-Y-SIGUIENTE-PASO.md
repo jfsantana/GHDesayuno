@@ -18,7 +18,7 @@ Este documento sirve para retomar el trabajo, con Claude o sin él, sin depender
 | 1.3 | Administración del hotel: datos y logo, periodos, restaurantes con costos, comidas con precios, usuarios; listas paginadas con filtros | `fase-1.3` | `pruebas/fase-1.3/` |
 | 1.4 | Conexión con el ICG: procedimientos firmados, lógica de contacto, consulta y corrección de reservas | `fase-1.4` | `pruebas/fase-1.4/` |
 
-Repositorio: https://github.com/jfsantana/GHDesayuno, rama `main`, último commit `859db42`. Pruebas automáticas: **88 de 88 en verde** (con la ampliación del 2026-12-15).
+Repositorio: https://github.com/jfsantana/GHDesayuno, rama `main`, último commit `859db42`. Pruebas automáticas: **89 de 89 en verde** (con la ampliación del 2026-12-15).
 
 ### Fase 1.4 en pocas palabras
 - **Tablas del ICG:**
@@ -30,6 +30,11 @@ Repositorio: https://github.com/jfsantana/GHDesayuno, rama `main`, último commi
   - **Cuántos:** uno por adulto o niño (no los bebés) por día. El día del check-in solo si fue antes del cierre del desayuno; el día de salida sí.
   - **Horario:** inicio y cierre del desayuno en Administración → Hotel, el mismo todos los días.
   - **El sistema no vende:** controla lo que otorga el hotel frente a lo que cobra el restaurante.
+  - **Día del check-out:** todavía desayuna. El desayuno no tomado se pierde, y hoy el hotel solo ofrece desayuno.
+- **Diseño de la Fase 2 ya definido (DECISIONES §2.16):**
+  - **Emisión:** recepción en el web, y una API desde el ICG que falta aprobar.
+  - **Cambios en la reserva:** se reenvía la tarjeta con el mismo QR.
+  - **Cajero:** consulta el ICG en línea; si tarda más de 5 segundos, usa la foto de los últimos 15 minutos.
 - **Contacto:** primero el de la reserva, luego el del primer ocupante, y si no hay ninguno lo escribe recepción. Lo corregido se guarda en el ICG. No se usa el de la empresa que factura.
 - **"Pagador" ahora es "titular de la reserva".**
 - **Seguridad:** la app solo ejecuta 4 procedimientos firmados con certificado. No puede leer ni cambiar tablas del ICG directamente; está comprobado.
@@ -110,7 +115,7 @@ C:\wamp64\bin\php\php8.3.14\php.exe artisan icg:probar
 C:\wamp64\bin\php\php8.3.14\php.exe artisan icg:reserva 44520
 ```
 Resultado esperado:
-- `artisan test`: 88 pruebas en verde.
+- `artisan test`: 89 pruebas en verde.
 - `icg:probar`: "ICG responde. Base: GH_DESAYUNO_ICG. Cuenta: gh_desayunos_lectura."
 - `icg:reserva`: la reserva, con sus habitaciones, si desayuna hoy y el contacto enmascarado.
 

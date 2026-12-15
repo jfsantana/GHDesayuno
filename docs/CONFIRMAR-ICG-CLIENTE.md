@@ -268,7 +268,23 @@ Ninguna es válida porque ese día no había huéspedes en casa con DI: las rese
 - **Configuración:** el texto del régimen DI y la hora límite del check-in van en la configuración.
 - **Documentación y pruebas:** se actualizan `docs/ICG.md`, `DECISIONES` y las pruebas de la 1.4.
 
-## 8. Respuestas del cliente
+## 8. Funcionamiento de la tarjeta (respondido por Jesús, 2026-12-15)
+
+| # | Pregunta | Respuesta | Estado |
+|---|---|---|---|
+| N | ¿Quién emite la tarjeta? | **Las dos vías.** Recepción la emite en el sistema web, escribiendo el número de reserva. Y una **API** que se dispara desde el ICG cuando corresponde, que hay que desarrollar | Diseño de la Fase 2. La API sigue en "Pendiente de aprobación" del PLAN |
+| O | ¿Desayuna el día del check-out si ya hizo check-out? | **Sí**, si el check-out fue ese mismo día, todavía le quedan desayunos y está dentro del horario del desayuno | **Aplicado:** la regla usa la hora real del check-out (`HRESERVAS.HORASALIDA`) |
+| P | ¿Los desayunos no tomados se acumulan? | **No:** el desayuno no consumido ese día se pierde | Así estaba la regla (tope por día) |
+| Q | ¿Almuerzo, cena y otros? | Hoy el hotel **solo ofrece desayuno**. Las otras comidas quizá más adelante | El catálogo los admite; para GHINN se carga solo el desayuno |
+| R | Si cambia la reserva (por ejemplo, extensión), ¿se reenvía la tarjeta? | **Sí:** todo cambio en la reserva reenvía la tarjeta, **con el mismo código y QR**, y mantiene lo ya consumido | Diseño de la Fase 2 (proceso de cada 15 minutos y reenvío) |
+| S | ¿El cajero consulta el ICG en línea o usa la foto de cada 15 minutos? | **En línea.** Si la respuesta tarda más de **5 segundos**, usa la foto de los últimos 15 minutos | Diseño de la Fase 2.4 |
+
+**Lo que encontró la réplica sobre O:** en las habitaciones con check-out, `HORASALIDA` trae la fecha y la hora reales.
+- En 12.509 de 12.549 coinciden con la fecha de salida.
+- En 40, el check-out fue pasada la medianoche del día siguiente. Para la regla, ese día siguiente es el día del check-out.
+- Ningún check-out aparece antes de la fecha de salida: el ICG ajusta la fecha de salida cuando el huésped se va antes.
+
+## 9. Respuestas del cliente
 
 | # | Respuesta | Fecha | Quién confirmó |
 |---|---|---|---|

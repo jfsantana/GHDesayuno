@@ -124,13 +124,21 @@ Reemplaza la validación por el estado de la cabecera (3 y 5) de §2.14. Pregunt
 - **Anulación y fin de la estadía:**
   - Cabecera anulada o no show, o todas las habitaciones anuladas: se anulan **todas** las tarjetas de la reserva.
   - Todas las habitaciones con check-out: la tarjeta **termina**; no es una anulación.
-- **Cuántos desayunos:** uno por adulto o niño (`PAX` + `PAXNEN`; los bebés no cuentan) por **cada día**, solo de las habitaciones que siguen ocupadas.
+- **Cuántos desayunos:** uno por adulto o niño (`PAX` + `PAXNEN`; los bebés no cuentan) por **cada día**, solo de las habitaciones que siguen ocupadas o que hicieron check-out ese día (§2.16).
   - **Día del check-in:** se usa la hora real del check-in (`HORAENTRADA`). Hay desayuno ese día solo si el check-in fue antes del cierre del desayuno, lo que cubre a quien llega de madrugada.
   - **Día de salida:** sí hay desayuno.
 - **El régimen DI no incluye almuerzo ni cena.** Si algún día se ofrecen, serán productos aparte.
 - **Horario del desayuno:** `hoteles.desayuno_inicio` y `desayuno_cierre`, el mismo todos los días (por defecto de 06:30 a 10:30), en Administración → Hotel. Fuera de ese horario no se entrega desayuno. El cambio queda auditado como `HOTELES_CAMBIO`.
 - **Número de reserva:** recepción escribe solo el `IDRESERVA`. La serie (`AFAA`) es configuración y se muestra solo como dato informativo.
 - **Pendiente para la Fase 2.1:** la pantalla "Vender" pasa a ser "Emitir tarjeta", con los desayunos que calcula la regla. La regla 5 de `CLAUDE.md` y el SPEC §3 se reescriben al arrancarla.
+
+## 2.16 Funcionamiento de la tarjeta (definido por Jesús, 2026-12-15)
+- **Emisión por dos vías:** recepción en el sistema web (escribe el número de reserva) y una **API disparada desde el ICG**, que hay que desarrollar. La API sigue sin aprobar en el PLAN hasta definir su alcance y su costo.
+- **Día del check-out:** si el check-out fue ese mismo día (hora real en `HRESERVAS.HORASALIDA`), el huésped todavía desayuna, dentro del horario y con desayunos disponibles. Al día siguiente, la tarjeta termina. **Aplicado** en `LineaReservaIcg::salioEse()` y `ReservaIcg::terminoEstadia($dia)`.
+- **Desayunos no tomados se pierden:** el tope es por día y no se acumula.
+- **Solo desayuno:** hoy el hotel solo ofrece desayuno. El catálogo conserva los tipos de comida para el futuro, pero GHINN carga solo el desayuno.
+- **Cambio en la reserva:** cualquier cambio (fechas, habitaciones, pax) **reenvía la tarjeta con el mismo código y QR** y conserva lo consumido. Lo detecta el proceso de cada 15 minutos.
+- **Consulta del cajero:** en línea al ICG en cada lectura. Si tarda más de **5 segundos** o falla, usa la foto que guarda el proceso de cada 15 minutos (`reservas_ref`).
 
 ## 3. Equivalencias con `purisima`
 | purisima | GHDesayuno |

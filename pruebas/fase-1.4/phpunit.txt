@@ -1,1 +1,1 @@
-{"tool":"phpunit","result":"passed","tests":88,"passed":88,"assertions":535,"duration_ms":17135}
+{"tool":"phpunit","result":"passed","tests":89,"passed":89,"assertions":542,"duration_ms":15603}

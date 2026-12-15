@@ -88,3 +88,23 @@
 ## Pendiente
 - Confirmar la regla con el cliente (`docs/CONFIRMAR-ICG-CLIENTE.md` §7).
 - Antes de la Fase 2.1: reescribir la regla 5 de `CLAUDE.md` y el SPEC §3. "Vender" pasa a "Emitir tarjeta".
+
+## Ajuste del 2026-12-15 (tarde) · Desayuno el día del check-out
+- **Respuesta de Jesús (pregunta O):** el huésped que hace check-out ese mismo día todavía desayuna, dentro del horario y con desayunos disponibles.
+- **Procedimientos:** devuelven además `checkout_en` (`HRESERVAS.HORASALIDA`, la hora real del check-out). El certificado gana `SELECT` sobre esa columna y se volvió a firmar.
+- **Regla:**
+  - `LineaReservaIcg::salioEse($dia)` da derecho el día del check-out;
+  - `ReservaIcg::terminoEstadia($dia)` no termina la tarjeta hasta el día siguiente.
+- `php artisan test`: **89 de 89 en verde** (nueva P1.4-21).
+- **Contra la réplica** (`icg-regla-desayuno.txt`):
+  - Los procedimientos coinciden con `HRESERVAS` en 21 de 21 reservas, incluida la hora de check-out.
+  - **Simulación del 14/12** sobre 81 reservas, vigentes o con check-out ese día:
+
+    | Régimen | Laravel | SQL directo |
+    |---|---|---|
+    | `DI` | 1 reserva válida, 2 pax | igual |
+    | `SA` (prueba) | 38 reservas válidas, 186 pax | igual |
+
+    La reserva DI válida es de un huésped que hizo check-out ese día.
+  - La cuenta de la app sigue sin poder leer `HRESERVAS` directamente.
+- Las demás respuestas (N, P, Q, R y S) quedan registradas como diseño de la Fase 2 en DECISIONES §2.16.

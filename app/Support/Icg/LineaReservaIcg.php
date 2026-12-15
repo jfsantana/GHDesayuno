@@ -36,6 +36,7 @@ final class LineaReservaIcg
         public readonly CarbonImmutable $entrada,
         public readonly CarbonImmutable $salida,
         public readonly ?CarbonImmutable $checkinEn = null,
+        public readonly ?CarbonImmutable $checkoutEn = null,
     ) {}
 
     /** Adultos y niños. Los bebés no cuentan (DECISIONES §2.15). */
@@ -61,12 +62,32 @@ final class LineaReservaIcg
     }
 
     /**
-     * Ocupada, con desayuno y sin pasar la fecha de salida: da derecho a la tarjeta.
-     * El día de salida todavía desayuna.
+     * Da derecho a desayuno ese día si incluye desayuno y:
+     * - está Ocupada, con número, y no pasó su fecha de salida (el día de salida todavía desayuna), o
+     * - hizo check-out ESE MISMO día: puede desayunar antes de irse (DECISIONES §2.16).
+     * El horario de entrega lo controla el cajero con Hotel::desayunoAbierto().
      */
     public function daDerecho(CarbonImmutable $dia): bool
     {
-        return $this->estaOcupada() && $this->incluyeDesayuno() && $dia->startOfDay()->lte($this->salida);
+        if (! $this->incluyeDesayuno()) {
+            return false;
+        }
+
+        $dia = $dia->startOfDay();
+
+        if ($this->estaOcupada()) {
+            return $dia->lte($this->salida);
+        }
+
+        return $this->salioEse($dia);
+    }
+
+    /** Hizo check-out ese día (con habitación asignada). */
+    public function salioEse(CarbonImmutable $dia): bool
+    {
+        $fechaSalida = $this->checkoutEn?->startOfDay() ?? $this->salida;
+
+        return $this->estado === self::CHECK_OUT && $this->habitacion > 0 && $dia->startOfDay()->eq($fechaSalida);
     }
 
     /**
