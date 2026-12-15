@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\AnulacionController;
 use App\Http\Controllers\Admin\ComidaController;
 use App\Http\Controllers\Admin\HotelController;
 use App\Http\Controllers\Admin\PanelController;
@@ -9,6 +10,7 @@ use App\Http\Controllers\Admin\UsuarioController;
 use App\Http\Controllers\Auth\SesionController;
 use App\Http\Controllers\ConsultaTarjetaController;
 use App\Http\Controllers\Recepcion\EmitirController;
+use App\Http\Controllers\Tarjetas\BuscarTarjetaController;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -28,8 +30,17 @@ Route::middleware('guest')->group(function () {
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [SesionController::class, 'destroy'])->name('logout');
 
+    // Buscar tarjeta, reenviar y pedir anulación (SPEC §3.3): recepción y administración (P2.3-08).
+    $tarjetas = function () {
+        Route::get('/tarjetas', [BuscarTarjetaController::class, 'index'])->name('tarjetas.index');
+        Route::post('/tarjetas/buscar', [BuscarTarjetaController::class, 'buscar'])->middleware('throttle:60,1')->name('tarjetas.buscar');
+        Route::get('/tarjetas/{tarjeta}/envios', [BuscarTarjetaController::class, 'envios'])->name('tarjetas.envios');
+        Route::post('/tarjetas/{tarjeta}/reenvio', [BuscarTarjetaController::class, 'reenviar'])->middleware('throttle:30,1')->name('tarjetas.reenviar');
+        Route::post('/tarjetas/{tarjeta}/anulacion', [BuscarTarjetaController::class, 'anular'])->name('tarjetas.anular');
+    };
+
     // admin_all entra a todas (lo resuelve el middleware `rol`).
-    Route::middleware('rol:'.User::ADMIN_HOTEL)->prefix('admin')->name('admin.')->group(function () {
+    Route::middleware('rol:'.User::ADMIN_HOTEL)->prefix('admin')->name('admin.')->group(function () use ($tarjetas) {
         Route::get('/', PanelController::class)->name('panel');
         Route::get('/hotel', [HotelController::class, 'edit'])->name('hotel.edit');
         Route::put('/hotel', [HotelController::class, 'update'])->name('hotel.update');
@@ -40,18 +51,23 @@ Route::middleware('auth')->group(function () {
         Route::put('/restaurantes/{restaurante}/costos', [RestauranteController::class, 'guardarCostos'])->name('restaurantes.costos.guardar');
         Route::resource('comidas', ComidaController::class)->except(['show', 'destroy']);
         Route::resource('usuarios', UsuarioController::class)->except(['show', 'destroy']);
+        Route::get('/anulaciones', [AnulacionController::class, 'index'])->name('anulaciones.index');
+        Route::post('/anulaciones/{tarjeta}/aprobar', [AnulacionController::class, 'aprobar'])->name('anulaciones.aprobar');
+        Route::post('/anulaciones/{tarjeta}/rechazar', [AnulacionController::class, 'rechazar'])->name('anulaciones.rechazar');
+        $tarjetas();
     });
 
     Route::middleware('rol:'.User::GERENTE_HOTEL)->prefix('gerente')->name('gerente.')->group(function () {
         Route::view('/indicadores', 'provisional', ['titulo' => 'Indicadores', 'fase' => '3.3'])->name('indicadores');
     });
 
-    Route::middleware('rol:'.User::RECEPCIONISTA)->prefix('recepcion')->name('recepcion.')->group(function () {
+    Route::middleware('rol:'.User::RECEPCIONISTA)->prefix('recepcion')->name('recepcion.')->group(function () use ($tarjetas) {
         Route::get('/emitir', [EmitirController::class, 'index'])->name('emitir');
         Route::post('/emitir/consultar', [EmitirController::class, 'consultar'])->name('emitir.consultar');
         Route::post('/emitir/limpiar', [EmitirController::class, 'limpiar'])->name('emitir.limpiar');
         Route::post('/emitir', [EmitirController::class, 'store'])->middleware('throttle:30,1')->name('emitir.store');
         Route::post('/tarjetas/{tarjeta}/reenviar', [EmitirController::class, 'reenviar'])->middleware('throttle:30,1')->name('reenviar');
+        $tarjetas();
     });
 
     Route::middleware('rol:'.User::CAJERO_RESTAURANTE)->prefix('caja')->name('caja.')->group(function () {

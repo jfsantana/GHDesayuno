@@ -64,7 +64,8 @@ final class LineaReservaIcg
     /**
      * Da derecho a desayuno ese día si incluye desayuno y:
      * - está Ocupada, con número, y no pasó su fecha de salida (el día de salida todavía desayuna), o
-     * - hizo check-out ESE MISMO día: puede desayunar antes de irse (DECISIONES §2.16).
+     * - hizo check-out ESE MISMO día, antes o durante el horario: puede desayunar hasta el cierre
+     *   (DECISIONES §2.16 y §2.19). Pasado el cierre ya no queda desayuno de ese día.
      * El horario de entrega lo controla el cajero con Hotel::desayunoAbierto().
      */
     public function daDerecho(CarbonImmutable $dia): bool

@@ -104,9 +104,14 @@ Objetivo: el sistema consulta reservas y huéspedes de la réplica por la puerta
 - Cierre: pruebas **P2.2**.
 
 ### 2.3 Buscar, reenviar y anular
-- [ ] Búsqueda por número de reserva **o por código de tarjeta** (6 caracteres, sin distinguir mayúsculas), con detalle de cada tarjeta y de sus envíos.
-- [ ] Reenvío del mismo QR por correo, WhatsApp o ambos, con verificación previa del contacto.
-- [ ] Solicitud de anulación con motivo y aprobación o rechazo por el administrador.
+- [x] Búsqueda por número de reserva **o por código de tarjeta** (6 caracteres, sin distinguir mayúsculas), con detalle de cada tarjeta y de sus envíos.
+- [x] Reenvío del mismo QR por correo, WhatsApp o ambos, con verificación previa del contacto.
+- [x] Solicitud de anulación con motivo y aprobación o rechazo por el administrador.
+- [x] `tarjetas:revisar-icg` cada 15 minutos (solo en producción). Hace lo siguiente:
+  - anula las tarjetas de reservas anuladas;
+  - las vence tras el cierre del día del check-out;
+  - las reenvía si cambió la reserva;
+  - avisa del resto (DECISIONES §2.19).
 - Cierre: pruebas **P2.3**.
 
 ### 2.4 Lectura del QR y entrega
@@ -114,9 +119,7 @@ Objetivo: el sistema consulta reservas y huéspedes de la réplica por la puerta
 - [ ] Entrega en transacción con bloqueo, `operacion` uuid, consumo con periodo, restaurante, precio de venta, costo, tasa y costo Bs.
 - [ ] Pantalla del cajero con nombre del titular y sin número de reserva; resultado `EN_ANULACION` sin entrega.
 - [ ] Rechazos AGOTADO, VENCIDO, ANULADO, INEXISTENTE registrados.
-- [ ] Paso automático a `CONSUMIDA` y proceso programado que marca `VENCIDA`.
-- [ ] Proceso cada 15 minutos: anula automáticamente las tarjetas de reservas en estado 6 y avisa de las que están en otro estado que no recibe comidas.
-- [ ] Al validar otra vez la reserva (venta adicional o reenvío), la vigencia toma las fechas actuales del ICG.
+- [ ] Al entregar, comprobar en línea el ICG (check-out, anulación) sin esperar a la vuelta de `tarjetas:revisar-icg`.
 - [ ] Contingencia (SPEC §9b): planilla PDF, carga de entregas en 48 h por el administrativo del restaurante, aprobación del administrador del hotel antes del corte.
 - Cierre: pruebas **P2.4**.
 

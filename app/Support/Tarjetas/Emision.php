@@ -115,13 +115,21 @@ class Emision
     }
 
     /**
-     * Reenvía la misma tarjeta (mismo código y QR) por correo y WhatsApp.
+     * Reenvía la misma tarjeta (mismo código y QR) por los canales pedidos (correo, WhatsApp o ambos).
+     *
+     * @param  list<string>  $canales
      *
      * @throws NoSePuedeEmitir
      * @throws IcgNoDisponible
      */
-    public function reenviar(Tarjeta $tarjeta, ?string $telefono, ?string $correo, bool $guardarEnIcg, User $usuario): void
+    public function reenviar(Tarjeta $tarjeta, ?string $telefono, ?string $correo, bool $guardarEnIcg, User $usuario, array $canales = Envio::CANALES): void
     {
+        $canales = array_values(array_intersect(Envio::CANALES, $canales));
+
+        if ($canales === []) {
+            throw new NoSePuedeEmitir('Elige por dónde reenviar: correo, WhatsApp o ambos.');
+        }
+
         if ($tarjeta->estado !== Tarjeta::ACTIVA) {
             throw new NoSePuedeEmitir('Solo se reenvían tarjetas activas.');
         }
@@ -133,20 +141,42 @@ class Emision
             throw new NoSePuedeEmitir($motivo);
         }
 
-        [$telefono, $correo] = $this->contactoFinal($numero, $contacto, $telefono, $correo, $guardarEnIcg, $usuario);
-        [$desde, $hasta] = $reserva->vigencia($this->hoy());
+        [$telefono, $correo] = $this->contactoFinal($numero, $contacto, $telefono, $correo, $guardarEnIcg, $usuario, $canales);
+        $this->registrarReenvio($tarjeta, $reserva, $telefono, $correo, $canales, $usuario);
+    }
 
-        DB::transaction(function () use ($tarjeta, $reserva, $desde, $hasta, $telefono, $correo, $usuario) {
+    /**
+     * Reenvío por un cambio de la reserva en el ICG (regla 7c): lo hace el proceso, sin usuario,
+     * con el contacto actual del ICG y por los canales que tengan dato válido.
+     */
+    public function reenviarPorCambio(Tarjeta $tarjeta, ReservaIcg $reserva): void
+    {
+        $contacto = $this->icg->contacto($reserva->numero);
+        $telefono = $contacto?->telefono();
+        $correo = $contacto?->correo();
+        $canales = array_values(array_filter([$correo ? Envio::CORREO : null, $telefono ? Envio::WHATSAPP : null]));
+
+        $this->registrarReenvio($tarjeta, $reserva, $telefono, $correo, $canales, null);
+    }
+
+    private function registrarReenvio(Tarjeta $tarjeta, ReservaIcg $reserva, ?string $telefono, ?string $correo, array $canales, ?User $usuario): void
+    {
+        $vigencia = $reserva->vigencia($this->hoy()) ?? [CarbonImmutable::parse($tarjeta->valido_desde), CarbonImmutable::parse($tarjeta->valido_hasta)];
+        [$desde, $hasta] = $vigencia;
+
+        DB::transaction(function () use ($tarjeta, $reserva, $desde, $hasta, $telefono, $correo, $canales, $usuario) {
             ReservaRef::fotografiar($reserva);
             $antes = ['valido_desde' => $tarjeta->valido_desde->toDateString(), 'valido_hasta' => $tarjeta->valido_hasta->toDateString()];
             // La vigencia toma siempre la del ICG (regla 7f); lo consumido no cambia.
             $tarjeta->update(['valido_desde' => $desde, 'valido_hasta' => $hasta]);
-            $this->registrarEnvios($tarjeta, $telefono, $correo, Envio::REENVIO, $usuario);
+            $this->registrarEnvios($tarjeta, $telefono, $correo, Envio::REENVIO, $usuario, $canales);
 
             Auditor::registrar('TARJETA_REENVIADA', $tarjeta, antes: $antes, despues: [
-                'valido_desde' => $desde->toDateString(), 'valido_hasta' => $hasta->toDateString(),
-                'telefono' => Enmascarar::telefono($telefono), 'correo' => Enmascarar::correo($correo),
-            ], usuarioId: $usuario->id);
+                'valido_desde' => $desde->toDateString(), 'valido_hasta' => $hasta->toDateString(), 'canales' => $canales,
+                'telefono' => in_array(Envio::WHATSAPP, $canales, true) ? Enmascarar::telefono($telefono) : null,
+                'correo' => in_array(Envio::CORREO, $canales, true) ? Enmascarar::correo($correo) : null,
+                'motivo' => $usuario ? 'Pedido en recepción' : 'Cambio de la reserva en el ICG',
+            ], usuarioId: $usuario?->id);
         });
 
         $this->enviarDespues($tarjeta, Envio::REENVIO);
@@ -156,10 +186,14 @@ class Emision
      * Contacto con el que se envía: lo escrito por recepción o, si no escribió nada, el del ICG.
      * Lo escrito se guarda en el ICG (si $guardarEnIcg) y queda en contacto_cambios, enmascarado.
      *
-     * @return array{0: string, 1: string}
+     * @return array{0: ?string, 1: ?string}
      */
-    private function contactoFinal(string $numero, ?ContactoIcg $icg, ?string $telefono, ?string $correo, bool $guardarEnIcg, User $usuario): array
+    private function contactoFinal(string $numero, ?ContactoIcg $icg, ?string $telefono, ?string $correo, bool $guardarEnIcg, User $usuario, array $canales = Envio::CANALES): array
     {
+        // Solo cuenta lo de los canales por los que se envía.
+        $telefono = in_array(Envio::WHATSAPP, $canales, true) ? $telefono : null;
+        $correo = in_array(Envio::CORREO, $canales, true) ? $correo : null;
+
         $telefono = blank($telefono) ? null : ContactoIcg::limpiarTelefono($telefono);
         $correo = blank($correo) ? null : mb_strtolower(trim($correo));
 
@@ -171,10 +205,10 @@ class Emision
             throw new NoSePuedeEmitir('El correo no es válido.');
         }
 
-        $finalTelefono = $telefono ?? $icg?->telefono();
-        $finalCorreo = $correo ?? $icg?->correo();
+        $finalTelefono = in_array(Envio::WHATSAPP, $canales, true) ? $telefono ?? $icg?->telefono() : null;
+        $finalCorreo = in_array(Envio::CORREO, $canales, true) ? $correo ?? $icg?->correo() : null;
 
-        if ($finalTelefono === null || $finalCorreo === null) {
+        if (($finalTelefono === null && in_array(Envio::WHATSAPP, $canales, true)) || ($finalCorreo === null && in_array(Envio::CORREO, $canales, true))) {
             throw new NoSePuedeEmitir('Falta el '.($finalTelefono === null ? 'teléfono (WhatsApp)' : 'correo').' del huésped: escríbelo para poder enviar la tarjeta.');
         }
 
@@ -210,12 +244,16 @@ class Emision
         return [$finalTelefono, $finalCorreo];
     }
 
-    private function registrarEnvios(Tarjeta $tarjeta, string $telefono, string $correo, string $tipo, User $usuario): void
+    private function registrarEnvios(Tarjeta $tarjeta, ?string $telefono, ?string $correo, string $tipo, ?User $usuario, array $canales = Envio::CANALES): void
     {
         foreach ([Envio::CORREO => [$correo, Enmascarar::correo($correo)], Envio::WHATSAPP => [$telefono, Enmascarar::telefono($telefono)]] as $canal => [$destino, $enmascarado]) {
+            if (! in_array($canal, $canales, true) || $destino === null) {
+                continue;
+            }
+
             $tarjeta->envios()->create([
                 'canal' => $canal, 'destino_enmascarado' => $enmascarado, 'destino_cifrado' => $destino,
-                'tipo' => $tipo, 'estado' => Envio::PENDIENTE, 'solicitado_por' => $usuario->id,
+                'tipo' => $tipo, 'estado' => Envio::PENDIENTE, 'solicitado_por' => $usuario?->id,
             ]);
         }
     }

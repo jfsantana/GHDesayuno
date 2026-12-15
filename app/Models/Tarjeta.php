@@ -95,4 +95,23 @@ class Tarjeta extends Model
     {
         return $this->belongsTo(User::class, 'emitida_por');
     }
+
+    public function solicitante(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'anulacion_solicitada_por');
+    }
+
+    public function anulador(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'anulada_por');
+    }
+
+    /** Nombre del estado en pantalla (CLAUDE.md, estados de la tarjeta). */
+    public function nombreEstado(): string
+    {
+        return [
+            self::ACTIVA => 'Activa', self::CONSUMIDA => 'Consumida', self::VENCIDA => 'Vencida',
+            self::ANULACION_SOLICITADA => 'Anulación solicitada', self::ANULADA => 'Anulada',
+        ][$this->estado] ?? $this->estado;
+    }
 }

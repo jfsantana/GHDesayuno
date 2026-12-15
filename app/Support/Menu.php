@@ -21,7 +21,8 @@ final class Menu
                 ['texto' => 'Indicadores', 'ruta' => 'gerente.indicadores', 'activo' => 'gerente.indicadores', 'icono' => 'panel'],
             ],
             User::RECEPCIONISTA => [
-                ['texto' => 'Emitir tarjeta', 'ruta' => 'recepcion.emitir', 'activo' => 'recepcion.*', 'icono' => 'qr'],
+                ['texto' => 'Emitir tarjeta', 'ruta' => 'recepcion.emitir', 'activo' => 'recepcion.emitir*', 'icono' => 'qr'],
+                ['texto' => 'Buscar tarjeta', 'ruta' => 'recepcion.tarjetas.index', 'activo' => 'recepcion.tarjetas.*', 'icono' => 'buscar'],
             ],
             User::CAJERO_RESTAURANTE => [
                 ['texto' => 'Escáner', 'ruta' => 'caja.escaner', 'activo' => 'caja.escaner', 'icono' => 'qr'],
@@ -41,6 +42,8 @@ final class Menu
             ['texto' => 'Restaurantes', 'ruta' => 'admin.restaurantes.index', 'activo' => 'admin.restaurantes.*', 'icono' => 'puesto'],
             ['texto' => 'Comidas', 'ruta' => 'admin.comidas.index', 'activo' => 'admin.comidas.*', 'icono' => 'producto'],
             ['texto' => 'Usuarios', 'ruta' => 'admin.usuarios.index', 'activo' => 'admin.usuarios.*', 'icono' => 'equipo'],
+            ['texto' => 'Tarjetas', 'ruta' => 'admin.tarjetas.index', 'activo' => 'admin.tarjetas.*', 'icono' => 'buscar'],
+            ['texto' => 'Anulaciones', 'ruta' => 'admin.anulaciones.index', 'activo' => 'admin.anulaciones.*', 'icono' => 'alerta'],
         ];
     }
 }

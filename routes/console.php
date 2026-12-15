@@ -4,6 +4,7 @@ use App\Support\Enmascarar;
 use App\Support\Envios\ProcesadorEnvios;
 use App\Support\Icg\IcgGateway;
 use App\Support\Icg\IcgNoDisponible;
+use App\Support\Tarjetas\RevisionIcg;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -77,3 +78,14 @@ Artisan::command('envios:procesar', function (ProcesadorEnvios $procesador) {
 
 // Solo en production: en desarrollo se trabaja con una copia de producción y los reintentos se lanzan a mano.
 Schedule::command('envios:procesar')->everyMinute()->withoutOverlapping(5)->environments(['production']);
+
+/*
+| Fase 2.3 (CLAUDE.md regla 7c): cada 15 minutos revisa en el ICG las reservas de las tarjetas activas:
+| anula, vence, reenvía o avisa. Solo en production, como los envíos (en local se corre a mano).
+*/
+Artisan::command('tarjetas:revisar-icg', function (RevisionIcg $revision) {
+    $r = $revision->correr();
+    $this->info("Revisadas: {$r['revisadas']} · anuladas: {$r['anuladas']} · vencidas: {$r['vencidas']} · reenviadas: {$r['reenviadas']} · avisos: {$r['avisos']}");
+})->purpose('Revisa en el ICG las reservas de las tarjetas activas');
+
+Schedule::command('tarjetas:revisar-icg')->everyFifteenMinutes()->withoutOverlapping(10)->environments(['production']);

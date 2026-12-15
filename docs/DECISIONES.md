@@ -167,6 +167,21 @@ Detalle en `docs/PROPUESTA-FASE-2.2.md`.
 - **El mensaje no lleva el número de reserva.**
 - **Reintentos automáticos solo en producción** (pedido por Jesús el 2026-12-15): `envios:procesar` está programado únicamente con `APP_ENV=production`, porque en desarrollo se trabaja con una copia de los datos de producción. En el servidor local no se crea la tarea de Windows y los reintentos se lanzan a mano. El desvío de pruebas se mantiene igual.
 
+## 2.19 Buscar, reenviar, anular y check-out (Fase 2.3, confirmado por Jesús el 2026-12-15)
+- **Check-out** (habitación en estado `5` en el ICG: el huésped terminó su estadía):
+  - si lo hace **antes de que abra o durante** el horario del desayuno y ese día no desayunó, todavía puede desayunar hasta la hora de cierre;
+  - si lo hace **después del cierre**, ya no le queda desayuno.
+  - Lo que ya retiró ese día se descuenta.
+  - Con todas las habitaciones en `5`, `tarjetas:revisar-icg` pasa la tarjeta a `VENCIDA` en su primera vuelta después del cierre de ese día, es decir, a más tardar 15 minutos después. No espera al día siguiente.
+  - En un check-out parcial, la tarjeta sigue con las demás habitaciones.
+- **Toda reserva está en el ICG.** Si una no vuelve en la consulta, es una lectura incompleta: el proceso no cambia nada y lo intenta en la siguiente vuelta, igual que cuando el ICG no responde.
+- **`tarjetas:revisar-icg`**, cada 15 minutos y solo en producción:
+  - reserva anulada: `ANULADA`, con usuario sistema;
+  - fechas, habitaciones o personas cambiadas: reenvío con el mismo código;
+  - reserva que deja de dar desayuno sin estar anulada: un solo aviso.
+- **Reenvío:** por correo, WhatsApp o ambos.
+- **Anulación:** recepción la pide con un motivo de al menos 10 caracteres y el administrador la aprueba o la rechaza.
+
 ## 3. Equivalencias con `purisima`
 | purisima | GHDesayuno |
 |---|---|

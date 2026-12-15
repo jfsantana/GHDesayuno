@@ -108,12 +108,13 @@ final class ReservaIcg
     }
 
     /**
-     * Ninguna habitación sigue en el hotel, al menos una hizo check-out y ese día ya no queda desayuno
-     * (el día del check-out todavía puede desayunar): sus tarjetas terminan.
+     * Ninguna habitación sigue en el hotel (estado 5, check-out hecho) y ya no le queda desayuno:
+     * o ese día no tiene derecho, o ya pasó el cierre del desayuno ($hoyCerrado). Sus tarjetas
+     * terminan ese mismo día, sin esperar al siguiente (DECISIONES §2.19).
      */
-    public function terminoEstadia(?CarbonImmutable $dia = null): bool
+    public function terminoEstadia(?CarbonImmutable $dia = null, bool $hoyCerrado = false): bool
     {
-        if ($this->estaAnulada() || $this->lineas === [] || $this->recibeComidas($dia)) {
+        if ($this->estaAnulada() || $this->lineas === [] || ($this->recibeComidas($dia) && ! $hoyCerrado)) {
             return false;
         }
 

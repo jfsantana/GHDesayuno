@@ -19,8 +19,9 @@ Este documento sirve para retomar el trabajo, con Claude o sin él, sin depender
 | 1.4 | Conexión con el ICG: procedimientos firmados, lógica de contacto, consulta y corrección de reservas | `fase-1.4` | `pruebas/fase-1.4/` |
 | 2.1 | Emitir tarjeta: consulta por número de reserva con la regla DI, contacto verificado, tarjeta con código y QR, envíos registrados (se envían en la 2.2), reenvío y página del huésped `/t/{token}` de solo consulta | `fase-2.1` | `pruebas/fase-2.1/` |
 | 2.2 | Envío por correo (QR incrustado, Gmail) y WhatsApp (conector de Meta, sin proveedor todavía); reintentos con espera creciente, solo automáticos en producción; desvío fuera de producción | `fase-2.2` | `pruebas/fase-2.2/` |
+| 2.3 | Buscar tarjeta por reserva o código, reenvío por correo, WhatsApp o ambos, anulación con aprobación del administrador, y `tarjetas:revisar-icg` cada 15 min en producción (anula, vence tras el check-out, reenvía por cambios, avisa) | `fase-2.3` | `pruebas/fase-2.3/` |
 
-Repositorio: https://github.com/jfsantana/GHDesayuno, rama `main`. Pruebas automáticas: **118 de 118 en verde**.
+Repositorio: https://github.com/jfsantana/GHDesayuno, rama `main`. Pruebas automáticas: **139 de 139 en verde** (correr con `XDEBUG_MODE=off`, ver §5).
 
 ### Fase 1.4 en pocas palabras
 - **Tablas del ICG:**
@@ -32,7 +33,7 @@ Repositorio: https://github.com/jfsantana/GHDesayuno, rama `main`. Pruebas autom
   - **Cuántos:** uno por adulto o niño (no los bebés) por día. El día del check-in solo si fue antes del cierre del desayuno; el día de salida sí.
   - **Horario:** inicio y cierre del desayuno en Administración → Hotel, el mismo todos los días.
   - **El sistema no vende:** controla lo que otorga el hotel frente a lo que cobra el restaurante.
-  - **Día del check-out:** todavía desayuna. El desayuno no tomado se pierde, y hoy el hotel solo ofrece desayuno.
+  - **Día del check-out** (estado `5`): si el check-out fue antes o durante el horario, desayuna hasta el cierre; después del cierre no (DECISIONES §2.19). El desayuno no tomado se pierde, y hoy el hotel solo ofrece desayuno.
 - **Diseño de la Fase 2 ya definido (DECISIONES §2.16):**
   - **Emisión:** recepción en el web, y una API desde el ICG que falta aprobar.
   - **Cambios en la reserva:** se reenvía la tarjeta con el mismo QR.
@@ -62,20 +63,21 @@ Repositorio: https://github.com/jfsantana/GHDesayuno, rama `main`. Pruebas autom
 - **Pregunta 2 o 3 (contacto):** `ContactoIcg` y `sp_gh_contacto`. Al cambiar un procedimiento hay que volver a correr `02_firma.sql`.
 - **Pregunta 9 (hotel y serie):** solo el `.env`.
 
-## 3. Siguiente paso: Fase 2.3, buscar, reenviar y anular
+## 3. Siguiente paso: Fase 2.4, lectura del QR y entrega
 
-Se arranca cuando Jesús lo indique. Según `docs/PLAN.md` y SPEC §3.3:
-- **Pestaña Buscar tarjeta:** por número de reserva **o por código de tarjeta**, con el historial de la reserva y el estado de cada envío (`PENDIENTE`, `ENVIADO` o `FALLIDO`, con su error).
-- **Reenvío:** por correo, por WhatsApp o por ambos, con el mismo QR.
-- **Solicitud de anulación** con motivo, que aprueba el administrador.
+Se arranca cuando Jesús lo indique. Según `docs/PLAN.md` (2.4) y SPEC:
+- **Pantalla del cajero:** escáner del QR o código escrito, con el nombre del titular (sin número de reserva) y los desayunos que le quedan hoy. Botón *Entregar 1*.
+- **Entrega segura:** en transacción con bloqueo y `operacion` uuid. El consumo guarda periodo, restaurante, precio, costo, tasa y costo en Bs.
+- **Rechazos registrados:** agotado, vencida, anulada, inexistente y en anulación.
+- **Horario:** fuera del horario del desayuno no se entrega.
+- **Contingencia** (SPEC §9b).
+
+Antes de empezar hay que confirmar el proceso del cajero con Jesús.
 
 **Pendientes fuera del código:**
 - **WhatsApp:** definir el proveedor con el cliente. Para Meta hace falta `WHATSAPP_API_URL`, `WHATSAPP_TOKEN` y la plantilla aprobada en Admin → Hotel. En desarrollo, además, `WHATSAPP_DESVIO_PRUEBAS`.
-- **Producción:** crear la tarea de Windows `schedule:run` cada minuto (P2.2-07). **Nunca en el servidor local.**
-- **`.env` de desarrollo:**
-  - volver `ICG_REGIMEN_DESAYUNO` a `DI`;
-  - el correo sale por Gmail y el desvío va al buzón de prueba de Jesús.
-- **Gmail:** generar una clave de aplicación nueva antes de producción, porque la actual se compartió en el chat.
+- **`.env` de desarrollo:** el correo sale por Gmail y el desvío va al buzón de prueba de Jesús. `ICG_REGIMEN_DESAYUNO` está en `SA` a propósito (ver §6).
+- **Producción:** las tareas del pase están en §6.
 - **Paquetes:** Composer avisa de vulnerabilidades en Laravel, Guzzle y Carbon. Hay que actualizarlos en un paso aparte.
 - **Reserva 44207 de la réplica:** quedó con el teléfono y el correo de Jesús. Jesús decidió no restaurarla.
 - **Dirección de la app:** siempre `https://ghdesayuno.local`.
@@ -113,7 +115,7 @@ Se arranca cuando Jesús lo indique. Según `docs/PLAN.md` y SPEC §3.3:
 cd C:\wamp64\www\GHDesayuno
 ```
 ```powershell
-C:\wamp64\bin\php\php8.3.14\php.exe artisan test
+$env:XDEBUG_MODE='off'; C:\wamp64\bin\php\php8.3.14\php.exe artisan test
 ```
 ```powershell
 C:\wamp64\bin\php\php8.3.14\php.exe artisan icg:probar
@@ -122,8 +124,24 @@ C:\wamp64\bin\php\php8.3.14\php.exe artisan icg:probar
 C:\wamp64\bin\php\php8.3.14\php.exe artisan icg:reserva 44520
 ```
 Resultado esperado:
-- `artisan test`: 89 pruebas en verde.
+- `artisan test`: 139 pruebas en verde. Con Xdebug activo, PHP se cae (segmentation fault) en P2.2-05; por eso `XDEBUG_MODE=off`.
+- Si se cambian clases de Tailwind en las vistas, correr `npm run build`.
 - `icg:probar`: "ICG responde. Base: GH_DESAYUNO_ICG. Cuenta: gh_desayunos_lectura."
 - `icg:reserva`: la reserva, con sus habitaciones, si desayuna hoy y el contacto enmascarado.
 
 La aplicación se abre en `https://ghdesayuno.local`, con el usuario `jsantana`; la clave está solo en tu `.env`.
+
+## 6. Tareas del pase a producción
+
+Se hacen al instalar en el servidor de cada hotel, no antes.
+
+| # | Tarea | Por qué |
+|---|---|---|
+| 1 | **`ICG_REGIMEN_DESAYUNO=DI`**. En producción, no ponerlo en el `.env` (vale `DI` por defecto). En el servidor local, volverlo a `DI` en ese momento | En local está en `SA` a propósito desde el 2026-12-15: la réplica no tiene habitaciones DI ocupadas (8 sin ocupar, 13 con check-out y 49 anuladas), y con `SA` se pueden probar las emisiones |
+| 2 | Crear la tarea programada de Windows que corre `php artisan schedule:run` cada minuto, y comprobar P2.2-07. **Nunca en el servidor local** | Con `APP_ENV=production` corren los reintentos de envíos (DECISIONES §2.18) y `tarjetas:revisar-icg` cada 15 minutos (§2.19) |
+| 3 | Generar una clave de aplicación de Gmail nueva para la cuenta que envía | La actual se compartió en el chat |
+| 4 | `MAIL_DESVIO_PRUEBAS` y `WHATSAPP_DESVIO_PRUEBAS` vacíos y `APP_ENV=production` | Fuera de producción todo envío se desvía al buzón y al número de prueba |
+| 5 | WhatsApp: `WHATSAPP_API_URL`, `WHATSAPP_TOKEN` y la plantilla aprobada en Admin → Hotel | Sin eso, los WhatsApp esperan sin enviarse |
+| 6 | Actualizar Laravel, Guzzle y Carbon (avisos de Composer) y volver a correr las pruebas | Vulnerabilidades de severidad media o baja |
+| 7 | Crear en el ICG de producción el certificado y los 2 usuarios (`database/icg`) | Aprobado por el cliente el 2026-12-15 |
+| 8 | `APP_URL` con la dirección real del hotel | El QR y el botón del correo abren `APP_URL/t/{token}` |

@@ -19,6 +19,9 @@
             <rect x="3.5" y="5" width="17" height="15.5" rx="2.5" />
             <path d="M3.5 10h17M8 3v4M16 3v4" />
             @break
+        @case('buscar')
+            <circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" />
+            @break
         @case('qr')
             <path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2zM18 14h2M14 20v-1" />
             @break

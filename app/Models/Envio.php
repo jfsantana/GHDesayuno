@@ -11,6 +11,8 @@ class Envio extends Model
 
     public const WHATSAPP = 'WHATSAPP';
 
+    public const CANALES = [self::CORREO, self::WHATSAPP];
+
     public const ENVIO = 'ENVIO';
 
     public const REENVIO = 'REENVIO';
@@ -34,6 +36,16 @@ class Envio extends Model
         'proximo_intento_en' => 'datetime',
         'enviado_en' => 'datetime',
     ];
+
+    public function solicitante(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'solicitado_por');
+    }
+
+    public function nombreEstado(): string
+    {
+        return [self::PENDIENTE => 'Pendiente', self::ENVIADO => 'Enviado', self::FALLIDO => 'Fallido'][$this->estado] ?? $this->estado;
+    }
 
     public function tarjeta(): BelongsTo
     {

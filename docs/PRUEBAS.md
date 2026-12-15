@@ -134,21 +134,26 @@ Cada fase de desarrollo de `docs/PLAN.md` se cierra cuando **todos** sus casos p
 ## P2.3 · Buscar, reenviar y anular
 | ID | Tipo | Caso | Resultado esperado | Estado |
 |---|---|---|---|---|
-| P2.3-01 | A | Buscar una reserva con una tarjeta activa y una anulada | Muestra la activa con comidas, consumido, disponible, estado y envíos, y la anulada como historial | |
-| P2.3-02 | A | Reenviar por WhatsApp una tarjeta activa | Nueva fila en `envios` tipo `REENVIO` con el **mismo** token; no se crea tarjeta nueva; auditoría | |
-| P2.3-03 | A | Reenviar una tarjeta consumida, vencida o anulada | Rechazado | |
-| P2.3-04 | A | Corregir el contacto al reenviar | Se escribe en el ICG y en `contacto_cambios` | |
-| P2.3-05 | A | Recepcionista solicita anulación sin motivo | Rechazado | |
-| P2.3-06 | A | Solicitud con motivo → administrador aprueba | `ANULACION_SOLICITADA` → `ANULADA`; auditado | |
-| P2.3-07 | A | Solicitud con motivo → administrador rechaza | Vuelve a `ACTIVA`; auditado | |
-| P2.3-11 | A | Reserva pasa a estado 6 con tarjeta activa consumida en parte | En la siguiente vuelta del proceso la tarjeta queda `ANULADA` sin aprobación, motivo "Reserva cancelada en el ICG"; lo consumido se mantiene; aviso y auditoría | |
-| P2.3-12 | A | Reserva pasa a estado 6 con la tarjeta en anulación solicitada | Queda `ANULADA` automáticamente | |
-| P2.3-13 | A | Extensión de estadía: reserva en estado 5 con check-out nuevo, venta adicional de 2 desayunos | Lo consumido no cambia; se suman las comidas; la vigencia toma el check-out nuevo; reenvío por correo y WhatsApp | |
-| P2.3-14 | A | Salida anticipada: check-out adelantado en el ICG y reenvío de la tarjeta | La vigencia toma el check-out nuevo; después de esa fecha la lectura da `VENCIDO` | |
-| P2.3-15 | A | Lista de tarjetas, envíos y solicitudes de anulación con más registros que una página | Se paginan en el servidor | |
-| P2.3-10 | A | Anular una tarjeta consumida en parte | Pasa a `ANULADA`; los consumos hechos se mantienen y siguen en los reportes; el saldo ya no se puede entregar | |
-| P2.3-08 | A | Administrador reenvía una tarjeta | Permitido y auditado | |
-| P2.3-09 | A | Cada búsqueda | Queda en auditoría con usuario y momento | |
+| P2.3-01 | A | Buscar una reserva con una tarjeta activa y una anulada | Muestra la activa con los desayunos de hoy y de la estadía, su estado y sus envíos, y la anulada como historial | OK |
+| P2.3-02 | A | Reenviar solo por WhatsApp una tarjeta activa | 1 fila nueva en `envios`, `WHATSAPP` y `REENVIO`, con el **mismo** código y token; no se crea tarjeta; auditoría | OK |
+| P2.3-03 | A | Reenviar una tarjeta vencida, anulada o con anulación solicitada | Rechazado | OK |
+| P2.3-04 | A | Corregir el contacto al reenviar | Se escribe en el ICG y en `contacto_cambios` | OK |
+| P2.3-05 | A | Solicitar la anulación sin motivo o con motivo muy corto | Rechazado | OK |
+| P2.3-06 | A | Solicitud con motivo y el administrador aprueba | `ANULACION_SOLICITADA` → `ANULADA`, con quién y cuándo; auditado | OK |
+| P2.3-07 | A | Solicitud con motivo y el administrador rechaza | Vuelve a `ACTIVA`; auditado | OK |
+| P2.3-08 | A | El administrador busca y reenvía una tarjeta | Permitido y auditado | OK |
+| P2.3-09 | A | Cada búsqueda | Queda en auditoría con usuario y momento | OK |
+| P2.3-10 | A | Anular una tarjeta con desayunos entregados | Pasa a `ANULADA`; los consumos se mantienen y siguen en los reportes; la página del huésped muestra "Anulada" | OK |
+| P2.3-11 | A | La reserva pasa a `6` en el ICG con la tarjeta activa y desayunos entregados | En la siguiente vuelta de `tarjetas:revisar-icg`: `ANULADA` sin aprobación, motivo "Reserva cancelada en el ICG", usuario sistema; lo consumido se mantiene; auditoría y aviso | OK |
+| P2.3-12 | A | La reserva pasa a `6` con la tarjeta en anulación solicitada | Queda `ANULADA` automáticamente | OK |
+| P2.3-13 | A | Extensión de estadía en el ICG (salida nueva) | El proceso actualiza la vigencia, conserva lo consumido y reenvía por correo y WhatsApp con el mismo código | OK |
+| P2.3-14 | A | Todas las habitaciones con check-out (`5`), hecho antes de abrir, durante el horario o después del cierre; y check-out parcial | Antes del cierre sigue `ACTIVA` y puede desayunar. Después del cierre pasa a `VENCIDA` ese mismo día. En el check-out parcial sigue activa | OK |
+| P2.3-15 | A | Más tarjetas, envíos o solicitudes que una página | Se paginan en el servidor | OK |
+| P2.3-16 | A | Buscar por código de tarjeta, en minúsculas o con espacios | Encuentra la reserva de esa tarjeta | OK |
+| P2.3-17 | A | ICG sin conexión durante el proceso | No cambia nada; se intenta en la siguiente vuelta | OK |
+| P2.3-18 | A | La reserva vuelve a "sin llegar" (`1`) | Solo avisa una vez; no anula | OK |
+| P2.3-19 | A | Cajero, gerente o restaurante intentan buscar, reenviar, anular o aprobar | 403 | OK |
+| P2.3-20 | M | Búsqueda, reenvío y solicitud en pantalla con la réplica | Flujo completo sin errores | OK (Jesús, 2026-12-15) |
 
 ## P2.4 · Lectura del QR y entrega
 | ID | Tipo | Caso | Resultado esperado | Estado |
