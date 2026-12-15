@@ -48,7 +48,9 @@ Repositorio: https://github.com/jfsantana/GHDesayuno, rama `main`, último commi
 | Confirmar con el cliente las 9 preguntas del ICG | Jesús con GH Hoteles | `docs/CONFIRMAR-ICG-CLIENTE.md` |
 | Pasar las respuestas a `docs/DECISIONES.md` y ajustar el código si alguna cambia | Claude, con las respuestas | §2.14 y §3.4 |
 | Aceptación de la Fase 1 con el hotel: cargar restaurantes, comidas, precios, costos y personal reales de GHINN, y aprobar la interfaz | Hotel | `docs/PLAN.md`, Fase 1 |
-| Permiso del proveedor del ICG para crear en producción el certificado y los 2 usuarios | Hotel o proveedor | `docs/ICG.md`, Seguridad |
+| ~~Permiso para crear en producción el certificado y los 2 usuarios~~ **Aprobado** (2026-12-15); la base de producción es `GESTION_RECREO` | — | `docs/ICG.md`, Seguridad |
+| Hotel y serie en el ICG de GH Suites y GH Buenaventura | Hotel | Fase 3.5 |
+| Horario real del desayuno de GHINN (se carga en Administración → Hotel) | Hotel | — |
 | Aceptación escrita de los cambios de alcance | Hotel | — |
 | Elegir proveedor de WhatsApp (hace falta en la 2.2) | Hotel | — |
 | Actualizar la presentación y los documentos Word (todavía dicen "pagador" y cierre manual de periodos) | Jesús | — |

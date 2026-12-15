@@ -192,7 +192,7 @@ Reemplaza la validación por el estado de la cabecera (3 y 5) de §2.14. Pregunt
 ### 3.4 Decisiones de la Fase 1.4 (2026-12-14)
 - **Firma con certificado en vez de vistas** (elegido por el usuario): para leer la base del ICG sin dar acceso a sus tablas, SQL Server exige crear algo en ella. Se usan cuatro procedimientos firmados en la base puente y un usuario de certificado en el ICG con permisos por columna. Las vistas no se pueden firmar; por eso se cambian por procedimientos. No se enciende el encadenamiento entre bases.
 - **Usuario sin permisos de la app en la base del ICG:** el disparador `HRESERVASCAB_UPDATEMODIFICADO` del ICG corre fuera de la firma y exige que la cuenta tenga entrada a la base. Sin `DENY`, porque anularía los permisos del certificado. En la base del ICG, `public` no tiene permisos sobre tablas del ICG (verificado).
-- **Objetos en la base del ICG:** certificado y usuario `gh_desayunos_firma`, y usuario `gh_desayunos_lectura`. Hay que pedirle permiso al proveedor del ICG para producción (pendiente fuera del sistema).
+- **Objetos en la base del ICG:** certificado y usuario `gh_desayunos_firma`, y usuario `gh_desayunos_lectura`. **Permiso para producción aprobado** (2026-12-15). La base de producción de GHINN es `GESTION_RECREO`, idéntica a la réplica local (hotel `1`, serie `AFAA`).
 - **Comprobaciones manuales sin ver datos:** se comparan huellas (hash) entre los procedimientos y las tablas; el comando `icg:reserva` muestra el contacto enmascarado.
 - **Reserva de la réplica tocada en P1.4-05:** una reserva finalizada de 2021. Su teléfono y correo se restauraron, pero no quedaron idénticos: el valor anterior se recortó de espacios. `MODIFICADO` cambió por el disparador del ICG. Ya se corrigió `ContactoAnterior` para devolver el valor exacto. Ver resultados de la 1.4.
 
@@ -202,7 +202,7 @@ Reemplaza la validación por el estado de la cabecera (3 y 5) de §2.14. Pregunt
 Ninguna. Todas las reglas que afectan la base están resueltas (2026-12-14).
 
 ### Del levantamiento del ICG (Fase 1.4)
-Resuelto el 2026-12-14 (§2.14 y §3.4). Queda pedirle al proveedor del ICG permiso para los objetos de §3.4 en producción.
+Resuelto el 2026-12-14 (§2.14 y §3.4). El permiso para los objetos de §3.4 en producción quedó aprobado el 2026-12-15. Falta saber cómo están en el ICG GH Suites y GH Buenaventura (Fase 3.5).
 
 ### Fuera del alcance aprobado
 - API con el ICG (`docs/SPEC.md` §9).

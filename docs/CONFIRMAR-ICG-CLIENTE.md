@@ -294,5 +294,6 @@ Ninguna es válida porque ese día no había huéspedes en casa con DI: las rese
 | 4 | | | |
 | 5–6 | | | |
 | 7 | | | |
-| 8 | | | |
-| 9 | | | |
+| 8 | **Aprobado** el permiso para crear en el ICG de producción el certificado y los dos usuarios. La base del ICG en producción se llama **`GESTION_RECREO`** | 2026-12-15 | Jesús |
+| 9 | GHINN: la `GESTION_RECREO` local es una copia **exacta** de producción de hace dos días (misma estructura, serie y nombres): hotel `1`, serie `AFAA`. **Falta:** GH Suites y GH Buenaventura | 2026-12-15 | Jesús |
+| Horario | Se configura en Administración → Hotel (inicio y cierre); por ahora de 06:30 a 10:30. **Falta:** el horario real de GHINN | | |

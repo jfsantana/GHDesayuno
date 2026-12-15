@@ -104,7 +104,8 @@ Válido: un correo con formato correcto, y un teléfono de al menos 7 dígitos. 
 - Los cuatro procedimientos están **firmados** con el certificado `gh_desayunos_firma`. La clave privada se genera al azar y se borra al firmar: nadie puede firmar otra cosa con él.
 - En la base del ICG existe el mismo certificado (solo la parte pública) y un **usuario ligado al certificado, sin login**, con `SELECT` solo en las columnas listadas arriba (de `HRESERVASCAB`, `HRESERVAS` y `HOCUPANTESRESERVA`) y `UPDATE` solo en `TELEFONO` y `EMAIL` de `HRESERVASCAB`.
 - `gh_desayunos_lectura` tiene `EXECUTE` en los cuatro procedimientos y nada más. En la base del ICG tiene un usuario **sin ningún permiso**: lo exige el disparador del ICG, que corre fuera de la firma. Sus consultas directas se rechazan.
-- Objetos creados en la base del ICG: el certificado `gh_desayunos_firma`, el usuario `gh_desayunos_firma` y el usuario `gh_desayunos_lectura`. No se crean tablas, vistas ni procedimientos ahí. **En producción hay que pedir permiso al proveedor del ICG para estos tres objetos.**
+- Objetos creados en la base del ICG: el certificado `gh_desayunos_firma`, el usuario `gh_desayunos_firma` y el usuario `gh_desayunos_lectura`. No se crean tablas, vistas ni procedimientos ahí. **Permiso para crearlos en producción: aprobado (2026-12-15).**
+- **Producción de GHINN:** la base del ICG se llama `GESTION_RECREO`, igual que la réplica local, que es una copia exacta (estructura, hotel `1`, serie `AFAA`). Los scripts se corren con `ICG_BASE=GESTION_RECREO`.
 
 ### Instalación
 ```
