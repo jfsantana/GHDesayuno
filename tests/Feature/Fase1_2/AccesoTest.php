@@ -21,7 +21,7 @@ class AccesoTest extends TestCase
         'jsantana' => 'admin.panel',
         'admin' => 'admin.panel',
         'gerente' => 'gerente.indicadores',
-        'recepcion' => 'recepcion.vender',
+        'recepcion' => 'recepcion.emitir',
         'cajero' => 'caja.escaner',
         'restaurante' => 'restaurante.tablero',
     ];
@@ -30,7 +30,7 @@ class AccesoTest extends TestCase
     private const RUTAS_POR_ROL = [
         User::ADMIN_HOTEL => ['admin.panel', 'admin.usuarios.index', 'admin.usuarios.create'],
         User::GERENTE_HOTEL => ['gerente.indicadores'],
-        User::RECEPCIONISTA => ['recepcion.vender'],
+        User::RECEPCIONISTA => ['recepcion.emitir'],
         User::CAJERO_RESTAURANTE => ['caja.escaner'],
         User::ADMIN_RESTAURANTE => ['restaurante.tablero'],
     ];
@@ -61,7 +61,7 @@ class AccesoTest extends TestCase
 
         // Pasado el bloqueo, vuelve a entrar.
         $this->travel(16)->minutes();
-        $this->entrar('recepcion')->assertRedirect(route('recepcion.vender'));
+        $this->entrar('recepcion')->assertRedirect(route('recepcion.emitir'));
     }
 
     public function test_p1_2_03_usuario_desactivado_no_entra(): void
@@ -86,7 +86,7 @@ class AccesoTest extends TestCase
         $this->actingAs($recepcion);
         $recepcion->update(['activo' => false]);
 
-        $this->get(route('recepcion.vender'))->assertRedirect(route('login'));
+        $this->get(route('recepcion.emitir'))->assertRedirect(route('login'));
         $this->assertGuest();
     }
 
@@ -112,7 +112,7 @@ class AccesoTest extends TestCase
         foreach ([User::CAJERO_RESTAURANTE, User::ADMIN_RESTAURANTE] as $rol) {
             $usuario = User::where('rol', $rol)->first();
 
-            foreach (['admin.usuarios.index', 'recepcion.vender', 'gerente.indicadores'] as $ruta) {
+            foreach (['admin.usuarios.index', 'recepcion.emitir', 'gerente.indicadores'] as $ruta) {
                 $this->actingAs($usuario)->get(route($ruta))->assertForbidden();
             }
         }
@@ -134,7 +134,7 @@ class AccesoTest extends TestCase
             $this->app['auth']->forgetGuards();
             $this->app->forgetInstance('auth.driver');
 
-            return $this->withCookies($cookie)->get(route('recepcion.vender'));
+            return $this->withCookies($cookie)->get(route('recepcion.emitir'));
         };
 
         // Dentro del tiempo sigue adentro.
@@ -188,8 +188,8 @@ class AccesoTest extends TestCase
     public function test_cada_rol_ve_solo_su_menu(): void
     {
         $this->actingAs(User::where('usuario', 'recepcion')->first())
-            ->get(route('recepcion.vender'))
-            ->assertSee('Vender')
+            ->get(route('recepcion.emitir'))
+            ->assertSee('Emitir tarjeta')
             ->assertDontSee('Usuarios')
             ->assertDontSee('Escáner');
     }

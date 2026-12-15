@@ -1,0 +1,51 @@
+{{-- Página del huésped (SPEC §3.2): solo consulta. Sin nombre, reserva, teléfono ni correo. --}}
+<x-layouts.guest titulo="Mi tarjeta de desayuno">
+    @if (! $tarjeta)
+        <section class="panel text-center font-bold">No encontramos esta tarjeta. Revisa el enlace o pregunta en recepción.</section>
+    @else
+        @php
+            $nombres = [
+                \App\Models\Tarjeta::ACTIVA => 'Activa', \App\Models\Tarjeta::ANULACION_SOLICITADA => 'Activa',
+                \App\Models\Tarjeta::VENCIDA => 'Terminada', \App\Models\Tarjeta::ANULADA => 'Anulada', \App\Models\Tarjeta::CONSUMIDA => 'Terminada',
+            ];
+        @endphp
+
+        <section class="panel space-y-3 text-center">
+            <p class="font-mono text-3xl font-extrabold tracking-widest">{{ $tarjeta->codigo }}</p>
+            <x-estado :activo="$tarjeta->estaActiva()" :si="$nombres[$tarjeta->estado]" :no="$nombres[$tarjeta->estado]" />
+            <p class="font-semibold text-stone-700">Del {{ $tarjeta->valido_desde->format('d/m/Y') }} al {{ $tarjeta->valido_hasta->format('d/m/Y') }}</p>
+            @if ($hotel)
+                <p class="font-semibold text-stone-700">Desayuno {{ $hotel->horarioDesayuno() }}</p>
+            @endif
+        </section>
+
+        @if ($tarjeta->estaActiva())
+            <section class="panel space-y-2" aria-labelledby="hoy">
+                <h2 id="hoy" class="text-lg font-extrabold">Hoy</h2>
+                <dl class="grid grid-cols-3 gap-2 text-center">
+                    <div><dt class="text-sm font-bold text-stone-600">Le corresponden</dt><dd class="text-3xl font-extrabold">{{ $estado->hoy }}</dd></div>
+                    <div><dt class="text-sm font-bold text-stone-600">Entregados</dt><dd class="text-3xl font-extrabold">{{ $estado->entregadosHoy }}</dd></div>
+                    <div><dt class="text-sm font-bold text-stone-600">Pendientes</dt><dd class="text-3xl font-extrabold text-emerald-800">{{ $estado->pendientesHoy }}</dd></div>
+                </dl>
+                @if ($estado->hoyCerrado)
+                    <p class="text-center font-semibold text-amber-800">El desayuno de hoy ya cerró ({{ $hotel?->desayuno_cierre }}).</p>
+                @endif
+                @if ($estado->porDia)
+                    <p class="text-center font-semibold text-stone-700">{{ $estado->porDia }} {{ $estado->porDia === 1 ? 'desayuno' : 'desayunos' }} por día</p>
+                @endif
+            </section>
+        @endif
+
+        <section class="panel space-y-2" aria-labelledby="estadia">
+            <h2 id="estadia" class="text-lg font-extrabold">En su estadía</h2>
+            <dl class="grid grid-cols-2 gap-2 text-center">
+                <div><dt class="text-sm font-bold text-stone-600">Entregados</dt><dd class="text-3xl font-extrabold">{{ $estado->entregadosEstadia }}</dd></div>
+                <div><dt class="text-sm font-bold text-stone-600">Pendientes</dt><dd class="text-3xl font-extrabold">{{ $estado->pendientesEstadia }}</dd></div>
+            </dl>
+            <p class="text-center text-sm font-semibold text-stone-600">El desayuno no tomado en el día no se acumula.</p>
+            @if ($estado->deFoto)
+                <p class="text-center text-sm font-semibold text-amber-800">Datos de hace unos minutos: el sistema de reservas no respondió.</p>
+            @endif
+        </section>
+    @endif
+</x-layouts.guest>

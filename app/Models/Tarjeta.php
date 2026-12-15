@@ -47,6 +47,30 @@ class Tarjeta extends Model
         'anulada_en' => 'datetime',
     ];
 
+    /** Código legible de 6 caracteres, sin 0 O 1 I L. */
+    public static function nuevoCodigo(): string
+    {
+        $codigo = '';
+
+        for ($i = 0; $i < 6; $i++) {
+            $codigo .= self::ALFABETO_CODIGO[random_int(0, strlen(self::ALFABETO_CODIGO) - 1)];
+        }
+
+        return $codigo;
+    }
+
+    /** Token del QR: aleatorio, sin datos de la reserva ni del huésped. */
+    public static function nuevoToken(): string
+    {
+        return bin2hex(random_bytes(24));
+    }
+
+    /** Dirección que lleva el QR: la página de consulta del huésped. */
+    public function urlConsulta(): string
+    {
+        return route('tarjeta.consulta', $this->token_qr);
+    }
+
     public function estaActiva(): bool
     {
         return in_array($this->estado, self::ESTADOS_ACTIVOS, true);

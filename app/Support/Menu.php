@@ -21,7 +21,7 @@ final class Menu
                 ['texto' => 'Indicadores', 'ruta' => 'gerente.indicadores', 'activo' => 'gerente.indicadores', 'icono' => 'panel'],
             ],
             User::RECEPCIONISTA => [
-                ['texto' => 'Vender', 'ruta' => 'recepcion.vender', 'activo' => 'recepcion.vender', 'icono' => 'caja'],
+                ['texto' => 'Emitir tarjeta', 'ruta' => 'recepcion.emitir', 'activo' => 'recepcion.*', 'icono' => 'qr'],
             ],
             User::CAJERO_RESTAURANTE => [
                 ['texto' => 'Escáner', 'ruta' => 'caja.escaner', 'activo' => 'caja.escaner', 'icono' => 'qr'],

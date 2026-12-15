@@ -61,7 +61,7 @@ class DatabaseSeeder extends Seeder
         }
     }
 
-    /** Datos inventados para desarrollo: 3 restaurantes, comidas de cada tipo y un usuario por rol. */
+    /** Datos inventados para desarrollo: 3 restaurantes, el desayuno y un usuario por rol. */
     private function datosDeDesarrollo(Hotel $hotel, string $clave): void
     {
         $restaurantes = collect([
@@ -71,11 +71,8 @@ class DatabaseSeeder extends Seeder
         ])->map(fn (array $datos) => $hotel->restaurantes()->firstOrCreate(['nombre' => $datos['nombre']], $datos + ['activo' => true]));
 
         $comidas = [
-            ['DES-AME', Producto::DESAYUNO, 'Desayuno americano', 12.00, 9.00],
-            ['DES-CRI', Producto::DESAYUNO, 'Desayuno criollo', 12.00, 9.00],
-            ['ALM-EJE', Producto::ALMUERZO, 'Almuerzo ejecutivo', 15.00, 11.00],
-            ['CEN-BUF', Producto::CENA, 'Cena buffet', 18.00, 13.00],
-            ['OTR-MER', Producto::OTRO, 'Merienda', 6.00, 4.00],
+            // Hoy el hotel solo ofrece desayuno (DECISIONES §2.16 y §2.17).
+            ['DES', Producto::DESAYUNO, 'Desayuno', 12.00, 9.00],
         ];
 
         foreach ($comidas as [$codigo, $tipo, $nombre, $precio, $costo]) {

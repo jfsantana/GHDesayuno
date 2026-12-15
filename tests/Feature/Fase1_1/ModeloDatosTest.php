@@ -61,9 +61,9 @@ class ModeloDatosTest extends TestCase
         $this->assertSame(User::ADMIN_ALL, User::where('usuario', 'jsantana')->value('rol'));
         $this->assertSame(3, $this->hotel()->restaurantes()->count());
 
-        foreach (Producto::TIPOS as $tipo) {
-            $this->assertTrue($this->hotel()->productos()->where('tipo', $tipo)->exists(), "Falta una comida de tipo {$tipo}");
-        }
+        // Hoy el hotel solo ofrece desayuno (DECISIONES §2.17): el seeder deja uno solo.
+        $this->assertSame(1, $this->hotel()->productos()->where('tipo', Producto::DESAYUNO)->count());
+        $this->assertSame('DES', Producto::desayuno()?->codigo);
     }
 
     public function test_p1_1_02_la_base_impide_consumidos_por_encima_de_cantidad(): void
@@ -165,7 +165,8 @@ class ModeloDatosTest extends TestCase
             $this->assertFalse(Schema::hasTable($tabla), "La tabla {$tabla} no debería existir");
         }
 
-        $this->get('/t/ABC234')->assertNotFound();
+        // /t/ es ahora la página del huésped por token (Fase 2.1): un código legible nunca abre una tarjeta.
+        $this->get('/t/ABC234')->assertOk()->assertSee('No encontramos esta tarjeta');
     }
 
     public function test_una_sola_tarjeta_activa_por_reserva(): void
@@ -187,7 +188,7 @@ class ModeloDatosTest extends TestCase
 
     public function test_solo_una_version_abierta_por_codigo_de_comida(): void
     {
-        $comida = Producto::where('codigo', 'DES-AME')->first();
+        $comida = Producto::where('codigo', 'DES')->first();
 
         $this->expectException(UniqueConstraintViolationException::class);
         Producto::create($comida->only(['hotel_id', 'tipo', 'codigo', 'nombre', 'precio_venta_usd', 'costo_base_usd']) + ['version' => 2]);
@@ -206,9 +207,9 @@ class ModeloDatosTest extends TestCase
     public function test_costo_de_un_restaurante_usa_el_propio_o_el_base(): void
     {
         [$conPropio, $sinPropio] = $this->hotel()->restaurantes()->orderBy('id')->take(2)->get();
-        $desayuno = Producto::where('codigo', 'DES-AME')->first();
+        $desayuno = Producto::where('codigo', 'DES')->first();
 
-        $conPropio->costos()->create(['producto_codigo' => 'DES-AME', 'costo_usd' => 8, 'vigente_desde' => now()]);
+        $conPropio->costos()->create(['producto_codigo' => 'DES', 'costo_usd' => 8, 'vigente_desde' => now()]);
 
         $this->assertSame('8.00', $conPropio->costoDe($desayuno));
         $this->assertSame('9.00', $sinPropio->costoDe($desayuno));

@@ -7,6 +7,8 @@ use App\Http\Controllers\Admin\PeriodoController;
 use App\Http\Controllers\Admin\RestauranteController;
 use App\Http\Controllers\Admin\UsuarioController;
 use App\Http\Controllers\Auth\SesionController;
+use App\Http\Controllers\ConsultaTarjetaController;
+use App\Http\Controllers\Recepcion\EmitirController;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -14,6 +16,9 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', function (Request $request) {
     return redirect()->route($request->user()?->rutaInicio() ?? 'login');
 })->name('inicio');
+
+// Página del huésped: solo consulta, sin sesión (SPEC §3.2).
+Route::get('/t/{token}', ConsultaTarjetaController::class)->middleware('throttle:30,1')->name('tarjeta.consulta');
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [SesionController::class, 'create'])->name('login');
@@ -42,7 +47,11 @@ Route::middleware('auth')->group(function () {
     });
 
     Route::middleware('rol:'.User::RECEPCIONISTA)->prefix('recepcion')->name('recepcion.')->group(function () {
-        Route::view('/vender', 'provisional', ['titulo' => 'Vender', 'fase' => '2.1'])->name('vender');
+        Route::get('/emitir', [EmitirController::class, 'index'])->name('emitir');
+        Route::post('/emitir/consultar', [EmitirController::class, 'consultar'])->name('emitir.consultar');
+        Route::post('/emitir/limpiar', [EmitirController::class, 'limpiar'])->name('emitir.limpiar');
+        Route::post('/emitir', [EmitirController::class, 'store'])->middleware('throttle:30,1')->name('emitir.store');
+        Route::post('/tarjetas/{tarjeta}/reenviar', [EmitirController::class, 'reenviar'])->middleware('throttle:30,1')->name('reenviar');
     });
 
     Route::middleware('rol:'.User::CAJERO_RESTAURANTE)->prefix('caja')->name('caja.')->group(function () {

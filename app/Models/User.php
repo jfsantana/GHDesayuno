@@ -54,7 +54,7 @@ class User extends Authenticatable
         return match ($this->rol) {
             self::ADMIN_ALL, self::ADMIN_HOTEL => 'admin.panel',
             self::GERENTE_HOTEL => 'gerente.indicadores',
-            self::RECEPCIONISTA => 'recepcion.vender',
+            self::RECEPCIONISTA => 'recepcion.emitir',
             self::CAJERO_RESTAURANTE => 'caja.escaner',
             self::ADMIN_RESTAURANTE => 'restaurante.tablero',
         };

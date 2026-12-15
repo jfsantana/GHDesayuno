@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\UsarDireccionDeLaApp;
 use App\Http\Middleware\VerificarRol;
 use Dotenv\Dotenv;
 use Illuminate\Foundation\Application;
@@ -17,6 +18,7 @@ $app = Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->web(prepend: [UsarDireccionDeLaApp::class]);
         $middleware->alias([
             'rol' => VerificarRol::class,
         ]);

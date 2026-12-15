@@ -140,6 +140,19 @@ Reemplaza la validación por el estado de la cabecera (3 y 5) de §2.14. Pregunt
 - **Cambio en la reserva:** cualquier cambio (fechas, habitaciones, pax) **reenvía la tarjeta con el mismo código y QR** y conserva lo consumido. Lo detecta el proceso de cada 15 minutos.
 - **Consulta del cajero:** en línea al ICG en cada lectura. Si tarda más de **5 segundos** o falla, usa la foto que guarda el proceso de cada 15 minutos (`reservas_ref`).
 
+## 2.17 Emitir tarjeta (Fase 2.1, aprobada por Jesús el 2026-12-15)
+Detalle en `docs/PROPUESTA-FASE-2.1.md`.
+- **"Vender" pasa a "Emitir tarjeta":** recepción escribe solo el número de reserva; no elige comidas ni cantidades, y las fechas salen del ICG.
+- **Un solo desayuno, por ahora.** Se consume en cualquier restaurante del hotel, al costo de ese restaurante.
+- **Sin estimado ni total en la tarjeta:**
+  - `tarjeta_lineas.cantidad` es nula (sin tope total) y `tarjetas.total_usd` queda sin uso;
+  - el tope es diario, según la regla DI;
+  - el objetivo es cruzar los desayunos entregados (y su costo) contra lo que facturan los restaurantes. Son los reportes de la 3.2.
+- **Solo después del check-in.**
+- **Página del huésped `/t/{token}`:** solo consulta. Muestra lo de hoy (le toca, entregados, pendientes) y lo de la estadía (entregados y pendientes calculados al momento), sin datos personales.
+- **El QR lleva la dirección `/t/{token}`.** El cajero lo lee con su escáner (2.4) y el huésped, con la cámara del teléfono.
+- **Estado `CONSUMIDA`:** no aplica a la tarjeta de desayunos, porque sin tope total no se agota.
+
 ## 3. Equivalencias con `purisima`
 | purisima | GHDesayuno |
 |---|---|

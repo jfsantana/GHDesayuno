@@ -21,11 +21,15 @@ class Envio extends Model
 
     public const FALLIDO = 'FALLIDO';
 
+    /** El destino real va cifrado y nunca se muestra ni se serializa (CLAUDE.md regla 13c). */
+    protected $hidden = ['destino_cifrado'];
+
     protected $fillable = [
-        'tarjeta_id', 'canal', 'destino_enmascarado', 'tipo', 'estado', 'intentos', 'ultimo_error', 'enviado_en', 'solicitado_por',
+        'tarjeta_id', 'canal', 'destino_enmascarado', 'destino_cifrado', 'tipo', 'estado', 'intentos', 'ultimo_error', 'enviado_en', 'solicitado_por',
     ];
 
     protected $casts = [
+        'destino_cifrado' => 'encrypted',
         'intentos' => 'integer',
         'enviado_en' => 'datetime',
     ];

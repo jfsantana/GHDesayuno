@@ -33,6 +33,8 @@
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>
         <env name="ICG_DB_HOST" value="" force="true"/>
+        <env name="ICG_REGIMEN_DESAYUNO" value="DI" force="true"/>
+        <env name="MAIL_DESVIO_PRUEBAS" value="" force="true"/>
         <env name="ADMIN_USUARIO" value="jsantana" force="true"/>
         <env name="ADMIN_PASSWORD" value="clave-solo-para-pruebas" force="true"/>
         <env name="ICG_DB_PASSWORD" value="" force="true"/>

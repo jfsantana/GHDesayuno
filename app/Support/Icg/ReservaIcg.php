@@ -144,6 +144,28 @@ final class ReservaIcg
         return false;
     }
 
+    /**
+     * Pendientes desde $dia hasta el fin de la vigencia: los de hoy menos los entregados hoy,
+     * más los de cada día que falta. Se calcula al momento; no se guarda (DECISIONES §2.17).
+     * Si el desayuno de hoy ya cerró, lo de hoy se perdió y no cuenta (no se acumula).
+     */
+    public function pendientesEstadia(CarbonImmutable $dia, string $horaCierre, int $entregadosHoy, bool $hoyCerrado = false): int
+    {
+        $vigencia = $this->vigencia($dia);
+
+        if ($vigencia === null) {
+            return 0;
+        }
+
+        $pendientes = $hoyCerrado ? 0 : max(0, $this->desayunosDelDia($dia, $horaCierre) - $entregadosHoy);
+
+        for ($d = $dia->startOfDay()->addDay(); $d->lte($vigencia[1]); $d = $d->addDay()) {
+            $pendientes += $this->desayunosDelDia($d, $horaCierre);
+        }
+
+        return $pendientes;
+    }
+
     public function nombreEstado(): string
     {
         return self::ESTADOS[$this->estado] ?? "Estado {$this->estado}";

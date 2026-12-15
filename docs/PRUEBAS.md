@@ -93,29 +93,27 @@ Cada fase de desarrollo de `docs/PLAN.md` se cierra cuando **todos** sus casos p
 
 **Aceptación Fase 1 (hotel):** P1.2-01, P1.3-01 a 03, P1.3-07 y P1.4-01 repetidos con el hotel sobre los datos de GHINN, más aprobación de la interfaz.
 
-## P2.1 · Vender y asignar tarjeta
+## P2.1 · Emitir tarjeta
 | ID | Tipo | Caso | Resultado esperado | Estado |
 |---|---|---|---|---|
-| P2.1-01 | A | Reserva válida, fechas que coinciden, 2 desayunos y 1 cena | Se crea 1 tarjeta `ACTIVA` con 2 líneas, total USD correcto, vigencia de check-in a check-out, origen `RECEPCION` y auditoría | |
-| P2.1-02 | A | Reserva inexistente | No se crea nada; mensaje con el motivo; la selección de comidas se conserva | |
-| P2.1-03 | A | Reserva existente con check-in o check-out distintos | No se crea nada; motivo "fechas no coinciden" | |
-| P2.1-04 | A | Reserva en estado 1 (sin confirmar) y 6 (anulada) | No se crea nada; motivo indicado en cada caso | |
-| P2.1-15 | A | Reserva en estado 3 (confirmada) y 5 (ocupada) | Se emite la tarjeta en ambos casos | |
-| P2.1-16 | A | Reserva con un código de estado desconocido | No se crea nada; motivo "estado de reserva no permitido" | |
-| P2.1-14 | A | Reserva con varias habitaciones y huéspedes | La tarjeta se envía al teléfono y correo de la reserva; si faltan, al del ocupante principal; si tampoco, recepción debe escribirlos | |
-| P2.1-05 | A | ICG sin conexión | No se crea nada; mensaje de error del ICG; no hay opción de código especial (versión 2) | |
-| P2.1-06 | A | Corrección de teléfono y correo al confirmar | Se ejecuta el procedimiento; queda `contacto_cambios` con antes y después; la tarjeta usa el contacto nuevo | |
-| P2.1-07 | A | Falla al escribir el contacto en el ICG | No se escribe nada en el ICG; se puede reintentar o emitir con el contacto escrito sin guardarlo | |
-| P2.1-08 | A | Doble clic en Confirmar (misma operación) | Una sola tarjeta | |
-| P2.1-09 | A | Selección vacía | No permite Asignar tarjeta | |
-| P2.1-13 | A | Venta adicional: reserva con tarjeta activa, se agregan 2 almuerzos | No se crea otra tarjeta; la misma suma las comidas, recalcula el total, conserva código y QR, reenvía por ambos canales y queda auditada | |
-| P2.1-17 | A | Reserva con tarjeta anulada, vencida o consumida | Se emite una tarjeta nueva con código y QR nuevos | |
-| P2.1-18 | A | Dos emisiones simultáneas para la misma reserva sin tarjeta activa | Solo queda una tarjeta activa; la otra operación se convierte en venta adicional o falla sin duplicar | |
-| P2.1-19 | A | Venta adicional con la reserva ya en estado 6 | Rechazada; la tarjeta no cambia | |
-| P2.1-20 | A | Venta adicional sobre una tarjeta con anulación solicitada | Rechazada; no se emite otra tarjeta | |
-| P2.1-10 | A | Administrador intenta vender | 403 | |
-| P2.1-11 | A | 1.000 tarjetas generadas | Códigos y tokens únicos; los códigos no usan `0 O 1 I L`; el token no contiene la reserva ni datos personales | |
-| P2.1-12 | M | Venta completa contra una reserva real de `GESTION_RECREO` en tableta | Flujo como en el prototipo; datos del huésped correctos | |
+| P2.1-01 | A | Reserva con una habitación Ocupada con DI (2 adultos y 1 niño) | 1 tarjeta `ACTIVA` con una línea Desayuno sin cantidad, vigencia de la regla, origen `RECEPCION`, envíos por correo y WhatsApp registrados y auditoría | OK |
+| P2.1-02 | A | Reserva inexistente | No se crea nada; motivo | OK |
+| P2.1-03 | A | Sin check-in (1), preasignada (2), SA, anulada, con check-out de un día anterior | No se crea nada; cada motivo en español | OK |
+| P2.1-04 | A | Dos habitaciones: una Ocupada con DI y otra anulada | Se emite con los pax de la ocupada | OK |
+| P2.1-05 | A | ICG sin conexión | No se crea nada; mensaje del ICG | OK |
+| P2.1-06 | A | Corrección de teléfono y correo al emitir | Se escribe en el ICG; `contacto_cambios` con los valores enmascarados; los envíos usan el contacto nuevo | OK |
+| P2.1-07 | A | Falla al escribir el contacto en el ICG | No se emite; se puede reintentar o emitir sin guardar en el ICG | OK |
+| P2.1-08 | A | Falta teléfono o correo y recepción no lo escribe, o lo escribe mal | No permite emitir | OK |
+| P2.1-09 | A | Reserva con tarjeta activa | No se crea otra; Reenviar registra envíos nuevos con el mismo código y QR | OK |
+| P2.1-10 | A | Reserva con tarjeta anulada o vencida que vuelve a dar derecho | Tarjeta nueva con código y QR nuevos | OK |
+| P2.1-11 | A | Dos emisiones para la misma reserva (doble clic) | Una sola tarjeta activa | OK |
+| P2.1-12 | A | Administrador, cajero o restaurante intentan emitir | 403 | OK |
+| P2.1-13 | A | 1.000 tarjetas | Códigos y tokens únicos, sin `0 O 1 I L`; el token no contiene la reserva ni datos personales | OK |
+| P2.1-14 | A | Foto en `reservas_ref` | Guarda las habitaciones y el titular; nunca el teléfono ni el correo | OK |
+| P2.1-15 | M | Emisión real contra la réplica en tableta | Flujo completo con una reserva DI ocupada | OK en escritorio · tableta pendiente |
+| P2.1-16 | A | Página del huésped con una tarjeta activa | Desayunos de hoy, entregados y pendientes, y los de la estadía; sin nombre, reserva, teléfono ni correo | OK |
+| P2.1-17 | A | Página del huésped: intentos de cambiar algo | Solo lectura; cualquier POST da error | OK |
+| P2.1-18 | A | Página con un token inexistente, o con una tarjeta anulada o vencida | Mensaje claro, sin datos; límite de consultas por minuto | OK |
 
 ## P2.2 · Envío por correo y WhatsApp
 | ID | Tipo | Caso | Resultado esperado | Estado |

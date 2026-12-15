@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-/** Comida vendida en una tarjeta. La base impide consumidos > cantidad (CHECK). */
+/** Comida de una tarjeta. Cantidad nula = sin tope total (desayunos DI: el tope es diario). La base impide consumidos > cantidad (CHECK). */
 class TarjetaLinea extends Model
 {
     protected $fillable = ['tarjeta_id', 'producto_id', 'cantidad', 'consumidos', 'precio_venta_usd'];
@@ -17,9 +17,10 @@ class TarjetaLinea extends Model
         'precio_venta_usd' => 'decimal:2',
     ];
 
-    public function disponibles(): int
+    /** Null si no tiene tope total. */
+    public function disponibles(): ?int
     {
-        return $this->cantidad - $this->consumidos;
+        return $this->cantidad === null ? null : $this->cantidad - $this->consumidos;
     }
 
     public function tarjeta(): BelongsTo

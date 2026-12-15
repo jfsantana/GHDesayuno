@@ -71,7 +71,7 @@ class AdministracionHotelTest extends TestCase
 
     public function test_p1_3_11_dos_comidas_con_el_mismo_codigo(): void
     {
-        $this->actingAs($this->admin())->post(route('admin.comidas.store'), $this->comida(['codigo' => 'des-ame']))
+        $this->actingAs($this->admin())->post(route('admin.comidas.store'), $this->comida(['codigo' => 'des']))
             ->assertSessionHasErrors(['codigo' => 'Ya existe una comida con ese código.']);
     }
 
@@ -102,7 +102,7 @@ class AdministracionHotelTest extends TestCase
 
     public function test_p1_3_03_cambiar_el_precio_crea_version_y_la_tarjeta_conserva_el_precio(): void
     {
-        $comida = Producto::where('codigo', 'DES-AME')->firstOrFail();
+        $comida = Producto::where('codigo', 'DES')->firstOrFail();
         $linea = $this->lineaDeTarjeta($comida);
 
         $this->actingAs($this->admin())->put(route('admin.comidas.update', $comida), $this->comida([
@@ -110,34 +110,34 @@ class AdministracionHotelTest extends TestCase
         ]))->assertRedirect(route('admin.comidas.index'));
 
         $comida->refresh();
-        $nueva = Producto::vigentes()->where('codigo', 'DES-AME')->firstOrFail();
+        $nueva = Producto::vigentes()->where('codigo', 'DES')->firstOrFail();
 
         $this->assertNotNull($comida->cerrado_en);
         $this->assertSame(2, $nueva->version);
         $this->assertSame('14.00', $nueva->precio_venta_usd);
         $this->assertSame('12.00', $linea->fresh()->precio_venta_usd);
         $this->assertSame($comida->id, $linea->fresh()->producto_id);
-        $this->assertSame('DES-AME', $nueva->codigo);
+        $this->assertSame('DES', $nueva->codigo);
     }
 
     public function test_cambiar_solo_el_nombre_no_crea_version(): void
     {
-        $comida = Producto::where('codigo', 'DES-AME')->firstOrFail();
+        $comida = Producto::where('codigo', 'DES')->firstOrFail();
 
         $this->actingAs($this->admin())->put(route('admin.comidas.update', $comida), $this->comida([
             'nombre' => 'Desayuno americano completo', 'precio_venta_usd' => '12', 'costo_base_usd' => '9',
         ]));
 
-        $this->assertSame(1, Producto::where('codigo', 'DES-AME')->count());
+        $this->assertSame(1, Producto::where('codigo', 'DES')->count());
         $this->assertSame('Desayuno americano completo', $comida->fresh()->nombre);
     }
 
     public function test_p1_3_13_costo_propio_de_un_restaurante_o_costo_base(): void
     {
         [$a, $b] = Restaurante::orderBy('id')->take(2)->get();
-        $desayuno = Producto::vigentes()->where('codigo', 'DES-AME')->firstOrFail();
+        $desayuno = Producto::vigentes()->where('codigo', 'DES')->firstOrFail();
 
-        $this->actingAs($this->admin())->put(route('admin.restaurantes.costos.guardar', $a), ['costos' => ['DES-AME' => '8']])
+        $this->actingAs($this->admin())->put(route('admin.restaurantes.costos.guardar', $a), ['costos' => ['DES' => '8']])
             ->assertRedirect();
 
         // La entrega (fase 2.4) guarda el costo que da costoDe().
@@ -148,19 +148,19 @@ class AdministracionHotelTest extends TestCase
     public function test_p1_3_14_cambiar_el_costo_no_altera_las_entregas_anteriores(): void
     {
         $a = Restaurante::orderBy('id')->first();
-        $desayuno = Producto::vigentes()->where('codigo', 'DES-AME')->firstOrFail();
+        $desayuno = Producto::vigentes()->where('codigo', 'DES')->firstOrFail();
 
-        $this->actingAs($this->admin())->put(route('admin.restaurantes.costos.guardar', $a), ['costos' => ['DES-AME' => '8']]);
+        $this->actingAs($this->admin())->put(route('admin.restaurantes.costos.guardar', $a), ['costos' => ['DES' => '8']]);
         $anterior = $this->entrega($a, $desayuno, $a->costoDe($desayuno));
 
-        $this->actingAs($this->admin())->put(route('admin.restaurantes.costos.guardar', $a), ['costos' => ['DES-AME' => '7,50']]);
+        $this->actingAs($this->admin())->put(route('admin.restaurantes.costos.guardar', $a), ['costos' => ['DES' => '7,50']]);
 
         $this->assertSame('8.00', $anterior->fresh()->costo_usd);
         $this->assertSame('7.50', $a->costoDe($desayuno));
-        $this->assertSame(2, $a->costos()->where('producto_codigo', 'DES-AME')->count());
+        $this->assertSame(2, $a->costos()->where('producto_codigo', 'DES')->count());
 
         // Vacío: vuelve al costo base.
-        $this->actingAs($this->admin())->put(route('admin.restaurantes.costos.guardar', $a), ['costos' => ['DES-AME' => '']]);
+        $this->actingAs($this->admin())->put(route('admin.restaurantes.costos.guardar', $a), ['costos' => ['DES' => '']]);
         $this->assertSame('9.00', $a->costoDe($desayuno));
     }
 
@@ -168,8 +168,8 @@ class AdministracionHotelTest extends TestCase
     {
         $a = Restaurante::orderBy('id')->first();
 
-        $this->actingAs($this->admin())->put(route('admin.restaurantes.costos.guardar', $a), ['costos' => ['DES-AME' => '13']])
-            ->assertSessionHasErrors('costos.DES-AME');
+        $this->actingAs($this->admin())->put(route('admin.restaurantes.costos.guardar', $a), ['costos' => ['DES' => '13']])
+            ->assertSessionHasErrors('costos.DES');
 
         $this->assertSame(0, $a->costos()->count());
     }

@@ -87,11 +87,12 @@ Objetivo: el sistema consulta reservas y huéspedes de la réplica por la puerta
 
 ## Fase 2. Tarjetas, envío y lectura (contrato)
 
-### 2.1 Vender y asignar tarjeta
-- [ ] Pantalla Vender: filtros por tipo, cantidades, total USD, Vaciar.
-- [ ] Ventana Asignar tarjeta: reserva, check-in, check-out; validación en el ICG; motivo del rechazo conservando la selección.
-- [ ] Verificación y corrección de teléfono y correo, con escritura en el ICG y registro en `contacto_cambios`.
-- [ ] Emisión en una transacción: tarjeta, líneas, código legible y token QR únicos, vigencia, auditoría.
+### 2.1 Emitir tarjeta (DECISIONES §2.17)
+- [x] Documentos al día: `CLAUDE.md` regla 5, SPEC §3 y P2.1 (propuesta aprobada en `docs/PROPUESTA-FASE-2.1.md`).
+- [x] Base: `tarjeta_lineas.cantidad` opcional y `reservas_ref.habitaciones` (foto de las habitaciones).
+- [x] Servicio de emisión en una transacción: regla DI, una tarjeta activa por reserva, código y token únicos, línea Desayuno, foto en `reservas_ref`, envíos registrados y auditoría.
+- [x] Pantalla Emitir tarjeta: consulta por número, motivo del rechazo, verificación y corrección del contacto (escritura en el ICG y `contacto_cambios`), Emitir y enviar, y Reenviar.
+- [x] Página del huésped `/t/{token}`, solo consulta.
 - Cierre: pruebas **P2.1**.
 
 ### 2.2 Envío por correo y WhatsApp
@@ -102,7 +103,7 @@ Objetivo: el sistema consulta reservas y huéspedes de la réplica por la puerta
 - Cierre: pruebas **P2.2**.
 
 ### 2.3 Buscar, reenviar y anular
-- [ ] Búsqueda por número de reserva con detalle de cada tarjeta y de sus envíos.
+- [ ] Búsqueda por número de reserva **o por código de tarjeta** (6 caracteres, sin distinguir mayúsculas), con detalle de cada tarjeta y de sus envíos.
 - [ ] Reenvío del mismo QR por correo, WhatsApp o ambos, con verificación previa del contacto.
 - [ ] Solicitud de anulación con motivo y aprobación o rechazo por el administrador.
 - Cierre: pruebas **P2.3**.

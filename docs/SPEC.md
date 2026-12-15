@@ -4,7 +4,7 @@ Fuente: documento de alcance §4 y arquitectura §5 (`G:\Mi unidad\Facturacion C
 
 ## 1. Inicio de sesión
 - Usuario y contraseña. "Mantener mi sesión abierta". Identidad del hotel (nombre y logo) en lugar de la iglesia.
-- Tras entrar, cada rol cae en su pantalla: admin → Panel; gerente → Indicadores; recepcionista → Vender; cajero → Escáner; administrativo de restaurante → su tablero.
+- Tras entrar, cada rol cae en su pantalla: admin → Panel; gerente → Indicadores; recepcionista → Emitir tarjeta; cajero → Escáner; administrativo de restaurante → su tablero.
 
 ## 2. Administrador del hotel (menú de pestañas)
 | Pestaña | Reemplaza en `purisima` | Contenido |
@@ -22,28 +22,40 @@ También aprueba o rechaza las solicitudes de anulación y puede reenviar tarjet
 Pestañas: **Indicadores** (tablero del hotel), **Reportes** (descarga de todos) y **Ajustes de cuadre** (§7b). No configura ni vende.
 
 ## 3. Recepcionista
-Dos pestañas: **Vender** y **Buscar tarjeta**. Sin tablero.
+Dos pestañas: **Emitir tarjeta** y **Buscar tarjeta**. Sin tablero. El sistema no vende (DECISIONES §2.17).
 
-### 3.1 Vender
-- Filtros por tipo (Todas, Desayuno, Almuerzo, Cena, Otro) y búsqueda por nombre.
-- Tarjeta por comida con precio USD y botones − / +.
-- Pie fijo: total de comidas y total USD, **Vaciar** y **Asignar tarjeta**.
-- No hay pago, método de pago, referencia ni nombre libre del cliente (se retiran del sistema base).
+### 3.1 Emitir tarjeta
+1. **Número de reserva** (solo números) y el botón **Consultar**. La serie del ICG se muestra como dato informativo.
+2. **Si la reserva no da derecho:** se muestra el motivo en español y no se puede emitir. Si el ICG no responde, se muestra el error y no se emite.
+3. **Si da derecho:**
+   - titular;
+   - habitaciones con derecho, con sus adultos y niños;
+   - vigencia;
+   - desayunos de hoy;
+   - horario del desayuno.
+4. **Contacto:** teléfono (WhatsApp) y correo de la reserva (si no los tiene, los del ocupante principal), enmascarados y con su origen.
+   - Recepción puede corregirlos. Si falta alguno, tiene que escribirlo: no se emite sin los dos.
+   - Lo escrito o corregido se guarda en el ICG al emitir. Si esa escritura falla, se puede reintentar o emitir sin guardarlo en el ICG.
+5. **Emitir y enviar:** crea la tarjeta (código de 6 caracteres y QR), registra los envíos por correo y WhatsApp y la muestra con su QR.
+6. **Si la reserva ya tiene una tarjeta activa:** se muestra esa tarjeta, con lo consumido y lo disponible hoy, y el botón **Reenviar**, que usa el mismo código y QR tras verificar el contacto.
 
-### 3.2 Ventana "Asignar tarjeta"
-1. Resumen de comidas y total USD.
-2. Campos: número de reserva, check-in, check-out.
-3. Validar en el ICG con la regla por habitación (DECISIONES §2.15): al menos una habitación Ocupada, con número, régimen DI y sin pasar su salida, y la reserva sin anular → mensaje "Reserva válida" con el nombre del titular, los pax con derecho y las habitaciones; o el motivo del rechazo. *(Esta ventana se rediseña al arrancar la 2.1: el sistema no vende, emite los desayunos que tocan.)*
-4. Teléfono (WhatsApp) y correo **de la reserva** traídos del ICG (si la reserva no los tiene, los del ocupante principal), enmascarados y editables. Si falta alguno, recepción lo escribe: no se emite sin él. Lo escrito o corregido se guarda en la reserva del ICG al confirmar.
-5. **Confirmar y enviar tarjeta** → genera la tarjeta y encola los envíos por ambos canales.
-6. **Si la reserva ya tiene una tarjeta activa**, la ventana lo avisa y el botón pasa a **Agregar a la tarjeta y reenviar**: suma las comidas a esa tarjeta y reenvía el mismo código y QR. Si la tarjeta anterior está anulada, vencida o consumida, se emite una nueva.
-7. **Cambio de estadía:** si el huésped extiende o adelanta su salida, recepción usa la misma ventana con las fechas nuevas; lo consumido no cambia, la vigencia toma las fechas del ICG y la tarjeta se reenvía.
+### 3.2 Página del huésped (`/t/{token}`, sin sesión, solo consulta)
+- **Arriba:** hotel, estado de la tarjeta, vigencia y horario del desayuno.
+- **Hoy:** desayunos que le corresponden, entregados y **pendientes**.
+- **En la estadía:** entregados y pendientes (los de hoy más los días restantes × desayunos por día, calculado al momento).
+- **Aviso:** "El desayuno no tomado en el día no se acumula".
+- **Nunca muestra** el nombre, la reserva, el teléfono ni el correo. No tiene acciones.
 
-### 3.3 Buscar tarjeta
-- Busca por número de reserva.
-- Las tarjetas de la reserva (como máximo una activa; las anteriores anuladas, vencidas o consumidas se ven como historial): código, estado, fecha y origen (recepción o API ICG), tabla comida / vendidas / entregadas / disponibles, y estado de cada envío por canal.
-- Si la reserva se canceló en el ICG (estado 6), la tarjeta ya aparece **Anulada** por el sistema, con motivo "Reserva cancelada en el ICG". Recepción no tiene que hacer nada.
-- Acciones en tarjetas activas: **Reenviar por correo**, **Reenviar por WhatsApp**, **Reenviar ambos** (con verificación previa del contacto) y **Solicitar anulación** (pide motivo).
+### 3.3 Buscar tarjeta (Fase 2.3)
+- Busca por **número de reserva** o por **código de tarjeta**: 6 caracteres y sin distinguir mayúsculas. Sirve cuando el huésped llega con el código y no recuerda su reserva.
+- Muestra las tarjetas de la reserva: como máximo una activa, y las anteriores (anuladas o vencidas) como historial. De cada una:
+  - código, estado, fecha y origen (recepción o API ICG);
+  - desayunos de hoy (le corresponden, entregados, pendientes) y de la estadía (entregados, pendientes), como en la 2.1;
+  - estado de cada envío por canal.
+- Si la reserva se canceló en el ICG (estado 6), la tarjeta ya aparece **Anulada** por el sistema, con el motivo "Reserva cancelada en el ICG". Recepción no tiene que hacer nada.
+- Acciones en tarjetas activas:
+  - **Reenviar por correo**, **Reenviar por WhatsApp** y **Reenviar ambos**, con verificación previa del contacto;
+  - **Solicitar anulación** (pide motivo).
 
 ## 4. Mensaje al huésped (correo y WhatsApp)
 Nombre del hotel, saludo con el nombre del titular de la reserva, número de reserva, QR, código legible, comidas incluidas con cantidad, vigencia y la frase "Muéstrala en el restaurante del hotel que prefieras". WhatsApp usa la plantilla aprobada por el proveedor.

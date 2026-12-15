@@ -115,6 +115,27 @@ final class LineaReservaIcg
         return $this->personas();
     }
 
+    /** Para la foto en reservas_ref.habitaciones. */
+    public function aArreglo(): array
+    {
+        return [
+            'linea' => $this->linea, 'estado' => $this->estado, 'habitacion' => $this->habitacion, 'regimen' => $this->regimen,
+            'pax' => $this->pax, 'ninos' => $this->ninos, 'entrada' => $this->entrada->toDateString(), 'salida' => $this->salida->toDateString(),
+            'checkin_en' => $this->checkinEn?->format('Y-m-d H:i:s'), 'checkout_en' => $this->checkoutEn?->format('Y-m-d H:i:s'),
+        ];
+    }
+
+    public static function desdeArreglo(array $d): self
+    {
+        return new self(
+            linea: (int) $d['linea'], estado: (int) $d['estado'], habitacion: (int) $d['habitacion'], regimen: $d['regimen'],
+            pax: (int) $d['pax'], ninos: (int) $d['ninos'],
+            entrada: CarbonImmutable::parse($d['entrada'])->startOfDay(), salida: CarbonImmutable::parse($d['salida'])->startOfDay(),
+            checkinEn: $d['checkin_en'] ? CarbonImmutable::parse($d['checkin_en']) : null,
+            checkoutEn: ($d['checkout_en'] ?? null) ? CarbonImmutable::parse($d['checkout_en']) : null,
+        );
+    }
+
     public function nombreEstado(): string
     {
         return self::ESTADOS[$this->estado] ?? "Estado {$this->estado}";

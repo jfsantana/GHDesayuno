@@ -40,6 +40,12 @@ class Producto extends Model
         return $query->whereNull('cerrado_en');
     }
 
+    /** El desayuno que otorga el hotel: hoy hay uno solo (DECISIONES §2.17); si hubiera varios, el primero por código. */
+    public static function desayuno(): ?self
+    {
+        return static::vigentes()->where('activo', true)->where('tipo', self::DESAYUNO)->orderBy('codigo')->first();
+    }
+
     public function hotel(): BelongsTo
     {
         return $this->belongsTo(Hotel::class);

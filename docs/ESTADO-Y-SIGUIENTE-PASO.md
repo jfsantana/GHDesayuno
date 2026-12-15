@@ -1,6 +1,6 @@
 # Estado del proyecto y siguiente paso
 
-**Actualizado:** 2026-12-15, con la regla del desayuno por habitación aplicada (ampliación de la 1.4, todavía sin commit).
+**Actualizado:** 2026-12-15, al cerrar la Fase 2.1 (Emitir tarjeta).
 
 Este documento sirve para retomar el trabajo, con Claude o sin él, sin depender de la conversación anterior. Lectura recomendada para empezar, en este orden:
 1. `CLAUDE.md`
@@ -17,8 +17,9 @@ Este documento sirve para retomar el trabajo, con Claude o sin él, sin depender
 | 1.2 | Acceso con usuario y contraseña, 6 roles, bloqueo por intentos, cierre por inactividad, auditoría de accesos y usuarios | `fase-1.2` | `pruebas/fase-1.2/` |
 | 1.3 | Administración del hotel: datos y logo, periodos, restaurantes con costos, comidas con precios, usuarios; listas paginadas con filtros | `fase-1.3` | `pruebas/fase-1.3/` |
 | 1.4 | Conexión con el ICG: procedimientos firmados, lógica de contacto, consulta y corrección de reservas | `fase-1.4` | `pruebas/fase-1.4/` |
+| 2.1 | Emitir tarjeta: consulta por número de reserva con la regla DI, contacto verificado, tarjeta con código y QR, envíos registrados (se envían en la 2.2), reenvío y página del huésped `/t/{token}` de solo consulta | `fase-2.1` | `pruebas/fase-2.1/` |
 
-Repositorio: https://github.com/jfsantana/GHDesayuno, rama `main`, último commit `859db42`. Pruebas automáticas: **89 de 89 en verde** (con la ampliación del 2026-12-15).
+Repositorio: https://github.com/jfsantana/GHDesayuno, rama `main`. Pruebas automáticas: **107 de 107 en verde**.
 
 ### Fase 1.4 en pocas palabras
 - **Tablas del ICG:**
@@ -60,20 +61,21 @@ Repositorio: https://github.com/jfsantana/GHDesayuno, rama `main`, último commi
 - **Pregunta 2 o 3 (contacto):** `ContactoIcg` y `sp_gh_contacto`. Al cambiar un procedimiento hay que volver a correr `02_firma.sql`.
 - **Pregunta 9 (hotel y serie):** solo el `.env`.
 
-## 3. Siguiente paso: Fase 2.1, vender y asignar tarjeta
+## 3. Siguiente paso: Fase 2.2, envío por correo y WhatsApp
 
-Se arranca cuando Jesús lo indique ("arranca 2.1"). Según `docs/PLAN.md`:
-- **Pantalla Vender:** filtros por tipo de comida, cantidades, total en USD y botón Vaciar.
-- **Ventana Asignar tarjeta:** número de reserva, check-in y check-out; validación en el ICG; si se rechaza, el motivo, sin perder lo seleccionado.
-- **Teléfono y correo:** se muestran enmascarados y editables, se escriben si faltan, y la corrección se guarda en el ICG y en `contacto_cambios`.
-- **Emisión en una sola transacción:** tarjeta, líneas, código legible y QR únicos, vigencia y auditoría.
-- **Cierre de la fase:** pruebas P2.1 de `docs/PRUEBAS.md`.
+Se arranca cuando Jesús lo indique. Según `docs/PLAN.md`:
+- **Envíos:** procesar las filas `PENDIENTE` de `envios` que deja la 2.1. El destino real está en `envios.destino_cifrado`. Cada envío por cola, con reintentos de espera creciente; correo y WhatsApp son independientes.
+- **Mensajes:** correo con el QR y el código; WhatsApp con la plantilla del hotel. El enlace es `Tarjeta::urlConsulta()`.
+- **Desvío obligatorio fuera de producción:** `MAIL_DESVIO_PRUEBAS` y `WHATSAPP_DESVIO_PRUEBAS`, en `App\Support\Envios\DesvioPruebas`.
+- **Antes de arrancarla:**
+  - ajustar SPEC §4 (el mensaje habla de "comidas incluidas con cantidad");
+  - definir el proveedor de WhatsApp con el cliente.
 
-**Antes de arrancarla hay que reescribir** la regla 5 de `CLAUDE.md` y el SPEC §3: "Vender" pasa a "Emitir tarjeta" con los desayunos que calcula la regla (DECISIONES §2.15). Usa todo lo de la 1.4:
-- `IcgGateway::buscarReserva`, `contacto` y `actualizarContacto`;
-- `ReservaIcg::motivoSinServicio`, `personasConDerecho` y `desayunosDelDia`;
-- `ContactoIcg::faltantes`;
-- `Hotel::desayunoAbierto`.
+**Pendientes de la prueba manual de la 2.1:**
+- **Tableta (P2.1-15):** la prueba en tableta no se hizo. Jesús cerró la fase con la prueba en escritorio.
+- **`.env` de desarrollo:** quedó con `ICG_REGIMEN_DESAYUNO=SA` para probar con la réplica. Hay que volverlo a `DI`.
+- **Reserva 44207 de la réplica:** tiene el teléfono y el correo de Jesús, que se guardaron durante la prueba. Se pueden restaurar desde el respaldo `C:\miIa\GESTION_RECREO_backup_2026_12_14_133428_8029777.bak`.
+- **Dirección de la app:** siempre `https://ghdesayuno.local`. `localhost/GHDesayuno/public` usa el PHP 8.4 de Wamp, que no tiene el controlador del ICG; en desarrollo la app redirige sola.
 
 ## 4. Reglas de trabajo que siguen vigentes
 
