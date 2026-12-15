@@ -90,6 +90,16 @@
                 </li>
             @endforeach
         </ul>
-        <p class="text-sm font-semibold text-stone-600">La tasa del día se muestra aquí a partir de la fase 3.1.</p>
+    </section>
+
+    <section class="panel space-y-3" aria-labelledby="tasa">
+        <h2 id="tasa" class="text-lg font-extrabold">Tasa del dólar</h2>
+        @if ($tasa)
+            <p class="text-2xl font-extrabold">Bs {{ number_format((float) $tasa->tasa, 4, ',', '.') }}</p>
+            <p class="font-semibold text-stone-700">Del {{ $tasa->fecha->format('d/m/Y') }}{{ $diasTasa > 0 ? " (hace {$diasTasa} días)" : ' (hoy)' }} · origen {{ $tasa->origen }}</p>
+        @else
+            <p class="font-bold text-red-800">Todavía no hay tasa.</p>
+        @endif
+        <p class="text-sm font-semibold text-stone-600">Sale de COTIZACIONES del ICG, que se alimenta del BCV. No se registra a mano. Si el día de la entrega no está, se usa la última anterior.</p>
     </section>
 </x-layouts.app>

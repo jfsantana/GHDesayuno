@@ -29,7 +29,7 @@ Proceso confirmado por Jesús el 2026-12-15. Las decisiones quedan en DECISIONES
 - Se lee de la tabla `COTIZACIONES` del ICG (moneda `2`, dólar) con un procedimiento firmado nuevo, `sp_gh_tasa`, de solo lectura. Se guarda en `tasas_cambio` con origen `ICG`.
 - Si el ICG todavía no tiene la tasa del día, se usa la última anterior.
 - Si no hay ninguna tasa, no se entrega: el cajero ve "No hay tasa de cambio: avisa al administrador" y queda en auditoría.
-- La Fase 3.1 ya no necesita el API del BCV. Solo queda el registro manual de respaldo y la alerta de tasa vieja.
+- La Fase 3.1 ya no necesita el API del BCV. La tasa nunca se registra a mano (Jesús, 2026-12-15).
 
 ## Rechazos (todos se registran en `escaneos_rechazados`)
 

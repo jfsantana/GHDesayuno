@@ -27,6 +27,14 @@ return [
     ],
 
     /*
+    | Tasa de cambio: sale solo de COTIZACIONES del ICG, nunca a mano. Con más de estos días sin
+    | tasa nueva, el administrador ve una alerta (DECISIONES §2.22).
+    */
+    'tasa' => [
+        'dias_alerta' => 3,
+    ],
+
+    /*
     | Envíos (DECISIONES §2.18): minutos de espera tras cada intento fallido. Al agotar la lista,
     | el siguiente fallo deja el envío FALLIDO (1 + 5 esperas = 6 intentos).
     */

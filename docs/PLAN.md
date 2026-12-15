@@ -137,8 +137,8 @@ Detalle en `docs/PROPUESTA-FASE-2.5.md` y DECISIONES §2.21.
 
 ### 3.1 Tasa de cambio
 - [x] Tasa del día desde `COTIZACIONES` del ICG (se adelantó a la 2.4, DECISIONES §2.20). Ya no se usa el API del BCV.
-- [ ] Registro manual de respaldo con origen `USUARIO`.
-- [ ] Alerta al administrador si la última tasa tiene más de 3 días.
+- [x] Alerta al administrador si la última tasa tiene más de 3 días (DECISIONES §2.22).
+- [x] Tasa vigente visible en la pestaña Hotel, solo consulta.
 - Cierre: pruebas **P3.1**.
 
 ### 3.2 Cierre de periodo y reportes
@@ -167,7 +167,7 @@ Detalle en `docs/PROPUESTA-FASE-2.5.md` y DECISIONES §2.21.
 - [ ] Instalación en cada hotel con su `.env`, su ICG y sus datos.
 - Cierre: pruebas **P3.5** en cada hotel.
 
-**Aceptación de la Fase 3 con el hotel** (alcance §8): tasa del día desde el API y manual; cierre de un periodo con reportes cuadrados contra los consumos en USD y Bs; tablero del hotel y del restaurante filtrados por rol. Entregable: los tres hoteles operando, con el primer periodo cerrado y sus reportes en cada uno.
+**Aceptación de la Fase 3 con el hotel** (alcance §8): tasa del día desde `COTIZACIONES` del ICG; cierre de un periodo con reportes cuadrados contra los consumos en USD y Bs; tablero del hotel y del restaurante filtrados por rol. Entregable: los tres hoteles operando, con el primer periodo cerrado y sus reportes en cada uno.
 
 ---
 

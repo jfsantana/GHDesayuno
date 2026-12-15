@@ -9,7 +9,7 @@ Fuente: documento de alcance §4 y arquitectura §5 (`G:\Mi unidad\Facturacion C
 ## 2. Administrador del hotel (menú de pestañas)
 | Pestaña | Reemplaza en `purisima` | Contenido |
 |---|---|---|
-| Hotel | Iglesias | Nombre, código, ciudad, logo. Remitente del correo, número y plantilla de WhatsApp, texto del mensaje al huésped, correo de alertas y correo del gerente (recibe los reportes de cierre). Estado de conexiones (ICG, correo, WhatsApp), **sin mostrar credenciales**. Tasa del día con su origen y registro manual |
+| Hotel | Iglesias | Nombre, código, ciudad, logo. Remitente del correo, número y plantilla de WhatsApp, texto del mensaje al huésped, correo de alertas y correo del gerente (recibe los reportes de cierre). Estado de conexiones (ICG, correo, WhatsApp), **sin mostrar credenciales**. Tasa del día con su origen (`COTIZACIONES` del ICG), solo consulta: nunca se registra a mano |
 | Periodos | Eventos | Periodos del año en curso (12), comidas entregadas por periodo, estado (Abierto o Cerrado, con la fecha de cierre automático); en cerrados, **Ver reportes**. Sin botón de cierre |
 | Restaurantes | Puestos | Lista con empresa, RIF, correo, usuarios y estado. Alta y edición; empresa, RIF y correo obligatorios. **Costos del restaurante:** por cada comida, el costo que se le paga (si se deja vacío, usa el costo base) |
 | Comidas | Productos | Nombre, tipo, **precio de venta USD** y **costo base USD**, versión vigente, estado. Editar precio o costo crea versión nueva |

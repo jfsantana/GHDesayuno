@@ -28,11 +28,7 @@ class TasaDelDia
             return $tasa;
         }
 
-        Cache::remember("tasa-icg:{$fecha}", now()->addMinutes(10), function () use ($dia) {
-            $this->traerDelIcg($dia);
-
-            return true;
-        });
+        $this->refrescar($dia);
 
         $tasa = TasaCambio::whereDate('fecha', '<=', $fecha)->orderByDesc('fecha')->first();
 
@@ -44,6 +40,41 @@ class TasaDelDia
         }
 
         return $tasa;
+    }
+
+    /** Pide al ICG la tasa de ese día a lo sumo cada 10 minutos. */
+    public function refrescar(CarbonImmutable $dia): void
+    {
+        Cache::remember("tasa-icg:{$dia->toDateString()}", now()->addMinutes(10), function () use ($dia) {
+            $this->traerDelIcg($dia);
+
+            return true;
+        });
+    }
+
+    /** Última tasa guardada hasta hoy, después de mirar el ICG (Fase 3.1). */
+    public function ultima(): ?TasaCambio
+    {
+        $hoy = CarbonImmutable::today();
+        $this->refrescar($hoy);
+
+        return TasaCambio::whereDate('fecha', '<=', $hoy->toDateString())->orderByDesc('fecha')->first();
+    }
+
+    /**
+     * Días que lleva la última tasa sin cambiar, o null si no hay ninguna. La alerta sale con más de
+     * `desayunos.tasa.dias_alerta` (3): COTIZACIONES dejó de recibir la tasa del BCV (DECISIONES §2.22).
+     */
+    public function diasSinActualizar(?TasaCambio $tasa): ?int
+    {
+        return $tasa ? (int) $tasa->fecha->startOfDay()->diffInDays(today()) : null;
+    }
+
+    public function vieja(?TasaCambio $tasa): bool
+    {
+        $dias = $this->diasSinActualizar($tasa);
+
+        return $dias === null || $dias > (int) config('desayunos.tasa.dias_alerta', 3);
     }
 
     /** Guarda la tasa del ICG (la de ese día o la última anterior) si todavía no está. */

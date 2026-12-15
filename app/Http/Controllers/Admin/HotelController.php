@@ -7,6 +7,7 @@ use App\Http\Requests\Admin\HotelRequest;
 use App\Models\Hotel;
 use App\Support\Auditoria\Auditor;
 use App\Support\Conexiones;
+use App\Support\Entregas\TasaDelDia;
 use App\Support\Marca;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Storage;
@@ -16,7 +17,7 @@ use Illuminate\View\View;
 /** Datos del hotel de la instalación. Sin credenciales: esas viven en el .env. */
 class HotelController extends Controller
 {
-    public function edit(): View
+    public function edit(TasaDelDia $tasas): View
     {
         $hotel = Hotel::actual() ?? abort(404);
 
@@ -24,6 +25,8 @@ class HotelController extends Controller
             'hotel' => $hotel,
             'logo' => Marca::de($hotel)->logo,
             'conexiones' => Conexiones::estado(),
+            'tasa' => $tasa = $tasas->ultima(),
+            'diasTasa' => $tasas->diasSinActualizar($tasa),
         ]);
     }
 

@@ -26,6 +26,7 @@ Registro de decisiones técnicas. Agregar al final con fecha; no borrar las ante
 
 ## 2.3 Tasa faltante: se usa la última registrada (2026-12-14)
 - Decisión del usuario. Si el día de la entrega no hay tasa (fin de semana, feriado o falla del API), el consumo usa la última tasa registrada. La entrega al huésped nunca se bloquea por la tasa. Alerta al administrador si la última tasa tiene más de 3 días.
+- **Reemplazado el 2026-12-15 (§2.20):** la tasa sale solo de `COTIZACIONES` del ICG, nunca a mano; sin ninguna tasa no se entrega.
 
 ## 2.4 Periodos: cierre automático al terminar el mes (2026-12-14)
 - Decisión del usuario. Los periodos sirven para los cortes de los restaurantes. Cada consumo queda marcado con el mes en que se entregó la comida, y el periodo se cierra solo el último día de cada mes a las 12:00 de la medianoche (00:00 del día 1), con sus reportes.
@@ -189,6 +190,7 @@ Detalle en `docs/PROPUESTA-FASE-2.4.md`.
   - se toma de `COTIZACIONES` del ICG (moneda dólar, `ICG_MONEDA_DOLAR`, `2` en GHINN) con el procedimiento firmado `sp_gh_tasa`, y se guarda con origen `ICG`;
   - si falta la del día, se usa la última; sin ninguna tasa, no se entrega;
   - reemplaza al API del BCV de la Fase 3.1;
+  - **nunca se registra a mano:** `COTIZACIONES` se alimenta directamente del BCV y rige todo el hotel (Jesús, 2026-12-15);
   - el cajero nunca ve montos.
 - **Rechazos nuevos registrados:** `FUERA_DE_HORARIO` y `SIN_DERECHO_HOY`. Sirven para atender reclamos ("no me dieron desayuno") y para que el gerente vea intentos raros.
 - **Contingencia sin sistema:** pasa a la Fase 2.5.
@@ -200,6 +202,12 @@ Detalle en `docs/PROPUESTA-FASE-2.5.md`.
 - **Plazo de 48 horas:** pasado el plazo, la línea se rechaza (`FUERA_DE_PLAZO`, motivo nuevo).
 - **Lo que tocaba ese día:** se cuenta con las habitaciones que estaban en el hotel ese día, aunque hoy ya hayan hecho check-out.
 - **Línea aceptada:** descuenta de lo del día al cargarla y queda `PENDIENTE`. Si el administrador la rechaza, ese desayuno vuelve a quedar disponible.
+
+## 2.22 Tasa solo del ICG y alerta de tasa vieja (Fase 3.1, confirmado por Jesús el 2026-12-15)
+- **La tasa nunca se registra a mano.** Sale solo de `COTIZACIONES` del ICG (dólar), que el hotel alimenta directamente del BCV y rige todo el hotel. No hay pantalla ni ruta para cargarla; se quitó `BCV_API_URL`.
+- **Alerta:** si la última tasa tiene **más de 3 días** (`desayunos.tasa.dias_alerta`), el administrador del hotel (y `admin_all`) ve un aviso arriba de todas sus pantallas: los consumos se siguen registrando con esa tasa y hay que revisar que el ICG reciba la del BCV. Con 3 días o menos, no hay aviso. Sin ninguna tasa, el aviso dice que no se puede entregar.
+- Para la alerta se mira el ICG a lo sumo cada 10 minutos (la misma lectura de la entrega), así que se va sola cuando `COTIZACIONES` recibe la tasa nueva.
+- La pestaña Hotel muestra la tasa vigente, su fecha y su origen, solo para consulta.
 
 ## 3. Equivalencias con `purisima`
 | purisima | GHDesayuno |

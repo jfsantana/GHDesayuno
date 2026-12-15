@@ -205,12 +205,14 @@ Cada fase de desarrollo de `docs/PLAN.md` se cierra cuando **todos** sus casos p
 ## P3.1 · Tasa de cambio
 | ID | Tipo | Caso | Resultado esperado | Estado |
 |---|---|---|---|---|
-| P3.1-01 | A | Lectura de la tasa del ICG (`COTIZACIONES`) | Se guarda con su fecha y origen `ICG`; los consumos del día la usan (se prueba en P2.4-16) | |
-| P3.1-02 | A | El ICG no tiene la tasa | El administrador registra la tasa con origen `USUARIO` y queda auditado | |
-| P3.1-03 | A | Dos tasas para el mismo día | La segunda se rechaza o reemplaza según la regla, nunca duplica | |
-| P3.1-04 | A | Consumo en un día sin tasa registrada | La entrega no se bloquea; el consumo usa la última tasa registrada y su `tasa_id` | |
-| P3.1-06 | A | Última tasa con más de 3 días | El administrador ve la alerta; con 3 días o menos, no | |
-| P3.1-05 | A | Costo Bs del consumo | Costo USD × tasa del día del consumo, redondeado a 2 decimales | |
+| P3.1-01 | A | Lectura de la tasa del ICG (`COTIZACIONES`) | Se guarda con su fecha y origen `ICG`; los consumos del día la usan (se prueba en P2.4-16) | OK |
+| P3.1-02 | A | Intentar registrar una tasa a mano | No existe la opción ni la ruta: la tasa solo sale de `COTIZACIONES` del ICG | OK |
+| P3.1-03 | A | Dos tasas para el mismo día | La segunda se rechaza o reemplaza según la regla, nunca duplica | OK |
+| P3.1-04 | A | Consumo en un día sin tasa registrada | La entrega no se bloquea; el consumo usa la última tasa registrada y su `tasa_id` | OK |
+| P3.1-05 | A | Costo Bs del consumo | Costo USD × tasa del día del consumo, redondeado a 2 decimales | OK |
+| P3.1-06 | A | Última tasa con más de 3 días | El administrador ve la alerta; con 3 días o menos, no; los demás roles nunca. Se va sola cuando llega la tasa nueva | OK |
+| P3.1-07 | A | Ninguna tasa en el ICG | La alerta dice que no se puede entregar; la pestaña Hotel dice que no hay tasa | OK |
+| P3.1-08 | M | Ver la tasa en Admin → Hotel y la alerta con una tasa vieja en la réplica | Tasa y fecha correctas; alerta visible solo para el administrador | OK (Jesús, 2026-12-15) |
 
 ## P3.2 · Cierre de periodo y reportes
 | ID | Tipo | Caso | Resultado esperado | Estado |
