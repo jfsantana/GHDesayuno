@@ -153,6 +153,20 @@ Detalle en `docs/PROPUESTA-FASE-2.1.md`.
 - **El QR lleva la dirección `/t/{token}`.** El cajero lo lee con su escáner (2.4) y el huésped, con la cámara del teléfono.
 - **Estado `CONSUMIDA`:** no aplica a la tarjeta de desayunos, porque sin tope total no se agota.
 
+## 2.18 Envío por correo y WhatsApp (Fase 2.2, aprobada por Jesús el 2026-12-15)
+Detalle en `docs/PROPUESTA-FASE-2.2.md`.
+- **Sin cola ni `queue:work`:** con Wamp no hay `supervisor`.
+  - El primer intento sale después de responder a recepción (`defer`).
+  - Los reintentos los hace `envios:procesar`, cada minuto con `schedule:run`, que se lanza con el programador de tareas de Windows.
+  - Espera creciente de 1, 5, 15, 60 y 240 minutos; `FALLIDO` al sexto intento.
+- **Destino del envío:** `envios.destino_cifrado` guarda el destino cifrado mientras está pendiente y se borra al terminar.
+- **QR del correo:** se genera en el servidor con `chillerlan/php-qrcode` (MIT) y GD, y va incrustado en el correo.
+- **WhatsApp:**
+  - el primer conector es WhatsApp Cloud API de Meta (`WHATSAPP_API_URL` y `WHATSAPP_TOKEN`), con la plantilla del hotel;
+  - sin configurar, los envíos de WhatsApp esperan sin gastar intentos.
+- **El mensaje no lleva el número de reserva.**
+- **Reintentos automáticos solo en producción** (pedido por Jesús el 2026-12-15): `envios:procesar` está programado únicamente con `APP_ENV=production`, porque en desarrollo se trabaja con una copia de los datos de producción. En el servidor local no se crea la tarea de Windows y los reintentos se lanzan a mano. El desvío de pruebas se mantiene igual.
+
 ## 3. Equivalencias con `purisima`
 | purisima | GHDesayuno |
 |---|---|

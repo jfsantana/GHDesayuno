@@ -12,6 +12,8 @@ use App\Models\ReservaRef;
 use App\Models\Tarjeta;
 use App\Models\TasaCambio;
 use App\Models\User;
+use App\Support\Envios\CanalWhatsapp;
+use App\Support\Envios\ProcesadorEnvios;
 use App\Support\Icg\ContactoAnterior;
 use App\Support\Icg\IcgFalso;
 use App\Support\Icg\IcgGateway;
@@ -37,6 +39,12 @@ class EmitirTarjetaTest extends TestCase
 
         // Día de la estadía 10→13 de diciembre, antes del cierre del desayuno.
         $this->travelTo('2026-12-11 08:00:00');
+
+        // La 2.1 prueba que los envíos quedan registrados; el envío en sí se prueba en la 2.2.
+        $this->app->instance(ProcesadorEnvios::class, new class(app(CanalWhatsapp::class)) extends ProcesadorEnvios
+        {
+            public function procesarVarios(iterable $ids): void {}
+        });
     }
 
     private function recepcion(): User

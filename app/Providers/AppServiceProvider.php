@@ -10,7 +10,9 @@ use App\Models\User;
 use App\Support\Auditoria\AuditarAcceso;
 use App\Support\Auditoria\AuditarModelo;
 use App\Support\Auditoria\AuditarUsuario;
+use App\Support\Envios\CanalWhatsapp;
 use App\Support\Envios\DesvioPruebas;
+use App\Support\Envios\WhatsappCloudApi;
 use App\Support\Icg\IcgGateway;
 use App\Support\Icg\IcgSqlServer;
 use App\Support\Marca;
@@ -30,6 +32,7 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(IcgGateway::class, IcgSqlServer::class);
+        $this->app->bind(CanalWhatsapp::class, WhatsappCloudApi::class);
     }
 
     /**

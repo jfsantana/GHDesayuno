@@ -10,6 +10,7 @@ use App\Models\Tarjeta;
 use App\Models\User;
 use App\Support\Auditoria\Auditor;
 use App\Support\Enmascarar;
+use App\Support\Envios\ProcesadorEnvios;
 use App\Support\Icg\ContactoIcg;
 use App\Support\Icg\IcgGateway;
 use App\Support\Icg\IcgNoDisponible;
@@ -18,6 +19,8 @@ use App\Support\Icg\ReservaInexistente;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
+
+use function Illuminate\Support\defer;
 
 /**
  * Emisión y reenvío de la tarjeta de desayunos en recepción (CLAUDE.md regla 5, DECISIONES §2.17).
@@ -106,6 +109,8 @@ class Emision
             throw new NoSePuedeEmitir('La reserva ya tiene una tarjeta activa. Puedes reenviarla.');
         }
 
+        $this->enviarDespues($tarjeta, Envio::ENVIO);
+
         return $tarjeta;
     }
 
@@ -143,6 +148,8 @@ class Emision
                 'telefono' => Enmascarar::telefono($telefono), 'correo' => Enmascarar::correo($correo),
             ], usuarioId: $usuario->id);
         });
+
+        $this->enviarDespues($tarjeta, Envio::REENVIO);
     }
 
     /**
@@ -211,6 +218,17 @@ class Emision
                 'tipo' => $tipo, 'estado' => Envio::PENDIENTE, 'solicitado_por' => $usuario->id,
             ]);
         }
+    }
+
+    /**
+     * Primer intento de los envíos recién creados, después de responder a recepción y fuera de la
+     * transacción (CLAUDE.md, Seguridad 5). Si falla, los reintentos los hace envios:procesar.
+     */
+    private function enviarDespues(Tarjeta $tarjeta, string $tipo): void
+    {
+        $ids = $tarjeta->envios()->where('estado', Envio::PENDIENTE)->where('tipo', $tipo)->whereNull('proximo_intento_en')->pluck('id')->all();
+
+        defer(fn () => app(ProcesadorEnvios::class)->procesarVarios($ids));
     }
 
     /** Código y token nuevos; si el código ya existe (muy improbable), se intenta otro. */

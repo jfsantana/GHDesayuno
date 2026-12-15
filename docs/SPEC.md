@@ -58,7 +58,17 @@ Dos pestañas: **Emitir tarjeta** y **Buscar tarjeta**. Sin tablero. El sistema 
   - **Solicitar anulación** (pide motivo).
 
 ## 4. Mensaje al huésped (correo y WhatsApp)
-Nombre del hotel, saludo con el nombre del titular de la reserva, número de reserva, QR, código legible, comidas incluidas con cantidad, vigencia y la frase "Muéstrala en el restaurante del hotel que prefieras". WhatsApp usa la plantilla aprobada por el proveedor.
+**Correo** (remitente: nombre y correo del hotel; asunto "Su tarjeta de desayuno · {hotel}"):
+- nombre del hotel y saludo con el nombre del titular;
+- **QR** incrustado como imagen y código de 6 caracteres;
+- vigencia, desayunos por día y horario del desayuno;
+- el mensaje al huésped que configura el hotel;
+- la frase "Muéstrala en el restaurante del hotel que prefieras";
+- un botón **Ver mi tarjeta**, que abre la página de consulta (`/t/{token}`).
+
+Sin número de reserva, teléfono ni correo.
+
+**WhatsApp:** usa la plantilla aprobada del hotel, con el nombre del titular, el código, la vigencia y el enlace a la página de consulta. El primer conector es WhatsApp Cloud API de Meta; si el cliente elige otro proveedor, se agrega su conector.
 
 ## 5. Restaurante
 ### 5.1 Cajero

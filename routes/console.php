@@ -1,11 +1,13 @@
 <?php
 
 use App\Support\Enmascarar;
+use App\Support\Envios\ProcesadorEnvios;
 use App\Support\Icg\IcgGateway;
 use App\Support\Icg\IcgNoDisponible;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schedule;
 use Illuminate\Support\Str;
 
 Artisan::command('inspire', function () {
@@ -64,3 +66,14 @@ Artisan::command('icg:reserva {numero}', function (IcgGateway $icg, string $nume
 
     return 0;
 })->purpose('Consulta una reserva del ICG por la puerta controlada (contacto enmascarado)');
+
+/*
+| Fase 2.2 (DECISIONES §2.18): reintenta los envíos pendientes a los que ya les toca.
+| Lo corre schedule:run cada minuto (tarea programada de Windows).
+*/
+Artisan::command('envios:procesar', function (ProcesadorEnvios $procesador) {
+    $this->info('Envíos procesados: '.$procesador->pendientes());
+})->purpose('Envía o reintenta los correos y WhatsApp pendientes');
+
+// Solo en production: en desarrollo se trabaja con una copia de producción y los reintentos se lanzan a mano.
+Schedule::command('envios:procesar')->everyMinute()->withoutOverlapping(5)->environments(['production']);

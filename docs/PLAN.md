@@ -95,11 +95,12 @@ Objetivo: el sistema consulta reservas y huéspedes de la réplica por la puerta
 - [x] Página del huésped `/t/{token}`, solo consulta.
 - Cierre: pruebas **P2.1**.
 
-### 2.2 Envío por correo y WhatsApp
-- [ ] Filas en `envios` por canal y jobs con reintentos de espera creciente.
-- [ ] Correo con QR y WhatsApp con la plantilla del hotel; canales independientes.
-- [ ] Desvío obligatorio a destinos de prueba fuera de `production`.
-- [ ] Programador de tareas procesando la cola.
+### 2.2 Envío por correo y WhatsApp (DECISIONES §2.18)
+- [x] Primer intento después de responder a recepción. Reintentos con `envios:procesar` cada minuto y espera creciente (1, 5, 15, 60 y 240 min); `FALLIDO` al sexto intento.
+- [x] Correo con el QR incrustado (`chillerlan/php-qrcode`) y WhatsApp por WhatsApp Cloud API de Meta con la plantilla del hotel; canales independientes.
+- [x] Desvío obligatorio a destinos de prueba fuera de `production`.
+- [x] `destino_cifrado` se borra al terminar el envío.
+- [x] Tarea programada de Windows para `schedule:run`: se crea al instalar en producción, nunca en el servidor local.
 - Cierre: pruebas **P2.2**.
 
 ### 2.3 Buscar, reenviar y anular

@@ -25,12 +25,13 @@ class Envio extends Model
     protected $hidden = ['destino_cifrado'];
 
     protected $fillable = [
-        'tarjeta_id', 'canal', 'destino_enmascarado', 'destino_cifrado', 'tipo', 'estado', 'intentos', 'ultimo_error', 'enviado_en', 'solicitado_por',
+        'tarjeta_id', 'canal', 'destino_enmascarado', 'destino_cifrado', 'tipo', 'estado', 'intentos', 'proximo_intento_en', 'ultimo_error', 'enviado_en', 'solicitado_por',
     ];
 
     protected $casts = [
         'destino_cifrado' => 'encrypted',
         'intentos' => 'integer',
+        'proximo_intento_en' => 'datetime',
         'enviado_en' => 'datetime',
     ];
 

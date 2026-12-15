@@ -118,14 +118,18 @@ Cada fase de desarrollo de `docs/PLAN.md` se cierra cuando **todos** sus casos p
 ## P2.2 · Envío por correo y WhatsApp
 | ID | Tipo | Caso | Resultado esperado | Estado |
 |---|---|---|---|---|
-| P2.2-01 | A | Emisión de una tarjeta | Se crean 2 filas en `envios` (correo y WhatsApp) en `PENDIENTE` y 2 jobs | |
-| P2.2-02 | A | Job de correo exitoso | `ENVIADO`, `enviado_en` lleno; el correo lleva QR, código, comidas, vigencia y nombre del hotel | |
-| P2.2-03 | A | WhatsApp falla y el correo no | Correo `ENVIADO`; WhatsApp reintenta con espera creciente y guarda `ultimo_error` | |
-| P2.2-04 | A | WhatsApp agota los reintentos | `FALLIDO`, visible para recepción | |
-| P2.2-05 | A | El envío ocurre fuera de la transacción de emisión | Si el proveedor falla, la tarjeta ya existe y no se revierte | |
-| P2.2-06 | A | `APP_ENV` distinto de `production` | Todo envío va al destino de desvío | |
-| P2.2-07 | M | Sin internet en el equipo: emitir una tarjeta y luego reconectar | La emisión funciona; los envíos salen al volver la conexión | |
-| P2.2-08 | M | Recibir en el buzón y el número de prueba | El QR se ve y se lee con la pantalla del cajero; el texto usa la plantilla del hotel | |
+| P2.2-01 | A | Emisión de una tarjeta | 2 filas en `envios` (correo y WhatsApp) y un intento de cada una después de responder; la emisión no espera al proveedor | OK |
+| P2.2-02 | A | Correo exitoso | `ENVIADO`, `enviado_en` lleno, `destino_cifrado` borrado. El correo lleva el QR incrustado, el código, la vigencia, los desayunos por día, el horario, el nombre del hotel y el enlace a `/t/{token}` | OK |
+| P2.2-03 | A | WhatsApp falla y el correo no | Correo `ENVIADO`; WhatsApp sigue `PENDIENTE` con `ultimo_error`, `intentos` 1 y próximo intento en 1 minuto | OK |
+| P2.2-04 | A | Esperas crecientes y agotamiento | Esperas de 1, 5, 15, 60 y 240 minutos; al sexto intento fallido queda `FALLIDO` y se borra `destino_cifrado` | OK |
+| P2.2-05 | A | El envío ocurre fuera de la transacción de emisión | Si el proveedor falla, la tarjeta ya existe y no se revierte | OK |
+| P2.2-06 | A | `APP_ENV` distinto de `production` | Todo correo va a `MAIL_DESVIO_PRUEBAS` y todo WhatsApp a `WHATSAPP_DESVIO_PRUEBAS`; sin desvío de WhatsApp, no se envía | OK |
+| P2.2-07 | M | Sin internet: emitir una tarjeta y luego reconectar | La emisión funciona; los envíos salen solos con `envios:procesar` al volver la conexión | Al instalar en producción |
+| P2.2-08 | M | Recibir en el buzón de prueba | El QR se ve en Gmail y abre la página del huésped; el texto está en español | OK |
+| P2.2-09 | A | WhatsApp sin proveedor configurado | Sigue `PENDIENTE` con el error "WhatsApp sin configurar", sin gastar intentos; sale cuando se configura | OK |
+| P2.2-10 | A | Datos que nunca salen | El correo y el WhatsApp no llevan el número de reserva, el teléfono ni el correo del huésped | OK |
+| P2.2-11 | A | Tarjeta anulada antes de enviarse | El envío queda `FALLIDO` con el motivo y no se manda | OK |
+| P2.2-12 | A | Conector de Meta | Arma el mensaje de plantilla con número internacional (`0424…` → `58424…`), idioma `es` y las 4 variables; si el proveedor responde con error, se guarda el error | OK |
 
 ## P2.3 · Buscar, reenviar y anular
 | ID | Tipo | Caso | Resultado esperado | Estado |

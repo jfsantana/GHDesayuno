@@ -25,6 +25,28 @@ return [
     ],
 
     /*
+    | Envíos (DECISIONES §2.18): minutos de espera tras cada intento fallido. Al agotar la lista,
+    | el siguiente fallo deja el envío FALLIDO (1 + 5 esperas = 6 intentos).
+    */
+    'envios' => [
+        'esperas_minutos' => [1, 5, 15, 60, 240],
+        // Sin proveedor o sin destino de prueba, se vuelve a mirar en este tiempo sin gastar intentos.
+        'espera_sin_configurar_minutos' => 60,
+    ],
+
+    /*
+    | WhatsApp Cloud API de Meta. La URL incluye el id del número (…/v21.0/{phone_number_id}/messages)
+    | y el token va solo en el .env. La plantilla y el número del hotel están en Admin → Hotel.
+    */
+    'whatsapp' => [
+        'api_url' => env('WHATSAPP_API_URL'),
+        'token' => env('WHATSAPP_TOKEN'),
+        'idioma' => env('WHATSAPP_IDIOMA', 'es'),
+        // Para números locales que empiezan por 0 (0424… → 58424…).
+        'codigo_pais' => env('WHATSAPP_CODIGO_PAIS', '58'),
+    ],
+
+    /*
     | Acceso: tras `intentos` claves erradas seguidas, el usuario queda bloqueado `bloqueo_minutos`.
     | El cierre por inactividad lo da SESSION_LIFETIME (minutos).
     */
