@@ -1,5 +1,5 @@
 {{-- Pestañas de la administración del hotel. --}}
-<nav aria-label="Administración" class="grid grid-cols-4 gap-1 rounded-2xl border border-stone-200 bg-white p-1.5 shadow-sm sm:grid-cols-7">
+<nav aria-label="Administración" class="grid grid-cols-4 gap-1 rounded-2xl border border-stone-200 bg-white p-1.5 shadow-sm sm:grid-cols-8">
     @foreach (\App\Support\Menu::administracion() as $opcion)
         <a href="{{ route($opcion['ruta']) }}"
            @class([

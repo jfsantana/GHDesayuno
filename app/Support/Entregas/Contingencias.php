@@ -1,0 +1,204 @@
+<?php
+
+namespace App\Support\Entregas;
+
+use App\Models\Consumo;
+use App\Models\Contingencia;
+use App\Models\EscaneoRechazado;
+use App\Models\Hotel;
+use App\Models\Periodo;
+use App\Models\Tarjeta;
+use App\Models\User;
+use App\Support\Auditoria\Auditor;
+use App\Support\Icg\ReservaIcg;
+use App\Support\Tarjetas\NoSePuedeEmitir;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+
+/**
+ * Contingencia sin sistema (SPEC §9b, DECISIONES §2.21): el administrativo del restaurante carga la
+ * planilla y el administrador del hotel aprueba o rechaza cada línea.
+ */
+class Contingencias
+{
+    public const PLAZO_HORAS = 48;
+
+    public function __construct(
+        private readonly Entrega $entrega,
+        private readonly TasaDelDia $tasas,
+    ) {}
+
+    /**
+     * Valida y registra cada línea por separado.
+     *
+     * @param  list<array{fecha: string, hora: string, codigo: string, cantidad: int}>  $lineas
+     * @return list<array{linea: int, codigo: string, aceptada: bool, motivo: ?string, mensaje: string}>
+     */
+    public function cargar(array $lineas, User $usuario): array
+    {
+        $resultados = [];
+
+        foreach (array_values($lineas) as $i => $linea) {
+            $resultados[] = ['linea' => $i + 1, 'codigo' => Str::upper(trim($linea['codigo']))] + $this->cargarUna($linea, $usuario);
+        }
+
+        return $resultados;
+    }
+
+    public function aprobar(Contingencia $contingencia, User $usuario): void
+    {
+        $this->decidir($contingencia, function (Contingencia $c) use ($usuario) {
+            $hotel = Hotel::actual();
+            $c->update(['estado' => Contingencia::APROBADO, 'decidido_por' => $usuario->id, 'decidido_en' => now()]);
+
+            foreach ($c->consumos()->with('periodo')->get() as $consumo) {
+                // Lo aprobado de un mes ya cerrado entra en el periodo en curso ("Contingencia AAAA-MM").
+                $periodo = $consumo->periodo->estaCerrado() ? Periodo::actual($hotel) : $consumo->periodo;
+                $consumo->update(['estado_aprobacion' => Consumo::APROBADO, 'aprobado_por' => $usuario->id, 'aprobado_en' => now(), 'periodo_id' => $periodo->id]);
+            }
+
+            Auditor::registrar('CONTINGENCIA_APROBADA', $c, despues: ['cantidad' => $c->cantidad, 'entregado_en' => $c->entregado_en->format('Y-m-d H:i')], usuarioId: $usuario->id);
+        });
+    }
+
+    public function rechazar(Contingencia $contingencia, User $usuario): void
+    {
+        $this->decidir($contingencia, function (Contingencia $c) use ($usuario) {
+            $c->update(['estado' => Contingencia::RECHAZADO, 'decidido_por' => $usuario->id, 'decidido_en' => now()]);
+            $c->consumos()->update(['estado_aprobacion' => Consumo::RECHAZADO, 'aprobado_por' => $usuario->id, 'aprobado_en' => now()]);
+            // Esos desayunos vuelven a quedar disponibles ese día.
+            Tarjeta::findOrFail($c->tarjeta_id)->lineas()->firstOrFail()->decrement('consumidos', $c->cantidad);
+
+            Auditor::registrar('CONTINGENCIA_RECHAZADA', $c, despues: ['cantidad' => $c->cantidad, 'entregado_en' => $c->entregado_en->format('Y-m-d H:i')], usuarioId: $usuario->id);
+        });
+    }
+
+    /** @return array{aceptada: bool, motivo: ?string, mensaje: string} */
+    private function cargarUna(array $linea, User $usuario): array
+    {
+        $momento = CarbonImmutable::parse($linea['fecha'].' '.$linea['hora'], config('app.timezone'));
+        $cantidad = (int) $linea['cantidad'];
+        $codigo = $linea['codigo'];
+
+        if ($momento->isFuture() || $momento->lt(now()->subHours(self::PLAZO_HORAS))) {
+            return $this->registrarRechazo(EscaneoRechazado::FUERA_DE_PLAZO, $momento->isFuture() ? 'La fecha y hora son futuras.' : 'Pasaron más de 48 horas desde la entrega.', $codigo, null, $momento, $cantidad, $usuario);
+        }
+
+        $tarjeta = preg_match('/^['.Tarjeta::ALFABETO_CODIGO.']{6}$/', Str::upper(preg_replace('/[\s-]+/', '', $codigo))) ? $this->entrega->buscar($codigo) : null;
+
+        if (! $tarjeta) {
+            return $this->registrarRechazo(EscaneoRechazado::INEXISTENTE, 'No existe ninguna tarjeta con ese código.', $codigo, null, $momento, $cantidad, $usuario);
+        }
+
+        [$reserva] = $this->entrega->reserva($tarjeta);
+
+        if ($rechazo = $this->rechazo($tarjeta, $reserva, $momento, $cantidad)) {
+            return $this->registrarRechazo($rechazo[0], $rechazo[1], $codigo, $tarjeta, $momento, $cantidad, $usuario);
+        }
+
+        try {
+            $tasa = $this->tasas->para($momento->startOfDay());
+        } catch (SinTasa $e) {
+            return ['aceptada' => false, 'motivo' => null, 'mensaje' => $e->getMessage()];
+        }
+
+        return DB::transaction(function () use ($tarjeta, $reserva, $momento, $cantidad, $codigo, $tasa, $usuario) {
+            // Bloqueo de la tarjeta: lo del día se cuenta otra vez con la fila bloqueada.
+            $tarjeta = Tarjeta::with('lineas.producto')->whereKey($tarjeta->id)->lockForUpdate()->firstOrFail();
+
+            if ($rechazo = $this->rechazo($tarjeta, $reserva, $momento, $cantidad)) {
+                return $this->registrarRechazo($rechazo[0], $rechazo[1], $codigo, $tarjeta, $momento, $cantidad, $usuario);
+            }
+
+            $linea = $tarjeta->lineas->firstOrFail();
+            $restaurante = $usuario->restaurante;
+            $costo = $restaurante->costoDe($linea->producto);
+            $periodo = Periodo::delMes(Hotel::actual(), Carbon::parse($momento->toDateTimeString()));
+            $contingencia = Contingencia::create([
+                'tarjeta_id' => $tarjeta->id, 'restaurante_id' => $restaurante->id, 'entregado_en' => $momento,
+                'cantidad' => $cantidad, 'estado' => Contingencia::PENDIENTE, 'cargado_por' => $usuario->id,
+            ]);
+
+            for ($i = 0; $i < $cantidad; $i++) {
+                Consumo::create([
+                    'tarjeta_linea_id' => $linea->id, 'periodo_id' => $periodo->id, 'restaurante_id' => $restaurante->id,
+                    'producto_id' => $linea->producto_id, 'precio_venta_usd' => $linea->precio_venta_usd, 'costo_usd' => $costo,
+                    'tasa_id' => $tasa->id, 'costo_bs' => Entrega::bolivares($costo, (string) $tasa->tasa), 'escaneado_por' => null,
+                    'entregado_en' => $momento, 'escaneado_en' => now(), 'operacion' => (string) Str::uuid(), 'contingencia_id' => $contingencia->id,
+                    'origen' => Consumo::CONTINGENCIA, 'estado_aprobacion' => Consumo::PENDIENTE, 'cargado_por' => $usuario->id,
+                ]);
+            }
+
+            $linea->increment('consumidos', $cantidad);
+            Auditor::registrar('CONTINGENCIA_CARGADA', $contingencia, despues: ['codigo' => $tarjeta->codigo, 'cantidad' => $cantidad, 'entregado_en' => $momento->format('Y-m-d H:i')], usuarioId: $usuario->id);
+
+            return ['aceptada' => true, 'motivo' => null, 'mensaje' => "Aceptada: {$cantidad} desayuno(s), pendiente(s) de aprobación."];
+        });
+    }
+
+    /** @return array{0: string, 1: string}|null En el orden de PROPUESTA-FASE-2.5. */
+    private function rechazo(Tarjeta $tarjeta, ?ReservaIcg $reserva, CarbonImmutable $momento, int $cantidad): ?array
+    {
+        $hotel = Hotel::actual();
+        $dia = $momento->startOfDay();
+
+        if ($tarjeta->estado === Tarjeta::ANULADA && ($tarjeta->anulada_en === null || $tarjeta->anulada_en->lte($momento))) {
+            return [EscaneoRechazado::ANULADO, 'En esa fecha y hora la tarjeta ya estaba anulada.'];
+        }
+
+        if ($tarjeta->anulacion_solicitada_en?->lte($momento) && in_array($tarjeta->estado, [Tarjeta::ANULACION_SOLICITADA, Tarjeta::ANULADA], true)) {
+            return [EscaneoRechazado::EN_ANULACION, 'En esa fecha y hora la tarjeta tenía la anulación solicitada.'];
+        }
+
+        if ($hotel && ! $hotel->desayunoAbierto($momento)) {
+            return [EscaneoRechazado::FUERA_DE_HORARIO, 'La hora está fuera del horario del desayuno ('.$hotel->horarioDesayuno().').'];
+        }
+
+        if ($dia->lt($tarjeta->valido_desde) || $dia->gt($tarjeta->valido_hasta)) {
+            return [EscaneoRechazado::VENCIDO, 'La fecha está fuera de la vigencia de la tarjeta.'];
+        }
+
+        $tocaban = $reserva?->desayunosQueTocaban($dia, $hotel?->desayuno_cierre ?? '10:30') ?? 0;
+
+        if ($tocaban === 0) {
+            return [EscaneoRechazado::SIN_DERECHO_HOY, 'Ese día no le tocaba desayuno.'];
+        }
+
+        $entregados = Consumo::whereIn('tarjeta_linea_id', $tarjeta->lineas()->pluck('id'))
+            ->where('estado_aprobacion', '!=', Consumo::RECHAZADO)->whereDate('entregado_en', $dia->toDateString())->count();
+        $quedaban = max(0, $tocaban - $entregados);
+
+        if ($cantidad > $quedaban) {
+            return [EscaneoRechazado::AGOTADO, "Ese día solo le quedaba(n) {$quedaban} de {$tocaban}."];
+        }
+
+        return null;
+    }
+
+    private function registrarRechazo(string $motivo, string $mensaje, string $codigo, ?Tarjeta $tarjeta, CarbonImmutable $momento, int $cantidad, User $usuario): array
+    {
+        EscaneoRechazado::create([
+            'codigo_leido' => mb_substr(trim($codigo), 0, 100), 'motivo' => $motivo, 'origen' => EscaneoRechazado::CONTINGENCIA,
+            'entregado_en' => $momento, 'cantidad' => $cantidad, 'tarjeta_id' => $tarjeta?->id,
+            'restaurante_id' => $usuario->restaurante_id, 'usuario_id' => $usuario->id, 'momento' => now(),
+        ]);
+
+        return ['aceptada' => false, 'motivo' => $motivo, 'mensaje' => $mensaje];
+    }
+
+    /** Aprueba o rechaza con la fila bloqueada: una línea se decide una sola vez. */
+    private function decidir(Contingencia $contingencia, callable $cambio): void
+    {
+        DB::transaction(function () use ($contingencia, $cambio) {
+            $fila = Contingencia::whereKey($contingencia->id)->lockForUpdate()->firstOrFail();
+
+            if ($fila->estado !== Contingencia::PENDIENTE) {
+                throw new NoSePuedeEmitir('Esa entrega de contingencia ya fue decidida.');
+            }
+
+            $cambio($fila);
+        });
+    }
+}

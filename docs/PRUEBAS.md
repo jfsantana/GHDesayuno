@@ -183,14 +183,22 @@ Cada fase de desarrollo de `docs/PLAN.md` se cierra cuando **todos** sus casos p
 ## P2.5 · Contingencia sin sistema
 | ID | Tipo | Caso | Resultado esperado | Estado |
 |---|---|---|---|---|
-| P2.5-01 | A | Cargar entregas de contingencia válidas | Consumos con fecha y tasa reales, origen `CONTINGENCIA`, estado `PENDIENTE`; descuentan lo del día; no suman al corte | |
-| P2.5-02 | A | Administrador aprueba las entregas de contingencia | Pasan a `APROBADO` y suman al corte del periodo de su fecha | |
-| P2.5-03 | A | Línea de contingencia sin desayuno pendiente ese día o con fecha fuera de la vigencia | Rechazada y registrada | |
-| P2.5-04 | A | Administrador rechaza una entrega de contingencia | Pasa a `RECHAZADO` y lo del día vuelve a quedar disponible | |
-| P2.5-05 | A | Contingencia del día del check-out cargada al día siguiente, con la tarjeta ya `VENCIDA` | Aceptada: la fecha está dentro de la vigencia | |
-| P2.5-06 | A | Carga de contingencia después de 48 horas | Rechazada | |
-| P2.5-07 | A | Contingencia del último día del mes aprobada después del cierre | No está en el reporte del mes cerrado; entra en el periodo en curso como "Contingencia AAAA-MM" con su fecha y tasa reales | |
-| P2.5-08 | M | Imprimir la planilla de contingencia | Sale en PDF con los campos de la planilla | |
+| P2.5-01 | A | Cargar líneas válidas | Un consumo por desayuno, origen `CONTINGENCIA`, `PENDIENTE`, con la fecha y hora reales, el periodo y la tasa de esa fecha y el restaurante del administrativo; descuentan lo de ese día | OK |
+| P2.5-02 | A | El administrador aprueba una línea | Pasa a `APROBADO`, con quién y cuándo; auditado | OK |
+| P2.5-03 | A | Línea con más desayunos de los que le quedaban ese día (código usado dos veces) | `AGOTADO`; rechazo registrado con origen `CONTINGENCIA`; no descuenta | OK |
+| P2.5-04 | A | El administrador rechaza una línea | Pasa a `RECHAZADO` y esos desayunos vuelven a quedar disponibles ese día | OK |
+| P2.5-05 | A | Entrega del día del check-out cargada al día siguiente, con la tarjeta ya `VENCIDA` | Aceptada: la fecha está dentro de la vigencia | OK |
+| P2.5-06 | A | Línea con más de 48 horas, o con fecha y hora futuras | `FUERA_DE_PLAZO`; rechazo registrado | OK |
+| P2.5-07 | A | Línea de un periodo ya cerrado aprobada después | Entra en el periodo en curso; la fecha y la tasa siguen siendo las reales | OK |
+| P2.5-08 | A | Descargar la planilla | PDF en blanco con hotel, restaurante, horario y las columnas; sin datos de huéspedes ni columna "comida" | OK |
+| P2.5-09 | A | Línea con hora fuera del horario del desayuno | `FUERA_DE_HORARIO`; rechazo registrado | OK |
+| P2.5-10 | A | Línea de una tarjeta anulada, o con anulación solicitada, en esa fecha y hora | `ANULADO` o `EN_ANULACION`. Si se anuló después de la entrega, se acepta | OK |
+| P2.5-11 | A | Línea con fecha fuera de la vigencia, código inexistente o un día sin derecho (antes del check-in) | `VENCIDO`, `INEXISTENTE` o `SIN_DERECHO_HOY`; rechazo registrado | OK |
+| P2.5-12 | A | Varias líneas en una carga, unas válidas y otras no | Cada línea se acepta o se rechaza por separado | OK |
+| P2.5-13 | A | Un huésped que ya hizo check-out, con entrega de un día anterior de su estadía | Aceptada: ese día estaba en el hotel | OK |
+| P2.5-14 | A | Otros roles intentan cargar o aprobar; un administrativo intenta ver otro restaurante | 403; solo ve y carga lo de su restaurante | OK |
+| P2.5-15 | A | Listas de líneas cargadas, pendientes y rechazos | Se paginan en el servidor | OK |
+| P2.5-16 | M | Imprimir la planilla, cargarla y aprobarla en pantalla | Flujo completo sin errores | OK (Jesús, 2026-12-15) |
 
 **Aceptación Fase 2 (hotel):** P2.1-01 a 03, P2.1-06, P2.2-02 y 03, P2.3-02 y P2.4-01 a 08 demostrados en GHINN, y **una semana** de operación real sin entregas por encima de lo vendido (consulta de control: ninguna línea con `consumidos > cantidad` y total de consumos = suma de `consumidos`).
 

@@ -125,9 +125,10 @@ Detalle en `docs/PROPUESTA-FASE-2.4.md` y DECISIONES §2.20.
 - Cierre: pruebas **P2.4**.
 
 ### 2.5 Contingencia sin sistema (SPEC §9b)
-- [ ] Planilla PDF de contingencia.
-- [ ] Carga de las entregas en 48 h por el administrativo del restaurante.
-- [ ] Aprobación del administrador del hotel antes del corte.
+Detalle en `docs/PROPUESTA-FASE-2.5.md` y DECISIONES §2.21.
+- [x] Planilla PDF en blanco (dompdf), sin datos de huéspedes y solo con desayunos.
+- [x] Carga de las entregas en 48 h por el administrativo del restaurante, línea por línea, con los rechazos registrados (incluido `FUERA_DE_PLAZO`).
+- [x] Aprobación o rechazo del administrador del hotel; lo aprobado de un periodo cerrado entra en el periodo en curso.
 - Cierre: pruebas **P2.5**.
 
 **Aceptación de la Fase 2 con el hotel** (alcance §8): venta con reserva válida e inválida; corrección de contacto reflejada en el ICG; envío por ambos canales; búsqueda por número de reserva y reenvío con el mismo QR; lectura de cada resultado, incluidas dos lecturas simultáneas. Entregable: GHINN generando y leyendo tarjetas reales **una semana** sin entregas por encima de lo vendido.

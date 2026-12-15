@@ -21,8 +21,9 @@ Este documento sirve para retomar el trabajo, con Claude o sin él, sin depender
 | 2.2 | Envío por correo (QR incrustado, Gmail) y WhatsApp (conector de Meta, sin proveedor todavía); reintentos con espera creciente, solo automáticos en producción; desvío fuera de producción | `fase-2.2` | `pruebas/fase-2.2/` |
 | 2.3 | Buscar tarjeta por reserva o código, reenvío por correo, WhatsApp o ambos, anulación con aprobación del administrador, y `tarjetas:revisar-icg` cada 15 min en producción (anula, vence tras el check-out, reenvía por cambios, avisa) | `fase-2.3` | `pruebas/fase-2.3/` |
 | 2.4 | Pantalla del cajero: lectura por QR, código o lector USB; entrega con selector de cantidad, bloqueo y `operacion` única; tasa del día desde `COTIZACIONES` del ICG (`sp_gh_tasa`); 7 motivos de rechazo registrados | `fase-2.4` | `pruebas/fase-2.4/` |
+| 2.5 | Contingencia sin sistema: planilla PDF en blanco (dompdf), carga de líneas en 48 h por el administrativo del restaurante con 8 motivos de rechazo, y aprobación o rechazo del administrador del hotel | `fase-2.5` | `pruebas/fase-2.5/` |
 
-Repositorio: https://github.com/jfsantana/GHDesayuno, rama `main`. Pruebas automáticas: **158 de 158 en verde** (correr con `XDEBUG_MODE=off`, ver §5).
+Repositorio: https://github.com/jfsantana/GHDesayuno, rama `main`. Pruebas automáticas: **173 de 173 en verde** (correr con `XDEBUG_MODE=off`, ver §5).
 
 ### Fase 1.4 en pocas palabras
 - **Tablas del ICG:**
@@ -64,12 +65,13 @@ Repositorio: https://github.com/jfsantana/GHDesayuno, rama `main`. Pruebas autom
 - **Pregunta 2 o 3 (contacto):** `ContactoIcg` y `sp_gh_contacto`. Al cambiar un procedimiento hay que volver a correr `02_firma.sql`.
 - **Pregunta 9 (hotel y serie):** solo el `.env`.
 
-## 3. Siguiente paso: Fase 2.5, contingencia sin sistema
+## 3. Siguiente paso: aceptación de la Fase 2 y Fase 3
 
-Se arranca cuando Jesús lo indique. Antes hay que confirmar el proceso con él. Según SPEC §9b y PRUEBAS P2.5:
-- **Planilla PDF** que el cajero usa cuando el sistema no responde.
-- **Carga de la planilla** por el administrativo del restaurante dentro de las 48 horas, validando la vigencia y lo que le quedaba ese día.
-- **Aprobación o rechazo** del administrador del hotel antes del corte.
+**La Fase 2 está completa** (2.1 a 2.5).
+- **Aceptación con el hotel** (`docs/PLAN.md`, Fase 2): demostrar en GHINN los casos de P2.1 a P2.4 indicados en PRUEBAS y operar **una semana** sin entregas por encima de lo que toca. Necesita el pase a producción de GHINN (§6).
+- **Fase 3**, cuando Jesús lo indique; antes hay que confirmar el proceso con él:
+  - **3.1 Tasa de cambio:** la lectura del ICG ya está (2.4). Falta el registro manual de respaldo y la alerta de tasa con más de 3 días.
+  - **3.2 Cierre del periodo y reportes:** cierre automático del mes y reportes en PDF (ya está dompdf). Incluye cómo entra lo aprobado de contingencia después del cierre.
 
 **Pendientes fuera del código:**
 - **WhatsApp:** definir el proveedor con el cliente. Para Meta hace falta `WHATSAPP_API_URL`, `WHATSAPP_TOKEN` y la plantilla aprobada en Admin → Hotel. En desarrollo, además, `WHATSAPP_DESVIO_PRUEBAS`.
@@ -121,7 +123,7 @@ C:\wamp64\bin\php\php8.3.14\php.exe artisan icg:probar
 C:\wamp64\bin\php\php8.3.14\php.exe artisan icg:reserva 44520
 ```
 Resultado esperado:
-- `artisan test`: 158 pruebas en verde. Con Xdebug activo, PHP se cae (segmentation fault) en P2.2-05; por eso `XDEBUG_MODE=off`.
+- `artisan test`: 173 pruebas en verde. Con Xdebug activo, PHP se cae (segmentation fault) en P2.2-05; por eso `XDEBUG_MODE=off`.
 - Si se cambian clases de Tailwind en las vistas, correr `npm run build`.
 - `icg:probar`: "ICG responde. Base: GH_DESAYUNO_ICG. Cuenta: gh_desayunos_lectura."
 - `icg:reserva`: la reserva, con sus habitaciones, si desayuna hoy y el contacto enmascarado.

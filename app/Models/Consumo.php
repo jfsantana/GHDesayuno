@@ -20,7 +20,7 @@ class Consumo extends Model
 
     protected $fillable = [
         'tarjeta_linea_id', 'periodo_id', 'restaurante_id', 'producto_id', 'precio_venta_usd', 'costo_usd', 'tasa_id',
-        'costo_bs', 'escaneado_por', 'entregado_en', 'escaneado_en', 'operacion', 'origen', 'estado_aprobacion',
+        'costo_bs', 'escaneado_por', 'entregado_en', 'escaneado_en', 'operacion', 'contingencia_id', 'origen', 'estado_aprobacion',
         'cargado_por', 'aprobado_por', 'aprobado_en',
     ];
 

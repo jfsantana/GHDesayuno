@@ -122,12 +122,12 @@ Pantalla **solo del gerente del hotel** (`gerente_hotel`): periodo cerrado que s
 
 ## 9b. Contingencia sin sistema (aprobada por el usuario, 2026-12-14)
 Si el portal no responde en un restaurante:
-1. El cajero usa la **planilla de contingencia** (PDF que el sistema imprime con anticipación): fecha, hora, **código de 6 caracteres** de la tarjeta (el huésped lo tiene en su correo o WhatsApp aunque no cargue el QR), comida, cantidad y firma del cajero.
+1. El cajero usa la **planilla de contingencia** (PDF que el sistema imprime con anticipación): fecha, hora, **código de 6 caracteres** de la tarjeta (el huésped lo tiene en su correo o WhatsApp aunque no cargue el QR), cantidad de desayunos y firma del cajero. Va en blanco, sin datos de huéspedes.
 2. Cuando vuelve el sistema, el administrativo del restaurante carga la planilla en **Entregas de contingencia**, dentro de las **48 horas**.
-3. El sistema valida cada línea: **fecha dentro de check-in/check-out** (si no, se rechaza siempre), tarjeta no anulada ni en anulación en esa fecha, y saldo. La línea aceptada **descuenta el saldo al cargarla**, con fecha, hora y tasa reales, y queda `PENDIENTE`.
-4. El administrador del hotel **aprueba o rechaza**. Rechazada, el saldo vuelve a la tarjeta. Lo que no se aprueba no se paga.
+3. El sistema valida cada línea: **fecha dentro de check-in/check-out** (si no, se rechaza siempre), tarjeta no anulada ni en anulación en esa fecha, hora dentro del horario del desayuno y que no pase de lo que le quedaba ese día. La línea aceptada **descuenta de lo de ese día al cargarla**, con fecha, hora y tasa reales, y queda `PENDIENTE`.
+4. El administrador del hotel **aprueba o rechaza**. Rechazada, esos desayunos vuelven a quedar disponibles ese día. Lo que no se aprueba no se paga.
 5. Al cierre, lo pendiente **queda fuera del reporte**. Si se aprueba después, entra en el periodo en curso como "Contingencia AAAA-MM".
-6. Si no hay saldo al cargar (el código se usó dos veces durante la caída), la línea se rechaza y queda registrada para revisión.
+6. Si al cargar ya no le quedaba ese día (el código se usó dos veces durante la caída), la línea se rechaza y queda registrada para revisión. También se rechaza pasadas las 48 horas.
 
 ## 9. API con el ICG — PENDIENTE DE APROBACIÓN
 Pedido nuevo del hotel, **fuera del alcance y de la propuesta aprobados**. No implementar hasta que `docs/PLAN.md` la marque como aprobada.

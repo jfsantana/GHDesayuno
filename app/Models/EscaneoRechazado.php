@@ -21,13 +21,19 @@ class EscaneoRechazado extends Model
 
     public const SIN_DERECHO_HOY = 'SIN_DERECHO_HOY';
 
+    public const FUERA_DE_PLAZO = 'FUERA_DE_PLAZO';
+
+    public const ESCANEO = 'ESCANEO';
+
+    public const CONTINGENCIA = 'CONTINGENCIA';
+
     public $timestamps = false;
 
     protected $table = 'escaneos_rechazados';
 
-    protected $fillable = ['codigo_leido', 'motivo', 'tarjeta_id', 'restaurante_id', 'usuario_id', 'momento'];
+    protected $fillable = ['codigo_leido', 'motivo', 'origen', 'entregado_en', 'cantidad', 'tarjeta_id', 'restaurante_id', 'usuario_id', 'momento'];
 
-    protected $casts = ['momento' => 'datetime'];
+    protected $casts = ['momento' => 'datetime', 'entregado_en' => 'datetime'];
 
     public function tarjeta(): BelongsTo
     {

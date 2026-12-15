@@ -193,6 +193,14 @@ Detalle en `docs/PROPUESTA-FASE-2.4.md`.
 - **Rechazos nuevos registrados:** `FUERA_DE_HORARIO` y `SIN_DERECHO_HOY`. Sirven para atender reclamos ("no me dieron desayuno") y para que el gerente vea intentos raros.
 - **Contingencia sin sistema:** pasa a la Fase 2.5.
 
+## 2.21 Contingencia sin sistema (Fase 2.5, confirmado por Jesús el 2026-12-15)
+Detalle en `docs/PROPUESTA-FASE-2.5.md`.
+- **Planilla:** PDF generado en el servidor con `barryvdh/laravel-dompdf`, la misma librería de los reportes de la 3.2. Va en blanco y solo con desayunos (sin columna "comida").
+- **Hora fuera del horario del desayuno:** la línea se rechaza (`FUERA_DE_HORARIO`), igual que en la caja.
+- **Plazo de 48 horas:** pasado el plazo, la línea se rechaza (`FUERA_DE_PLAZO`, motivo nuevo).
+- **Lo que tocaba ese día:** se cuenta con las habitaciones que estaban en el hotel ese día, aunque hoy ya hayan hecho check-out.
+- **Línea aceptada:** descuenta de lo del día al cargarla y queda `PENDIENTE`. Si el administrador la rechaza, ese desayuno vuelve a quedar disponible.
+
 ## 3. Equivalencias con `purisima`
 | purisima | GHDesayuno |
 |---|---|

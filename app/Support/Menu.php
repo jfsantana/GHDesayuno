@@ -29,6 +29,7 @@ final class Menu
             ],
             User::ADMIN_RESTAURANTE => [
                 ['texto' => 'Tablero', 'ruta' => 'restaurante.tablero', 'activo' => 'restaurante.tablero', 'icono' => 'panel'],
+                ['texto' => 'Contingencia', 'ruta' => 'restaurante.contingencia.index', 'activo' => 'restaurante.contingencia.*', 'icono' => 'evento'],
             ],
         };
     }
@@ -44,6 +45,7 @@ final class Menu
             ['texto' => 'Usuarios', 'ruta' => 'admin.usuarios.index', 'activo' => 'admin.usuarios.*', 'icono' => 'equipo'],
             ['texto' => 'Tarjetas', 'ruta' => 'admin.tarjetas.index', 'activo' => 'admin.tarjetas.*', 'icono' => 'buscar'],
             ['texto' => 'Anulaciones', 'ruta' => 'admin.anulaciones.index', 'activo' => 'admin.anulaciones.*', 'icono' => 'alerta'],
+            ['texto' => 'Contingencia', 'ruta' => 'admin.contingencia.index', 'activo' => 'admin.contingencia.*', 'icono' => 'ok'],
         ];
     }
 }

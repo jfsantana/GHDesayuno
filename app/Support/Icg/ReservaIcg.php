@@ -71,6 +71,16 @@ final class ReservaIcg
         return array_sum(array_map(fn (LineaReservaIcg $l) => $l->desayunosDelDia($dia, $horaCierre), $this->lineasConDerecho($dia)));
     }
 
+    /** Desayunos que le tocaban un día ya pasado, con las habitaciones que estaban ese día (contingencia). */
+    public function desayunosQueTocaban(CarbonImmutable $dia, string $horaCierre): int
+    {
+        if ($this->cabeceraAnulada()) {
+            return 0;
+        }
+
+        return array_sum(array_map(fn (LineaReservaIcg $l) => $l->desayunosQueTocaban($dia, $horaCierre), $this->lineas));
+    }
+
     /** Primer y último día de las habitaciones con derecho; null si no hay. */
     public function vigencia(?CarbonImmutable $dia = null): ?array
     {

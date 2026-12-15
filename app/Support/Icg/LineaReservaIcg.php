@@ -116,6 +116,31 @@ final class LineaReservaIcg
         return $this->personas();
     }
 
+    /**
+     * Desayunos que le tocaban un día ya pasado (contingencia, DECISIONES §2.21): cuenta la
+     * habitación si ese día estaba en el hotel, aunque hoy ya haya hecho check-out.
+     */
+    public function desayunosQueTocaban(CarbonImmutable $dia, string $horaCierre): int
+    {
+        if (! $this->incluyeDesayuno() || $this->habitacion <= 0 || ! in_array($this->estado, [self::OCUPADA, self::CHECK_OUT], true)) {
+            return 0;
+        }
+
+        $dia = $dia->startOfDay();
+        $desde = $this->checkinEn?->startOfDay() ?? $this->entrada;
+        $hasta = $this->estado === self::CHECK_OUT ? ($this->checkoutEn?->startOfDay() ?? $this->salida) : $this->salida;
+
+        if ($dia->lt($desde) || $dia->gt($hasta)) {
+            return 0;
+        }
+
+        if ($this->checkinEn && $dia->eq($this->checkinEn->startOfDay()) && $this->checkinEn->format('H:i') >= substr($horaCierre, 0, 5)) {
+            return 0;
+        }
+
+        return $this->personas();
+    }
+
     /** Para la foto en reservas_ref.habitaciones. */
     public function aArreglo(): array
     {

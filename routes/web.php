@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\AnulacionController;
 use App\Http\Controllers\Admin\ComidaController;
+use App\Http\Controllers\Admin\ContingenciaController as AdminContingenciaController;
 use App\Http\Controllers\Admin\HotelController;
 use App\Http\Controllers\Admin\PanelController;
 use App\Http\Controllers\Admin\PeriodoController;
@@ -11,6 +12,7 @@ use App\Http\Controllers\Auth\SesionController;
 use App\Http\Controllers\Caja\EscanerController;
 use App\Http\Controllers\ConsultaTarjetaController;
 use App\Http\Controllers\Recepcion\EmitirController;
+use App\Http\Controllers\Restaurante\ContingenciaController;
 use App\Http\Controllers\Tarjetas\BuscarTarjetaController;
 use App\Models\User;
 use Illuminate\Http\Request;
@@ -55,6 +57,9 @@ Route::middleware('auth')->group(function () {
         Route::get('/anulaciones', [AnulacionController::class, 'index'])->name('anulaciones.index');
         Route::post('/anulaciones/{tarjeta}/aprobar', [AnulacionController::class, 'aprobar'])->name('anulaciones.aprobar');
         Route::post('/anulaciones/{tarjeta}/rechazar', [AnulacionController::class, 'rechazar'])->name('anulaciones.rechazar');
+        Route::get('/contingencia', [AdminContingenciaController::class, 'index'])->name('contingencia.index');
+        Route::post('/contingencia/{contingencia}/aprobar', [AdminContingenciaController::class, 'aprobar'])->name('contingencia.aprobar');
+        Route::post('/contingencia/{contingencia}/rechazar', [AdminContingenciaController::class, 'rechazar'])->name('contingencia.rechazar');
         $tarjetas();
     });
 
@@ -79,5 +84,8 @@ Route::middleware('auth')->group(function () {
 
     Route::middleware('rol:'.User::ADMIN_RESTAURANTE)->prefix('restaurante')->name('restaurante.')->group(function () {
         Route::view('/tablero', 'provisional', ['titulo' => 'Tablero', 'fase' => '3.3'])->name('tablero');
+        Route::get('/contingencia', [ContingenciaController::class, 'index'])->name('contingencia.index');
+        Route::get('/contingencia/planilla', [ContingenciaController::class, 'planilla'])->name('contingencia.planilla');
+        Route::post('/contingencia', [ContingenciaController::class, 'store'])->middleware('throttle:20,1')->name('contingencia.store');
     });
 });

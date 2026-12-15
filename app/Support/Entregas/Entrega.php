@@ -143,7 +143,7 @@ class Entrega
      *
      * @return array{0: ?ReservaIcg, 1: bool}
      */
-    private function reserva(Tarjeta $tarjeta): array
+    public function reserva(Tarjeta $tarjeta): array
     {
         try {
             $reserva = $this->icg->buscarReserva($tarjeta->reserva->num_reserva);
