@@ -209,6 +209,13 @@ Detalle en `docs/PROPUESTA-FASE-2.5.md`.
 - Para la alerta se mira el ICG a lo sumo cada 10 minutos (la misma lectura de la entrega), así que se va sola cuando `COTIZACIONES` recibe la tasa nueva.
 - La pestaña Hotel muestra la tasa vigente, su fecha y su origen, solo para consulta.
 
+## 2.23 Cierre y reportes (Fase 3.2, confirmado por Jesús el 2026-12-15)
+- **Una línea por entrega**, no por desayuno: 3 desayunos entregados juntos son una línea con "3".
+- **Cinco reportes por mes:** consolidado y detalle de cada restaurante (en el detalle, fecha y hora de la entrega y quién la escaneó); y del hotel, la conciliación completa (cantidad, precio y costo en USD y Bs con la tasa de cada día, y diferencia), la de cantidades (solo comidas) y la de dinero (solo montos). Ver `docs/PROPUESTA-FASE-3.2.md`.
+- **Desayunos no consumidos:** al vencer la tarjeta por check-out se guardan los desayunos que le tocaban y no usó. Van en los reportes del hotel solo como información, a favor del hotel; no se pagan.
+- **Ajustes de cuadre:** se mantienen como en SPEC §7b.
+- **Cierre:** `periodos:cerrar` cada hora en producción (cubre las 00:00 del día 1 y los meses atrasados). Correo al gerente con los reportes del hotel y los consolidados de cada restaurante. Un consumo aprobado de un mes cerrado no se cambia.
+
 ## 3. Equivalencias con `purisima`
 | purisima | GHDesayuno |
 |---|---|

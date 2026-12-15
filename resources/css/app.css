@@ -149,3 +149,15 @@
         }
     }
 }
+
+/* Reportes del periodo (Fase 3.2): misma tabla en pantalla y en PDF. */
+@layer components {
+    table.reporte {
+        @apply w-full min-w-max border-collapse text-sm;
+
+        & th, & td { @apply border-b border-stone-200 px-3 py-2 text-left; }
+        & th { @apply bg-stone-100 font-extrabold text-stone-700; }
+        & .n { @apply text-right tabular-nums whitespace-nowrap; }
+        & tr.total td { @apply bg-stone-50 font-extrabold; }
+    }
+}

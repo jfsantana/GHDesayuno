@@ -23,8 +23,9 @@ Este documento sirve para retomar el trabajo, con Claude o sin él, sin depender
 | 2.4 | Pantalla del cajero: lectura por QR, código o lector USB; entrega con selector de cantidad, bloqueo y `operacion` única; tasa del día desde `COTIZACIONES` del ICG (`sp_gh_tasa`); 7 motivos de rechazo registrados | `fase-2.4` | `pruebas/fase-2.4/` |
 | 2.5 | Contingencia sin sistema: planilla PDF en blanco (dompdf), carga de líneas en 48 h por el administrativo del restaurante con 8 motivos de rechazo, y aprobación o rechazo del administrador del hotel | `fase-2.5` | `pruebas/fase-2.5/` |
 | 3.1 | Tasa de cambio: solo de COTIZACIONES del ICG (nunca a mano), alerta al administrador con más de 3 días y tasa vigente en la pestaña Hotel | `fase-3.1` | `pruebas/fase-3.1/` |
+| 3.2 | Cierre automático del periodo (`periodos:cerrar`), 5 reportes en PDF con huella (consolidado y detalle por restaurante; conciliación completa, de cantidades y de dinero del hotel), correo al gerente, desayunos no consumidos y ajustes de cuadre | `fase-3.2` | `pruebas/fase-3.2/` |
 
-Repositorio: https://github.com/jfsantana/GHDesayuno, rama `main`. Pruebas automáticas: **180 de 180 en verde** (correr con `XDEBUG_MODE=off`, ver §5).
+Repositorio: https://github.com/jfsantana/GHDesayuno, rama `main`. Pruebas automáticas: **199 de 199 en verde** (correr con `XDEBUG_MODE=off`, ver §5).
 
 ### Fase 1.4 en pocas palabras
 - **Tablas del ICG:**
@@ -66,12 +67,13 @@ Repositorio: https://github.com/jfsantana/GHDesayuno, rama `main`. Pruebas autom
 - **Pregunta 2 o 3 (contacto):** `ContactoIcg` y `sp_gh_contacto`. Al cambiar un procedimiento hay que volver a correr `02_firma.sql`.
 - **Pregunta 9 (hotel y serie):** solo el `.env`.
 
-## 3. Siguiente paso: aceptación de la Fase 2 y Fase 3.2
+## 3. Siguiente paso: aceptación de la Fase 2 y Fase 3.3
 
 **La Fase 2 está completa** (2.1 a 2.5).
 - **Aceptación con el hotel** (`docs/PLAN.md`, Fase 2): demostrar en GHINN los casos de P2.1 a P2.4 indicados en PRUEBAS y operar **una semana** sin entregas por encima de lo que toca. Necesita el pase a producción de GHINN (§6).
 - **Fase 3**, cuando Jesús lo indique; antes hay que confirmar el proceso con él:
-  - **3.2 Cierre del periodo y reportes:** cierre automático del mes y reportes en PDF (ya está dompdf). Incluye cómo entra lo aprobado de contingencia después del cierre.
+  - **3.3 Tableros:** tablero del hotel y del restaurante filtrados por rol (SPEC §6). Antes hay que confirmar el proceso con Jesús.
+  - **Desarrollo:** noviembre 2026 quedó cerrado y vacío para la prueba de la 3.2. El hotel de desarrollo no tiene correo del gerente; en producción hay que cargarlo antes del primer cierre.
 
 **Pendientes fuera del código:**
 - **WhatsApp:** definir el proveedor con el cliente. Para Meta hace falta `WHATSAPP_API_URL`, `WHATSAPP_TOKEN` y la plantilla aprobada en Admin → Hotel. En desarrollo, además, `WHATSAPP_DESVIO_PRUEBAS`.
@@ -123,7 +125,7 @@ C:\wamp64\bin\php\php8.3.14\php.exe artisan icg:probar
 C:\wamp64\bin\php\php8.3.14\php.exe artisan icg:reserva 44520
 ```
 Resultado esperado:
-- `artisan test`: 180 pruebas en verde. Con Xdebug activo, PHP se cae (segmentation fault) en P2.2-05; por eso `XDEBUG_MODE=off`.
+- `artisan test`: 199 pruebas en verde. Con Xdebug activo, PHP se cae (segmentation fault) en P2.2-05; por eso `XDEBUG_MODE=off`.
 - Si se cambian clases de Tailwind en las vistas, correr `npm run build`.
 - `icg:probar`: "ICG responde. Base: GH_DESAYUNO_ICG. Cuenta: gh_desayunos_lectura."
 - `icg:reserva`: la reserva, con sus habitaciones, si desayuna hoy y el contacto enmascarado.
@@ -137,7 +139,7 @@ Se hacen al instalar en el servidor de cada hotel, no antes.
 | # | Tarea | Por qué |
 |---|---|---|
 | 1 | **`ICG_REGIMEN_DESAYUNO=DI`**. En producción, no ponerlo en el `.env` (vale `DI` por defecto). En el servidor local, volverlo a `DI` en ese momento | En local está en `SA` a propósito desde el 2026-12-15: la réplica no tiene habitaciones DI ocupadas (8 sin ocupar, 13 con check-out y 49 anuladas), y con `SA` se pueden probar las emisiones |
-| 2 | Crear la tarea programada de Windows que corre `php artisan schedule:run` cada minuto, y comprobar P2.2-07. **Nunca en el servidor local** | Con `APP_ENV=production` corren los reintentos de envíos (DECISIONES §2.18) y `tarjetas:revisar-icg` cada 15 minutos (§2.19) |
+| 2 | Crear la tarea programada de Windows que corre `php artisan schedule:run` cada minuto, y comprobar P2.2-07. **Nunca en el servidor local** | Con `APP_ENV=production` corren los reintentos de envíos (DECISIONES §2.18) `tarjetas:revisar-icg` cada 15 minutos (§2.19) y `periodos:cerrar` cada hora (§2.23) |
 | 3 | Generar una clave de aplicación de Gmail nueva para la cuenta que envía | La actual se compartió en el chat |
 | 4 | `MAIL_DESVIO_PRUEBAS` y `WHATSAPP_DESVIO_PRUEBAS` vacíos y `APP_ENV=production` | Fuera de producción todo envío se desvía al buzón y al número de prueba |
 | 5 | WhatsApp: `WHATSAPP_API_URL`, `WHATSAPP_TOKEN` y la plantilla aprobada en Admin → Hotel | Sin eso, los WhatsApp esperan sin enviarse |

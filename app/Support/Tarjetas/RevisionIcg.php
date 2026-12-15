@@ -67,7 +67,7 @@ class RevisionIcg
             }
 
             if ($reserva->terminoEstadia($hoy, $hoyCerrado)) {
-                $this->anulacion->vencer($tarjeta);
+                $this->anulacion->vencer($tarjeta, $this->noConsumidos($tarjeta, $reserva, $hoy, $cierre));
                 $resumen['vencidas']++;
 
                 continue;
@@ -113,5 +113,19 @@ class RevisionIcg
         sort($datos);
 
         return sha1(json_encode($datos));
+    }
+
+    /** Desayunos que le tocaban desde el primer día de la tarjeta hasta hoy, menos los entregados. */
+    private function noConsumidos(Tarjeta $tarjeta, ReservaIcg $reserva, CarbonImmutable $hoy, string $cierre): int
+    {
+        $tocaban = 0;
+        $dia = CarbonImmutable::parse($tarjeta->valido_desde->toDateString());
+        $hasta = min($hoy, CarbonImmutable::parse($tarjeta->valido_hasta->toDateString()));
+
+        for (; $dia->lte($hasta); $dia = $dia->addDay()) {
+            $tocaban += $reserva->desayunosQueTocaban($dia, $cierre);
+        }
+
+        return max(0, $tocaban - (int) $tarjeta->lineas()->sum('consumidos'));
     }
 }

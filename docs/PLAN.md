@@ -142,13 +142,13 @@ Detalle en `docs/PROPUESTA-FASE-2.5.md` y DECISIONES §2.21.
 - Cierre: pruebas **P3.1**.
 
 ### 3.2 Cierre de periodo y reportes
-- [ ] Cierre automático del periodo a las 12:00 de la medianoche del último día del mes (00:00 del día 1), con recuperación de periodos atrasados al arrancar; el mes queda sin cambios.
-- [ ] Reporte de cobro por restaurante y reporte de conciliación del hotel, en USD y Bs, con huella en `cortes_reporte`.
-- [ ] Reportes en PDF; descarga: el administrador todos, el administrativo solo los de su restaurante.
-- [ ] Envío automático por correo de los reportes al gerente del hotel al cerrar el periodo.
-- [ ] Ajustes de cuadre (monto USD escrito a mano con su equivalente en Bs, solo `gerente_hotel`) en el periodo en curso, mostrados como un artículo más en los reportes.
-- [ ] Entregas de contingencia aprobadas después del cierre, incluidas en el periodo en curso como "Contingencia AAAA-MM".
-- [ ] Saldo vencido no consumido reportado como "a favor del hotel".
+- [x] Cierre automático del periodo a las 12:00 de la medianoche del último día del mes (00:00 del día 1), con recuperación de periodos atrasados al arrancar; el mes queda sin cambios.
+- [x] Cinco reportes por periodo, una línea por entrega (DECISIONES §2.23): consolidado y detalle de cada restaurante; conciliación completa, de cantidades y de dinero del hotel; con huella en `cortes_reporte`.
+- [x] Reportes en PDF; descarga: el administrador todos, el administrativo solo los de su restaurante.
+- [x] Envío automático por correo de los reportes al gerente del hotel al cerrar el periodo.
+- [x] Ajustes de cuadre (monto USD escrito a mano con su equivalente en Bs, solo `gerente_hotel`) en el periodo en curso, mostrados como un artículo más en los reportes.
+- [x] Entregas de contingencia aprobadas después del cierre, incluidas en el periodo en curso como "Contingencia AAAA-MM".
+- [x] Saldo vencido no consumido reportado como "a favor del hotel".
 - Cierre: pruebas **P3.2**.
 
 ### 3.3 Tableros

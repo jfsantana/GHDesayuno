@@ -19,6 +19,8 @@ final class Menu
             ],
             User::GERENTE_HOTEL => [
                 ['texto' => 'Indicadores', 'ruta' => 'gerente.indicadores', 'activo' => 'gerente.indicadores', 'icono' => 'panel'],
+                ['texto' => 'Reportes', 'ruta' => 'gerente.reportes.index', 'activo' => 'gerente.reportes.*', 'icono' => 'evento'],
+                ['texto' => 'Ajustes de cuadre', 'ruta' => 'gerente.ajustes.index', 'activo' => 'gerente.ajustes.*', 'icono' => 'producto'],
             ],
             User::RECEPCIONISTA => [
                 ['texto' => 'Emitir tarjeta', 'ruta' => 'recepcion.emitir', 'activo' => 'recepcion.emitir*', 'icono' => 'qr'],
@@ -30,6 +32,7 @@ final class Menu
             User::ADMIN_RESTAURANTE => [
                 ['texto' => 'Tablero', 'ruta' => 'restaurante.tablero', 'activo' => 'restaurante.tablero', 'icono' => 'panel'],
                 ['texto' => 'Contingencia', 'ruta' => 'restaurante.contingencia.index', 'activo' => 'restaurante.contingencia.*', 'icono' => 'evento'],
+                ['texto' => 'Reportes', 'ruta' => 'restaurante.reportes.index', 'activo' => 'restaurante.reportes.*', 'icono' => 'producto'],
             ],
         };
     }

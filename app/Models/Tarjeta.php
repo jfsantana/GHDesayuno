@@ -33,12 +33,14 @@ class Tarjeta extends Model
     protected $fillable = [
         'codigo', 'token_qr', 'reserva_ref_id', 'valido_desde', 'valido_hasta', 'total_usd', 'estado', 'origen',
         'emitida_por', 'emitida_en', 'motivo_anulacion', 'anulacion_solicitada_por', 'anulacion_solicitada_en',
-        'anulada_por', 'anulada_en',
+        'anulada_por', 'anulada_en', 'vencida_en', 'desayunos_no_consumidos',
     ];
 
     protected $hidden = ['token_qr'];
 
     protected $casts = [
+        'vencida_en' => 'datetime',
+        'desayunos_no_consumidos' => 'integer',
         'valido_desde' => 'date',
         'valido_hasta' => 'date',
         'total_usd' => 'decimal:2',

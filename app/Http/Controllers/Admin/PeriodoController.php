@@ -12,7 +12,7 @@ use Illuminate\View\View;
 
 /**
  * Los 12 periodos de un año (una página por año). Se abren y cierran solos:
- * no hay botón de cierre (el cierre automático llega en la fase 3.2).
+ * no hay botón de cierre: los cierra `periodos:cerrar` (Fase 3.2).
  */
 class PeriodoController extends Controller
 {

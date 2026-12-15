@@ -55,11 +55,12 @@ class Anulacion
     }
 
     /** Terminó la estadía (todas las habitaciones con check-out y ya pasó el día de salida). */
-    public function vencer(Tarjeta $tarjeta): void
+    /** @param  int|null  $noConsumidos  desayunos que le tocaban en la estadía y no usó (DECISIONES §2.23). */
+    public function vencer(Tarjeta $tarjeta, ?int $noConsumidos = null): void
     {
-        $this->cambiar($tarjeta, Tarjeta::ESTADOS_ACTIVOS, null, function (Tarjeta $t) {
-            $t->update(['estado' => Tarjeta::VENCIDA]);
-            Auditor::registrar('TARJETA_VENCIDA', $t, despues: ['codigo' => $t->codigo], usuarioId: null);
+        $this->cambiar($tarjeta, Tarjeta::ESTADOS_ACTIVOS, null, function (Tarjeta $t) use ($noConsumidos) {
+            $t->update(['estado' => Tarjeta::VENCIDA, 'vencida_en' => now(), 'desayunos_no_consumidos' => $noConsumidos]);
+            Auditor::registrar('TARJETA_VENCIDA', $t, despues: ['codigo' => $t->codigo, 'no_consumidos' => $noConsumidos], usuarioId: null);
         });
     }
 

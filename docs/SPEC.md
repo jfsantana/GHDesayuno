@@ -101,7 +101,7 @@ Indicadores definidos por el usuario (2026-12-14):
 Los totales se muestran en USD y en Bs. Se puede imprimir en PDF.
 
 ## 7. Reportes de cierre
-Dos por periodo: **cobro por restaurante** (restaurante, fecha, comida, **número de reserva sin nombre**, costo USD, tasa y costo Bs; nunca el precio de venta) y **conciliación del hotel** (lo mismo más precio de venta y diferencia). Formato: **PDF** (toda impresión del sistema es PDF). Cada uno guarda su huella en `cortes_reporte`. Al cerrar el periodo se envían por correo al **gerente del hotel**, no a los restaurantes. El administrador los descarga todos; el administrativo de cada restaurante, solo los suyos.
+**Actualizado el 2026-12-15 (DECISIONES §2.23): cinco reportes por periodo, una línea por entrega; ver `docs/PROPUESTA-FASE-3.2.md`.** Texto original: **cobro por restaurante** (restaurante, fecha, comida, **número de reserva sin nombre**, costo USD, tasa y costo Bs; nunca el precio de venta) y **conciliación del hotel** (lo mismo más precio de venta y diferencia). Formato: **PDF** (toda impresión del sistema es PDF). Cada uno guarda su huella en `cortes_reporte`. Al cerrar el periodo se envían por correo al **gerente del hotel**, no a los restaurantes. El administrador los descarga todos; el administrativo de cada restaurante, solo los suyos.
 
 Las entregas de contingencia sin aprobar al cierre quedan fuera; si se aprueban después, entran en el periodo en curso como "Contingencia AAAA-MM". Los reportes incluyen los **ajustes** como un artículo más, y el saldo vencido no consumido como "a favor del hotel" (no se paga al restaurante).
 

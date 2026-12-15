@@ -24,6 +24,24 @@ class Consumo extends Model
         'cargado_por', 'aprobado_por', 'aprobado_en',
     ];
 
+    /**
+     * Un consumo aprobado de un periodo cerrado no cambia (P3.2-04). Lo pendiente de contingencia sí puede
+     * moverse al periodo en curso al aprobarse, o rechazarse, porque nunca entró en un reporte.
+     */
+    protected static function booted(): void
+    {
+        $bloquear = function (self $consumo): void {
+            $periodo = Periodo::find($consumo->getOriginal('periodo_id'));
+
+            if ($periodo?->estaCerrado() && $consumo->getOriginal('estado_aprobacion') === self::APROBADO) {
+                throw new PeriodoCerrado("El periodo {$periodo->codigo} está cerrado: sus consumos no se pueden cambiar.");
+            }
+        };
+
+        static::updating($bloquear);
+        static::deleting($bloquear);
+    }
+
     protected $casts = [
         'precio_venta_usd' => 'decimal:2',
         'costo_usd' => 'decimal:2',

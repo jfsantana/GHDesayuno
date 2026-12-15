@@ -4,6 +4,7 @@ use App\Support\Enmascarar;
 use App\Support\Envios\ProcesadorEnvios;
 use App\Support\Icg\IcgGateway;
 use App\Support\Icg\IcgNoDisponible;
+use App\Support\Reportes\CierrePeriodos;
 use App\Support\Tarjetas\RevisionIcg;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
@@ -89,3 +90,17 @@ Artisan::command('tarjetas:revisar-icg', function (RevisionIcg $revision) {
 })->purpose('Revisa en el ICG las reservas de las tarjetas activas');
 
 Schedule::command('tarjetas:revisar-icg')->everyFifteenMinutes()->withoutOverlapping(10)->environments(['production']);
+
+/*
+| Fase 3.2 (CLAUDE.md regla 2): cierra los periodos de meses ya terminados (a las 00:00 del día 1 y los
+| atrasados si el servidor estuvo apagado), genera los reportes y los envía al gerente.
+| Cada hora en production; en local se corre a mano.
+*/
+Artisan::command('periodos:cerrar', function (CierrePeriodos $cierre) {
+    // Los PDF de un mes grande piden más memoria que la de una petición web.
+    ini_set('memory_limit', '1024M');
+    $cerrados = $cierre->correr();
+    $this->info($cerrados === [] ? 'No hay periodos por cerrar.' : 'Periodos cerrados: '.implode(', ', $cerrados));
+})->purpose('Cierra los periodos de meses terminados y genera sus reportes');
+
+Schedule::command('periodos:cerrar')->hourly()->withoutOverlapping(60)->environments(['production']);

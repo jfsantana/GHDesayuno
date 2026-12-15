@@ -217,26 +217,26 @@ Cada fase de desarrollo de `docs/PLAN.md` se cierra cuando **todos** sus casos p
 ## P3.2 · Cierre de periodo y reportes
 | ID | Tipo | Caso | Resultado esperado | Estado |
 |---|---|---|---|---|
-| P3.2-01 | A | Proceso de cierre el día 1 con consumos del mes anterior en 3 restaurantes | El periodo anterior pasa a `CERRADO`; 3 reportes de restaurante + 1 del hotel en `cortes_reporte` con huella | |
-| P3.2-02 | A | Suma de los reportes | Total de costo USD y Bs de los reportes = suma de `consumos` aprobados del periodo más ajustes, al centavo | |
-| P3.2-17 | A | Cierre con entregas de contingencia pendientes | Quedan fuera del reporte del periodo | |
-| P3.2-18 | A | Mes sin consumos | El periodo existe, se cierra y su reporte sale en cero | |
-| P3.2-19 | A | Reporte de costos en pantalla con 3 páginas | Cada página termina con Total de la página y Total general del periodo; el total general es igual en todas las páginas y cuadra con la suma de `consumos` aprobados más ajustes | |
-| P3.2-20 | A | Imprimir (PDF) el mismo reporte | Sale completo, sin paginar, con el total general al final, igual al de pantalla | |
-| P3.2-03 | A | Detalle del reporte | Restaurante: fecha, comida, número de reserva sin nombre, costo USD, tasa y costo Bs. Hotel: además precio de venta y diferencia | |
-| P3.2-04 | A | Alterar un consumo de un periodo cerrado | Rechazado | |
-| P3.2-05 | A | Verificar la huella de un reporte alterado a mano | La verificación detecta la alteración | |
-| P3.2-06 | A | Administrativo descarga el reporte de otro restaurante | 403 | |
-| P3.2-07 | A | Cualquier usuario, incluido el administrador, intenta cerrar un periodo | No existe la opción ni la ruta; solo lo cierra el proceso automático | |
-| P3.2-08 | A | El proceso de cierre corre a mitad de mes | No cierra el periodo del mes en curso | |
-| P3.2-10 | A | Consumo a las 23:59:59 del último día y cierre a las 12:00 de la medianoche | El consumo queda en el periodo de ese mes y entra en su reporte | |
-| P3.2-11 | A | El servidor estuvo apagado el día 1 | Al arrancar, el proceso cierra el periodo atrasado y genera sus reportes | |
-| P3.2-09 | M | Abrir los reportes descargados | PDF legibles y cuadrados con el tablero | |
-| P3.2-13 | A | Gerente registra un ajuste de cuadre de 18 USD para un restaurante | Cae en el periodo en curso como artículo "Ajuste AAAA-MM" con 18 USD y su equivalente en Bs con la tasa del día del registro; suma al total; el periodo cerrado y las tarjetas no cambian | |
-| P3.2-14 | A | Ajuste negativo | Resta del total del restaurante en el periodo en curso | |
-| P3.2-15 | A | Tarjeta vencida con saldo | El saldo aparece como "no consumido, a favor del hotel" y no suma al cobro del restaurante | |
-| P3.2-16 | A | Cualquier rol distinto de `gerente_hotel` (incluido `admin_hotel`) intenta registrar un ajuste | 403 | |
-| P3.2-12 | A | Cierre automático del periodo | Se envía un correo al `correo_gerente` del hotel con los reportes en PDF; ningún correo a los restaurantes | |
+| P3.2-01 | A | Proceso de cierre el día 1 con consumos del mes anterior en 3 restaurantes | El periodo anterior pasa a `CERRADO`; 2 reportes por restaurante (6) + 3 del hotel en `cortes_reporte` con huella; una segunda vuelta no repite nada | OK |
+| P3.2-02 | A | Suma de los reportes | Total de costo USD y Bs de los reportes = suma de `consumos` aprobados del periodo más ajustes, al centavo | OK |
+| P3.2-17 | A | Cierre con entregas de contingencia pendientes | Quedan fuera del reporte del periodo | OK |
+| P3.2-18 | A | Mes sin consumos | El periodo existe, se cierra y su reporte sale en cero | OK |
+| P3.2-19 | A | Reporte de costos en pantalla con 3 páginas | Cada página termina con Total de la página y Total general del periodo; el total general es igual en todas las páginas y cuadra con la suma de `consumos` aprobados más ajustes | OK |
+| P3.2-20 | A | Imprimir (PDF) el mismo reporte | Sale completo, sin paginar, con el total general al final, igual al de pantalla | OK |
+| P3.2-03 | A | Detalle del reporte | Detalle del restaurante: una línea por entrega con fecha y hora, reserva sin nombre, desayunos, costo USD, tasa, costo Bs y quién escaneó. Conciliación completa: además precio de venta y diferencia en USD y Bs con la tasa del día. Cantidades: sin dinero | OK |
+| P3.2-04 | A | Alterar un consumo de un periodo cerrado | Rechazado | OK |
+| P3.2-05 | A | Verificar la huella de un reporte alterado a mano | La verificación detecta la alteración | OK |
+| P3.2-06 | A | Administrativo descarga el reporte de otro restaurante | 403 | OK |
+| P3.2-07 | A | Cualquier usuario, incluido el administrador, intenta cerrar un periodo | No existe la opción ni la ruta; solo lo cierra el proceso automático | OK |
+| P3.2-08 | A | El proceso de cierre corre a mitad de mes | No cierra el periodo del mes en curso | OK |
+| P3.2-10 | A | Consumo a las 23:59:59 del último día y cierre a las 12:00 de la medianoche | El consumo queda en el periodo de ese mes y entra en su reporte | OK |
+| P3.2-11 | A | El servidor estuvo apagado el día 1 | Al arrancar, el proceso cierra el periodo atrasado y genera sus reportes | OK |
+| P3.2-09 | M | Abrir los reportes descargados | PDF legibles y cuadrados con el tablero | OK (Jesús, 2026-12-15; el cuadre con el tablero se revisa en la 3.3) |
+| P3.2-13 | A | Gerente registra un ajuste de cuadre de 18 USD para un restaurante | Cae en el periodo en curso como artículo "Ajuste AAAA-MM" con 18 USD y su equivalente en Bs con la tasa del día del registro; suma al total; el periodo cerrado y las tarjetas no cambian | OK |
+| P3.2-14 | A | Ajuste negativo | Resta del total del restaurante en el periodo en curso | OK |
+| P3.2-15 | A | Tarjeta vencida con saldo | El saldo aparece como "no consumido, a favor del hotel" y no suma al cobro del restaurante | OK |
+| P3.2-16 | A | Cualquier rol distinto de `gerente_hotel` (incluido `admin_hotel`) intenta registrar un ajuste | 403 | OK |
+| P3.2-12 | A | Cierre automático del periodo | Se envía un correo al `correo_gerente` del hotel con los reportes en PDF; ningún correo a los restaurantes | OK |
 
 ## P3.3 · Tableros
 | ID | Tipo | Caso | Resultado esperado | Estado |

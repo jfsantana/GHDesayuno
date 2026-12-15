@@ -35,7 +35,7 @@
                     </td>
                     <td class="tabla-acciones">
                         @if ($periodo?->estaCerrado())
-                            <span class="text-sm font-semibold text-stone-500">Reportes en la fase 3.2</span>
+                            <a href="{{ route('admin.reportes.show', $periodo) }}" class="btn btn-secundario px-4">Ver reportes</a>
                         @endif
                     </td>
                 </tr>
