@@ -37,4 +37,48 @@ interface IcgGateway
      * @return array{fecha: CarbonImmutable, tasa: string}|null
      */
     public function tasa(CarbonImmutable $fecha): ?array;
+
+    /**
+     * Noches de cada habitación de la reserva (V0.1 Fase 4.2), sin las anuladas. Vacío si no existe.
+     *
+     * @return list<NocheIcg>
+     */
+    public function noches(string $numero): array;
+
+    /**
+     * Cargos de desayuno adicional de la reserva con alguno de esos artículos.
+     *
+     * @param  list<string>  $articulos
+     * @return list<AdicionalIcg>
+     */
+    public function adicionales(string $numero, array $articulos): array;
+
+    /**
+     * Ocupantes de cada habitación de la reserva.
+     *
+     * @return list<OcupanteIcg>
+     */
+    public function ocupantes(string $numero): array;
+
+    /**
+     * Campos personalizados de la reserva (RESERVACAMPOSLIBRES), campo en mayúsculas => valor.
+     *
+     * @return array<string, string|null>
+     */
+    public function camposLibres(string $numero): array;
+
+    /**
+     * Reservas con salida desde $salidaDesde. Sin $desde: las no anuladas (primera carga).
+     * Con $desde: las modificadas desde esa hora, incluida.
+     *
+     * @return list<array{numero: string, modificado: CarbonImmutable|null}>
+     */
+    public function modificadas(?CarbonImmutable $desde, CarbonImmutable $salidaDesde): array;
+
+    /**
+     * Toma y borra de la cola del ICG hasta $maximo reservas modificadas (aviso inmediato, 04_cola.sql).
+     *
+     * @return list<string>
+     */
+    public function tomarCola(int $maximo = 200): array;
 }

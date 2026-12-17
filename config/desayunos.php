@@ -24,6 +24,8 @@ return [
         'serie' => env('ICG_SERIE', 'AFAA'),
         // CODMONEDA del dólar en COTIZACIONES (MONEDAS): referencia de la tasa acordada del cierre (V0.1 R31).
         'moneda_dolar' => (int) env('ICG_MONEDA_DOLAR', 2),
+        // Desayunos por habitación (V0.1 Fase 4.2): segundos que una relectura espera a otra de la misma reserva.
+        'espera_candado' => 20,
     ],
 
     /*

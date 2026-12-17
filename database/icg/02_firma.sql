@@ -18,7 +18,8 @@ DECLARE @sql NVARCHAR(MAX);
 DECLARE @clave NVARCHAR(128) = CONVERT(NVARCHAR(36), NEWID()) + N'Aa1!' + CONVERT(NVARCHAR(36), NEWID());
 DECLARE @proc SYSNAME;
 DECLARE @procs TABLE (nombre SYSNAME);
-INSERT @procs VALUES (N'sp_gh_reserva'), (N'sp_gh_contacto'), (N'sp_gh_estados'), (N'sp_gh_actualizar_contacto'), (N'sp_gh_tasa');
+INSERT @procs VALUES (N'sp_gh_reserva'), (N'sp_gh_contacto'), (N'sp_gh_estados'), (N'sp_gh_actualizar_contacto'), (N'sp_gh_tasa'),
+    (N'sp_gh_noches'), (N'sp_gh_adicionales'), (N'sp_gh_ocupantes'), (N'sp_gh_campos_libres'), (N'sp_gh_modificadas'), (N'sp_gh_cola_tomar');
 
 -- 1. Retira firmas y certificado anteriores en la base puente.
 DECLARE c CURSOR LOCAL FAST_FORWARD FOR SELECT nombre FROM @procs;
@@ -65,11 +66,18 @@ IF USER_ID(N''gh_desayunos_firma'') IS NOT NULL DROP USER gh_desayunos_firma;
 IF EXISTS (SELECT 1 FROM sys.certificates WHERE name = N''gh_desayunos_firma'') DROP CERTIFICATE gh_desayunos_firma;
 CREATE CERTIFICATE gh_desayunos_firma FROM BINARY = ' + CONVERT(NVARCHAR(MAX), @cert_cifrado, 1) + N';
 CREATE USER gh_desayunos_firma FROM CERTIFICATE gh_desayunos_firma;
-GRANT SELECT ON dbo.HRESERVASCAB (IDHOTEL, SERIE, IDRESERVA, FECHAENTRADA, FECHASALIDA, ESTADORESERVA, OCUPANTE, TELEFONO, EMAIL) TO gh_desayunos_firma;
+GRANT SELECT ON dbo.HRESERVASCAB (IDHOTEL, SERIE, IDRESERVA, FECHAENTRADA, FECHASALIDA, ESTADORESERVA, OCUPANTE, TELEFONO, EMAIL, MODIFICADO) TO gh_desayunos_firma;
 GRANT UPDATE ON dbo.HRESERVASCAB (TELEFONO, EMAIL) TO gh_desayunos_firma;
-GRANT SELECT ON dbo.HOCUPANTESRESERVA (IDHOTEL, SERIE, IDRESERVA, IDLINEA, ORDEN, TELEFONO, EMAIL) TO gh_desayunos_firma;
+GRANT SELECT ON dbo.HOCUPANTESRESERVA (IDHOTEL, SERIE, IDRESERVA, IDLINEA, ORDEN, NOMPERSONA, ADULTO, TELEFONO, EMAIL) TO gh_desayunos_firma;
 GRANT SELECT ON dbo.HRESERVAS (IDHOTEL, SERIE, IDRESERVA, IDLINEA, ESTADO, HABITACION, REGIMEN, PAX, PAXNEN, FECHAENTRADA, FECHASALIDA, HORAENTRADA, HORASALIDA) TO gh_desayunos_firma;
 GRANT SELECT ON dbo.COTIZACIONES (FECHA, CODMONEDA, COTIZACION) TO gh_desayunos_firma;
+-- V0.1 Fase 4.2: noches, cargos de desayuno, régimen y campos personalizados de la reserva.
+GRANT SELECT ON dbo.HRESERVASLIN (IDHOTEL, SERIE, IDRESERVA, IDLINEA, DESDE, CODREGIMEN, REGIMEN, PAX, PAXNEN, PAXBEBE, FECHAANULACION) TO gh_desayunos_firma;
+GRANT SELECT ON dbo.HRESERVASCARGOS (IDHOTEL, SERIE, IDRESERVA, IDLINEA, IDLIN, DESDE, TIPOARTICULO, CODARTICULO, DESCRIPCION, UNIDADES) TO gh_desayunos_firma;
+GRANT SELECT ON dbo.ARTICULOSREGIMENES (CODARTICULO, DESAYUNO) TO gh_desayunos_firma;
+GRANT SELECT ON dbo.RESERVACAMPOSLIBRES TO gh_desayunos_firma;
+-- La cola del aviso inmediato (04_cola.sql), si ya está instalada.
+IF OBJECT_ID(N''dbo.GH_DESAYUNOS_COLA'', N''U'') IS NOT NULL GRANT SELECT, DELETE ON dbo.GH_DESAYUNOS_COLA TO gh_desayunos_firma;
 -- El disparador del ICG que actualiza MODIFICADO corre fuera de la firma y exige que la cuenta
 -- tenga entrada a la base. Usuario SIN ningún permiso: sus consultas directas se rechazan.
 -- (Sin DENY: un DENY también anularía los permisos del certificado.)
@@ -77,13 +85,19 @@ IF USER_ID(N''gh_desayunos_lectura'') IS NULL CREATE USER gh_desayunos_lectura F
 EXEC (@sql);
 GO
 
--- 4. La cuenta de la aplicación solo ejecuta los cinco procedimientos.
+-- 4. La cuenta de la aplicación solo ejecuta los procedimientos.
 USE [$(PUENTE)];
 GRANT EXECUTE ON dbo.sp_gh_reserva TO gh_desayunos_lectura;
 GRANT EXECUTE ON dbo.sp_gh_contacto TO gh_desayunos_lectura;
 GRANT EXECUTE ON dbo.sp_gh_estados TO gh_desayunos_lectura;
 GRANT EXECUTE ON dbo.sp_gh_actualizar_contacto TO gh_desayunos_lectura;
 GRANT EXECUTE ON dbo.sp_gh_tasa TO gh_desayunos_lectura;
+GRANT EXECUTE ON dbo.sp_gh_noches TO gh_desayunos_lectura;
+GRANT EXECUTE ON dbo.sp_gh_adicionales TO gh_desayunos_lectura;
+GRANT EXECUTE ON dbo.sp_gh_ocupantes TO gh_desayunos_lectura;
+GRANT EXECUTE ON dbo.sp_gh_campos_libres TO gh_desayunos_lectura;
+GRANT EXECUTE ON dbo.sp_gh_modificadas TO gh_desayunos_lectura;
+GRANT EXECUTE ON dbo.sp_gh_cola_tomar TO gh_desayunos_lectura;
 GO
 
 PRINT N'Procedimientos firmados y permisos aplicados.';

@@ -3,11 +3,13 @@
 use App\Models\Hotel;
 use App\Models\Periodo;
 use App\Support\Avisos\AvisoSemanal;
+use App\Support\Derechos\Sincronizador;
 use App\Support\Enmascarar;
 use App\Support\Envios\ProcesadorEnvios;
 use App\Support\Icg\IcgGateway;
 use App\Support\Icg\IcgNoDisponible;
 use App\Support\Tarjetas\RevisionIcg;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -97,6 +99,55 @@ Schedule::command('tarjetas:revisar-icg')->everyFifteenMinutes()->withoutOverlap
 | Fase 4.1 (V0.1 R33): aviso semanal informativo, los lunes a las 07:00, con la semana anterior.
 | Solo en production; en local se corre a mano (con el desvío de correo activo).
 */
+/*
+ * Desayunos por habitación (V0.1 Fase 4.2). Sin número: una vuelta de la revisión periódica
+ * (reservas modificadas en el ICG desde la vuelta anterior y las pendientes). Con número: relee esa reserva.
+ */
+Artisan::command('icg:sincronizar {reserva? : Número de reserva del ICG}', function (Sincronizador $sincronizador, ?string $reserva = null) {
+    try {
+        if ($reserva !== null) {
+            $ref = $sincronizador->releer($reserva);
+            $this->info($ref ? "Reserva {$reserva} releída: ".$ref->habitacionesIcg()->count().' habitación(es).' : "La reserva {$reserva} no existe en el ICG.");
+
+            return 0;
+        }
+
+        $r = $sincronizador->vuelta();
+        $this->info("Reservas releídas: {$r['leidas']}. Sin poder leer: {$r['fallidas']}.");
+
+        return $r['fallidas'] > 0 ? 1 : 0;
+    } catch (LockTimeoutException) {
+        $this->error('La reserva se está releyendo en este momento; prueba de nuevo en unos segundos.');
+
+        return 1;
+    } catch (IcgNoDisponible $e) {
+        $this->error($e->getMessage());
+
+        return 1;
+    }
+})->purpose('Relee del ICG los desayunos por habitación');
+
+Schedule::command('icg:sincronizar')->everyTwoMinutes()->withoutOverlapping(10)->environments(['production']);
+
+/* Aviso inmediato (V0.1 S2): relee las reservas que anotó el disparador del ICG (database/icg/04_cola.sql). */
+Artisan::command('icg:cola', function (Sincronizador $sincronizador) {
+    try {
+        $r = $sincronizador->cola();
+
+        if ($r['leidas'] + $r['fallidas'] > 0) {
+            $this->info("Reservas releídas: {$r['leidas']}. Sin poder leer: {$r['fallidas']}.");
+        }
+
+        return 0;
+    } catch (IcgNoDisponible $e) {
+        $this->error($e->getMessage());
+
+        return 1;
+    }
+})->purpose('Relee las reservas avisadas por el ICG');
+
+Schedule::command('icg:cola')->everyTenSeconds()->withoutOverlapping(2)->environments(['production']);
+
 Artisan::command('avisos:semanal {semana? : Código AAAA-Snn; por defecto la semana anterior}', function (AvisoSemanal $aviso, ?string $semana = null) {
     $periodo = null;
 

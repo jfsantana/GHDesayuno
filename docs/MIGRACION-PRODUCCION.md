@@ -23,8 +23,17 @@ Objetivo: comprobar que la versión que se va a instalar funciona contra la rép
   ```
   sqlcmd -S <instancia local> -E -v ICG_BASE=GESTION_RECREO PUENTE=GH_DESAYUNO_ICG -i database\icg\01_procedimientos.sql
   sqlcmd -S <instancia local> -E -v ICG_BASE=GESTION_RECREO PUENTE=GH_DESAYUNO_ICG -i database\icg\02_firma.sql
+  sqlcmd -S <instancia local> -E -v ICG_BASE=GESTION_RECREO -i database\icg\03_carta_blanca.sql
   ```
-  Al restaurar la réplica se pierden el certificado y los usuarios dentro de `GESTION_RECREO`; `02_firma.sql` los vuelve a crear.
+  ```
+  sqlcmd -S <instancia local> -E -v ICG_BASE=GESTION_RECREO -i database\icg\04_cola.sql
+  sqlcmd -S <instancia local> -E -v ICG_BASE=GESTION_RECREO PUENTE=GH_DESAYUNO_ICG -i database\icg\02_firma.sql
+  ```
+  Al restaurar la réplica se pierde todo lo que se creó dentro de `GESTION_RECREO`:
+  - el certificado y los usuarios, que `02_firma.sql` vuelve a crear;
+  - el campo `LIMITE_CARTA`, que vuelve a crear `03_carta_blanca.sql`;
+  - la cola y el disparador, que vuelve a crear `04_cola.sql`. Después de `04` hay que volver a correr `02`, que le da a la firma el acceso a la cola.
+- [ ] Primera carga de los desayunos por habitación: `php artisan icg:sincronizar`.
 - [ ] Comprobar la conexión y una reserva:
   ```
   php artisan icg:probar
@@ -144,6 +153,20 @@ Aprobado por el cliente el 2026-12-15 (tarea 7 de §6). Lo corre alguien con per
   sqlcmd -S <instancia ICG> -E -v ICG_BASE=GESTION_RECREO PUENTE=GH_DESAYUNO_ICG -i database\icg\01_procedimientos.sql
   sqlcmd -S <instancia ICG> -E -v ICG_BASE=GESTION_RECREO PUENTE=GH_DESAYUNO_ICG -i database\icg\02_firma.sql
   ```
+- [ ] Campo personalizado del límite de carta blanca (**con la autorización del cliente**: agrega una columna a `RESERVACAMPOSLIBRES` del ICG):
+  ```
+  sqlcmd -S <instancia ICG> -E -v ICG_BASE=GESTION_RECREO -i database\icg\03_carta_blanca.sql
+  ```
+  Después, crear una reserva de prueba en el ICG y comprobar que la ficha muestra "Limite carta blanca (USD)" con 200. Para deshacerlo: `database\icg\98_retirar_carta_blanca.sql`.
+- [ ] Aviso inmediato: cola y disparador (**con la autorización del cliente**, porque agrega una tabla y un disparador sobre `HRESERVASCAB` en el ICG). Después, volver a correr `02_firma.sql`:
+  ```
+  sqlcmd -S <instancia ICG> -E -v ICG_BASE=GESTION_RECREO -i database\icg\04_cola.sql
+  sqlcmd -S <instancia ICG> -E -v ICG_BASE=GESTION_RECREO PUENTE=GH_DESAYUNO_ICG -i database\icg\02_firma.sql
+  ```
+  - Comprobación: guardar cualquier cambio en una reserva de prueba del ICG y ver que en 10 segundos aparece releída en Admin → Desayunos por habitación.
+  - Para deshacerlo: `database\icg\97_retirar_cola.sql`. La revisión periódica sigue funcionando sin la cola.
+- [ ] Primera carga de los desayunos por habitación: `php artisan icg:sincronizar`. En la réplica tardó 11 s con 141 reservas.
+- [ ] La tarea programada (`schedule:run` cada minuto) ya corre la revisión cada 2 minutos y la cola cada 10 segundos.
 - [ ] Comprobar el código del dólar en `COTIZACIONES` (en GHINN es `2`) y que tenga la tasa de hoy:
   ```sql
   SELECT TOP 3 FECHA, CODMONEDA, COTIZACION FROM GESTION_RECREO.dbo.COTIZACIONES ORDER BY FECHA DESC;
@@ -228,7 +251,12 @@ La cámara de los puestos de recepción y restaurante solo funciona con HTTPS v�
 
 ## Parte 8 · Tarea programada (solo en producción)
 
-Tarea 2 de §6. Corre `schedule:run` cada minuto; con `APP_ENV=production` eso procesa los envíos (cada minuto), revisa el ICG (cada 15 minutos) y cierra los periodos (cada hora).
+Tarea 2 de §6. Corre `schedule:run` cada minuto. Con `APP_ENV=production` hace lo siguiente:
+- procesa los envíos, cada minuto;
+- revisa las tarjetas contra el ICG, cada 15 minutos;
+- relee los desayunos por habitación, cada 2 minutos;
+- lee la cola del aviso inmediato, cada 10 segundos (`schedule:run` se queda activo ese minuto para hacerlo);
+- manda el aviso semanal, los lunes a las 07:00.
 
 En PowerShell como administrador, con la ruta real del `php.exe` de la consola:
 ```

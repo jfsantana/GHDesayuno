@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin\AnulacionController;
 use App\Http\Controllers\Admin\AuditoriaController;
 use App\Http\Controllers\Admin\ComidaController;
 use App\Http\Controllers\Admin\ContingenciaController as AdminContingenciaController;
+use App\Http\Controllers\Admin\DesayunoHabitacionController;
 use App\Http\Controllers\Admin\HotelController;
 use App\Http\Controllers\Admin\PanelController;
 use App\Http\Controllers\Admin\PeriodoController;
@@ -55,6 +56,8 @@ Route::middleware('auth')->group(function () {
         Route::get('/indicadores', [TableroHotelController::class, 'index'])->name('indicadores');
         Route::get('/indicadores/pdf', [TableroHotelController::class, 'pdf'])->name('indicadores.pdf');
         Route::get('/auditoria', [AuditoriaController::class, 'index'])->name('auditoria.index');
+        Route::get('/desayunos-habitacion', [DesayunoHabitacionController::class, 'index'])->name('desayunos.index');
+        Route::post('/desayunos-habitacion/releer', [DesayunoHabitacionController::class, 'releer'])->middleware('throttle:30,1')->name('desayunos.releer');
         Route::resource('restaurantes', RestauranteController::class)->except(['show', 'destroy']);
         Route::get('/restaurantes/{restaurante}/costos', [RestauranteController::class, 'costos'])->name('restaurantes.costos');
         Route::put('/restaurantes/{restaurante}/costos', [RestauranteController::class, 'guardarCostos'])->name('restaurantes.costos.guardar');

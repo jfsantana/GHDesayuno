@@ -272,6 +272,27 @@ Cada fase de desarrollo de `docs/PLAN.md` se cierra cuando **todos** sus casos p
 - **Reescritas:** P1.1-03 a 05 (semanas en vez de meses); P2.4-01, 02 y 16 (sin tasa ni Bs); P2.5-01 y 07 (semana de la entrega); P3.1-02 y 06 (sin tasa en pantalla ni alerta); P3.3-01 a 03, 06, 08 a 10 (semanas y solo USD).
 - **Retiradas:** P2.4-17 y P3.1-05 (costo en Bs), P3.1-07 (alerta sin tasa) y todas las P3.2 (cierre mensual, reportes y ajustes del gerente). Los ajustes y los reportes vuelven en la 4.6, con el cierre de pago.
 
+## P4.2 · ICG y desayunos por habitación (rama `v0.1`, docs/PROPUESTA-FASE-4.2.md)
+| ID | Tipo | Caso | Resultado esperado | Estado |
+|---|---|---|---|---|
+| P4.2-01 | A | 3 noches DI, 2 adultos y 1 niño | Día del check-in 0; los 3 días siguientes, incluido el de salida, 3 cada uno | OK |
+| P4.2-02 | A | Con 1 bebé, con la opción apagada y encendida | 3 y 4 por día | OK |
+| P4.2-03 | A | Noches S A sin adicionales | Ningún desayuno | OK |
+| P4.2-04 | A | S A con 2 adicionales cargados el día del check-in | 2 desayunos disponibles cada día, desde ese día hasta la salida | OK |
+| P4.2-05 | A | DI con 1 adicional el día del check-in | El día del check-in 1; los días siguientes 3 del régimen más el adicional no usado | OK |
+| P4.2-06 | A | Artículo fuera de la lista (1712), cargo antes de la entrada y cargo después de la salida | 1712 no cuenta hasta agregarlo en Admin → Hotel; se relaciona con la comida que tenga ese artículo; el cargo anterior vale desde la entrada; el posterior no vale | OK |
+| P4.2-07 | A | Extensión, cambio de personas, anulación de una habitación y de toda la reserva | Al releer, los días cambian; lo anulado queda sin desayunos | OK |
+| P4.2-08 | A | Revisión periódica | Primera vuelta: las vigentes; después, solo las modificadas; si una falla, queda pendiente y la marca no la pasa; comando a mano | OK |
+| P4.2-09 | A | Dos relecturas de la misma reserva | Resultado idéntico; con el candado tomado, la segunda espera y no escribe | OK |
+| P4.2-10 | A | Aviso inmediato por la cola | La reserva avisada se relee y sale de la cola; si el ICG no responde, queda pendiente; cola cada 10 s y revisión cada 2 min, solo en producción | OK |
+| P4.2-11 | A | Pantalla de consulta | Busca por reserva y por habitación, lee o relee del ICG con auditoría, sin nombres ni contacto; avisos si no existe o el ICG no responde; otros roles reciben 403 | OK |
+| P4.2-12 | M | Jesús compara 5 reservas reales de la réplica en la pantalla contra el ICG | Mismos días, personas y adicionales | OK (Jesús, 2026-12-17) |
+
+**Comprobado en la réplica (2026-12-17, solo conteos):**
+- Los procedimientos nuevos funcionan con la cuenta de la aplicación, y la lectura directa de la cola se rechaza.
+- El disparador anota la reserva una sola vez, aunque se guarde dos veces, y la cola se vacía al leerla.
+- La primera carga leyó 141 reservas en 11 s. El régimen calculado da 8 desayunos en 213 días, igual que `PAXDESAYUNO + PAXDESAYUNONEN` del ICG. Los adicionales `2173` dan 344 cargos con 486 unidades, también iguales.
+
 ## P3.4 · Despliegue piloto en GHINN
 Antes de aprobar: pruebas funcionales por rol en `docs/manuales/PRUEBAS-FUNCIONALES.md`.
 

@@ -99,12 +99,25 @@ Válido: un correo con formato correcto, y un teléfono de al menos 7 dígitos. 
 | `sp_gh_contacto` | `@idhotel, @serie, @idreserva` | `num_reserva, titular, telefono_reserva, correo_reserva, telefono_ocupante, correo_ocupante` |
 | `sp_gh_estados` | `@idhotel, @serie, @reservas` (lista separada por comas) | Lo mismo que `sp_gh_reserva` (sin el titular), para varias reservas |
 | `sp_gh_actualizar_contacto` | `@idhotel, @serie, @idreserva, @telefono, @correo` | `telefono_antes, correo_antes`. Un parámetro nulo no cambia el campo. Si la reserva no existe, error 50001 |
+| `sp_gh_tasa` | `@moneda, @fecha` | `fecha, tasa`: la cotización del dólar de ese día o la última anterior |
+| `sp_gh_noches` (v0.1) | `@idhotel, @serie, @idreserva` | Una fila por habitación y día de `HRESERVASLIN`, sin las anuladas: `linea, fecha, cod_regimen, regimen, con_desayuno, adultos, ninos, bebes`. Incluye la fila del día de salida, que Laravel descarta |
+| `sp_gh_adicionales` (v0.1) | `@idhotel, @serie, @idreserva, @articulos` (códigos separados por comas) | Cargos tipo `A` de `HRESERVASCARGOS` con esos artículos: `linea, fecha, articulo, descripcion, unidades` |
+| `sp_gh_ocupantes` (v0.1) | `@idhotel, @serie, @idreserva` | `linea, orden, nombre, adulto, telefono, correo` de `HOCUPANTESRESERVA` (se usa desde la 4.3) |
+| `sp_gh_campos_libres` (v0.1) | `@idhotel, @serie, @idreserva` | Todos los campos de `RESERVACAMPOSLIBRES` (se usa en la 4.5) |
+| `sp_gh_modificadas` (v0.1) | `@idhotel, @serie, @desde, @salida_desde` | `num_reserva, modificado` de las reservas con salida desde `@salida_desde`: sin `@desde`, las no anuladas; con `@desde`, las de `MODIFICADO >= @desde` |
+| `sp_gh_cola_tomar` (v0.1) | `@idhotel, @serie, @max` | Toma y borra hasta `@max` reservas de la cola `GH_DESAYUNOS_COLA` (aviso inmediato); nada si la cola no está instalada |
 
 ## Seguridad: firma con certificado (DECISIONES §3.4)
 - Los cuatro procedimientos están **firmados** con el certificado `gh_desayunos_firma`. La clave privada se genera al azar y se borra al firmar: nadie puede firmar otra cosa con él.
 - En la base del ICG existe el mismo certificado (solo la parte pública) y un **usuario ligado al certificado, sin login**, con `SELECT` solo en las columnas listadas arriba (de `HRESERVASCAB`, `HRESERVAS` y `HOCUPANTESRESERVA`) y `UPDATE` solo en `TELEFONO` y `EMAIL` de `HRESERVASCAB`.
 - `gh_desayunos_lectura` tiene `EXECUTE` en los cuatro procedimientos y nada más. En la base del ICG tiene un usuario **sin ningún permiso**: lo exige el disparador del ICG, que corre fuera de la firma. Sus consultas directas se rechazan.
-- Objetos creados en la base del ICG: el certificado `gh_desayunos_firma`, el usuario `gh_desayunos_firma` y el usuario `gh_desayunos_lectura`. No se crean tablas, vistas ni procedimientos ahí. **Permiso para crearlos en producción: aprobado (2026-12-15).**
+- Objetos creados en la base del ICG: el certificado `gh_desayunos_firma`, el usuario `gh_desayunos_firma` y el usuario `gh_desayunos_lectura`. **Permiso para crearlos en producción: aprobado (2026-12-15).**
+- **Desde la v0.1** (aprobado por Jesús el 2026-12-17), también en la base del ICG:
+  - **`03_carta_blanca.sql`:** la columna `LIMITE_CARTA` en `RESERVACAMPOSLIBRES`, con 200 por defecto, y su registro en `CAMPOSLIBRESCONFIG`. Se retira con `98_retirar_carta_blanca.sql`.
+  - **`04_cola.sql`:** la tabla `GH_DESAYUNOS_COLA` y el disparador `GH_DESAYUNOS_AVISO` sobre `HRESERVASCAB`. Cuando cambia `MODIFICADO`, el disparador anota la reserva en la cola, sin repetirla. Se retira con `97_retirar_cola.sql`.
+    - **Por qué la cola está en la base del ICG y no en la puente:** el disparador corre con la cuenta de quien guarda en el ICG. Al escribir en una tabla de la misma base y del mismo dueño no necesita permisos, así que nunca puede frenar un guardado del ICG por un permiso.
+    - **No llama a la red:** el ICG no espera por nuestro servidor.
+- El usuario del certificado también lee, columna por columna, `HRESERVASLIN`, `HRESERVASCARGOS`, `ARTICULOSREGIMENES` y `MODIFICADO`. Lee completos `RESERVACAMPOSLIBRES` (sin datos personales) y `GH_DESAYUNOS_COLA`, en la que además puede borrar.
 - **Producción de GHINN:** la base del ICG se llama `GESTION_RECREO`, igual que la réplica local, que es una copia exacta (estructura, hotel `1`, serie `AFAA`). Los scripts se corren con `ICG_BASE=GESTION_RECREO`.
 - **GH Suites y GH Buenaventura:** su montaje es una copia del de GHINN (misma versión de SQL Server, Wampserver y estructura del ICG). Cada hotel tiene su propio servidor e instalación; `ICG_ID_HOTEL` e `ICG_SERIE` se confirman en cada uno al instalar (Fase 3.5).
 
@@ -112,6 +125,8 @@ Válido: un correo con formato correcto, y un teléfono de al menos 7 dígitos. 
 ```
 sqlcmd -S <instancia> -E -v ICG_BASE=<base del ICG> PUENTE=GH_DESAYUNO_ICG -i database/icg/01_procedimientos.sql
 sqlcmd -S <instancia> -E -v ICG_BASE=<base del ICG> PUENTE=GH_DESAYUNO_ICG -i database/icg/02_firma.sql
+sqlcmd -S <instancia> -E -v ICG_BASE=<base del ICG> -i database/icg/03_carta_blanca.sql
+sqlcmd -S <instancia> -E -v ICG_BASE=<base del ICG> -i database/icg/04_cola.sql
 ```
 Cada vez que se cambie un procedimiento hay que volver a correr `02_firma.sql`, porque modificarlo borra su firma. Para deshacer todo está `99_retirar.sql`. La base puente, el login y su clave se crearon en la Fase 0; la clave solo está en `.env`.
 
@@ -132,6 +147,12 @@ Cada vez que se cambie un procedimiento hay que volver a correr `02_firma.sql`, 
 - Comandos de consola:
   - `php artisan icg:probar`: comprueba la conexión.
   - `php artisan icg:reserva <número>`: consulta una reserva, con sus habitaciones, si desayuna hoy y el contacto enmascarado.
+  - `php artisan icg:sincronizar [número]` (v0.1): sin número, una vuelta de la revisión periódica; con número, relee esa reserva.
+  - `php artisan icg:cola` (v0.1): relee las reservas que anotó el disparador.
+- **Desayunos por habitación (v0.1, Fase 4.2):**
+  - `App\Support\Derechos\CalculoDerechos` aplica R1 a R4.
+  - `Sincronizador` relee con un candado por reserva, en nuestra base: revisión periódica cada 2 minutos y cola cada 10 segundos, solo en producción.
+  - Las tablas son `reserva_habitaciones` y `derechos`. La pantalla de consulta está en Admin → Desayunos por habitación.
 
 ## Desarrollo local
 Instancia `DESKTOP-MVCGQ34\SQL_LOCAL_JSANTA`:

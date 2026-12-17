@@ -20,7 +20,7 @@ class Hotel extends Model
         'correo_financiero', 'correos_aviso_semanal', 'articulos_desayuno', 'bebes_desayunan', 'carta_blanca_campos', 'carta_blanca_limite',
     ];
 
-    protected $casts = ['bebes_desayunan' => 'boolean'];
+    protected $casts = ['bebes_desayunan' => 'boolean', 'icg_revisado_hasta' => 'datetime'];
 
     /** Separa una lista escrita con comas, sin espacios ni vacíos. */
     public static function lista(?string $texto): array

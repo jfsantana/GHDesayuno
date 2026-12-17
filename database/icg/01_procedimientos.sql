@@ -154,3 +154,140 @@ BEGIN
     ORDER BY t.FECHA DESC;
 END;
 GO
+
+/*
+ * ---------------------------------------------------------------------------------------------
+ * V0.1 Fase 4.2: desayunos por habitación (docs/PROPUESTA-FASE-4.2.md).
+ * Las habitaciones de la reserva se leen con sp_gh_reserva.
+ * ---------------------------------------------------------------------------------------------
+ */
+
+/*
+ * Noches de cada habitación (HRESERVASLIN), sin las anuladas. Una fila por habitación y día;
+ * el ICG también trae la fila del día de salida, que Laravel descarta.
+ * con_desayuno: el régimen de ese día incluye desayuno (ARTICULOSREGIMENES.DESAYUNO).
+ */
+CREATE OR ALTER PROCEDURE dbo.sp_gh_noches
+    @idhotel INT, @serie NVARCHAR(4), @idreserva INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT n.IDLINEA AS linea,
+           CAST(n.DESDE AS DATE) AS fecha,
+           n.CODREGIMEN AS cod_regimen,
+           n.REGIMEN AS regimen,
+           CAST(ISNULL(ar.DESAYUNO, 0) AS BIT) AS con_desayuno,
+           ISNULL(n.PAX, 0) AS adultos,
+           ISNULL(n.PAXNEN, 0) AS ninos,
+           ISNULL(n.PAXBEBE, 0) AS bebes
+    FROM [$(ICG_BASE)].dbo.HRESERVASLIN n
+    LEFT JOIN [$(ICG_BASE)].dbo.ARTICULOSREGIMENES ar ON ar.CODARTICULO = n.CODREGIMEN
+    WHERE n.IDHOTEL = @idhotel AND n.SERIE = @serie AND n.IDRESERVA = @idreserva
+      AND n.FECHAANULACION IS NULL
+    ORDER BY n.IDLINEA, n.DESDE;
+END;
+GO
+
+/*
+ * Cargos de desayuno adicional de cada habitación (HRESERVASCARGOS, tipo A).
+ * @articulos: códigos de artículo separados por comas (Admin → Hotel; por defecto 2173).
+ */
+CREATE OR ALTER PROCEDURE dbo.sp_gh_adicionales
+    @idhotel INT, @serie NVARCHAR(4), @idreserva INT, @articulos NVARCHAR(400)
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT g.IDLINEA AS linea,
+           CAST(g.DESDE AS DATE) AS fecha,
+           g.CODARTICULO AS articulo,
+           g.DESCRIPCION AS descripcion,
+           g.UNIDADES AS unidades
+    FROM [$(ICG_BASE)].dbo.HRESERVASCARGOS g
+    JOIN (SELECT DISTINCT TRY_CAST(LTRIM(RTRIM(value)) AS INT) AS codigo FROM STRING_SPLIT(@articulos, N',')) a
+      ON a.codigo = g.CODARTICULO
+    WHERE g.IDHOTEL = @idhotel AND g.SERIE = @serie AND g.IDRESERVA = @idreserva
+      AND g.TIPOARTICULO = N'A'
+    ORDER BY g.IDLINEA, g.DESDE, g.IDLIN;
+END;
+GO
+
+/* Ocupantes de cada habitación (HOCUPANTESRESERVA). Se usan en la 4.3 (ticket por persona). */
+CREATE OR ALTER PROCEDURE dbo.sp_gh_ocupantes
+    @idhotel INT, @serie NVARCHAR(4), @idreserva INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT o.IDLINEA AS linea,
+           o.ORDEN AS orden,
+           o.NOMPERSONA AS nombre,
+           CAST(ISNULL(o.ADULTO, 1) AS BIT) AS adulto,
+           o.TELEFONO AS telefono,
+           o.EMAIL AS correo
+    FROM [$(ICG_BASE)].dbo.HOCUPANTESRESERVA o
+    WHERE o.IDHOTEL = @idhotel AND o.SERIE = @serie AND o.IDRESERVA = @idreserva
+    ORDER BY o.IDLINEA, o.ORDEN;
+END;
+GO
+
+/* Campos personalizados de la reserva (RESERVACAMPOSLIBRES), todos. Laravel usa los configurados en Admin → Hotel. */
+CREATE OR ALTER PROCEDURE dbo.sp_gh_campos_libres
+    @idhotel INT, @serie NVARCHAR(4), @idreserva INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT c.*
+    FROM [$(ICG_BASE)].dbo.RESERVACAMPOSLIBRES c
+    WHERE c.IDHOTEL = @idhotel AND c.SERIE = @serie AND c.IDRESERVA = @idreserva;
+END;
+GO
+
+/*
+ * Reservas para la revisión periódica, siempre con salida desde @salida_desde.
+ * @desde NULL: todas las que no están anuladas (primera carga). Con valor: las modificadas desde esa hora
+ * (>=: la última ya leída vuelve a venir; releerla no cambia nada).
+ */
+CREATE OR ALTER PROCEDURE dbo.sp_gh_modificadas
+    @idhotel INT, @serie NVARCHAR(4), @desde DATETIME = NULL, @salida_desde DATE
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SELECT c.IDRESERVA AS num_reserva, c.MODIFICADO AS modificado
+    FROM [$(ICG_BASE)].dbo.HRESERVASCAB c
+    WHERE c.IDHOTEL = @idhotel AND c.SERIE = @serie
+      AND c.FECHASALIDA >= @salida_desde
+      AND ((@desde IS NULL AND c.ESTADORESERVA <> 6) OR c.MODIFICADO >= @desde)
+    ORDER BY c.MODIFICADO;
+END;
+GO
+
+/*
+ * Toma (y borra) hasta @max reservas de la cola que llena el disparador de 04_cola.sql.
+ * Si la cola todavía no existe, no devuelve nada.
+ */
+CREATE OR ALTER PROCEDURE dbo.sp_gh_cola_tomar
+    @idhotel INT, @serie NVARCHAR(4), @max INT = 200
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    IF OBJECT_ID(N'[$(ICG_BASE)].dbo.GH_DESAYUNOS_COLA', N'U') IS NULL
+    BEGIN
+        SELECT CAST(NULL AS INT) AS num_reserva WHERE 1 = 0;
+        RETURN;
+    END;
+
+    DECLARE @tomadas TABLE (num_reserva INT);
+
+    DELETE TOP (@max) q
+    OUTPUT deleted.IDRESERVA INTO @tomadas
+    FROM [$(ICG_BASE)].dbo.GH_DESAYUNOS_COLA q
+    WHERE q.IDHOTEL = @idhotel AND q.SERIE = @serie;
+
+    SELECT DISTINCT num_reserva FROM @tomadas;
+END;
+GO

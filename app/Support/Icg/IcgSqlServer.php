@@ -102,6 +102,96 @@ class IcgSqlServer implements IcgGateway
         return $fila ? ['fecha' => CarbonImmutable::parse($fila->fecha)->startOfDay(), 'tasa' => (string) $fila->tasa] : null;
     }
 
+    public function noches(string $numero): array
+    {
+        $id = $this->id($numero);
+
+        if ($id === null) {
+            return [];
+        }
+
+        return array_map(fn ($f) => new NocheIcg(
+            linea: (int) $f->linea,
+            fecha: CarbonImmutable::parse($f->fecha)->startOfDay(),
+            regimen: $this->texto($f->regimen),
+            conDesayuno: (bool) $f->con_desayuno,
+            adultos: (int) $f->adultos,
+            ninos: (int) $f->ninos,
+            bebes: (int) $f->bebes,
+        ), $this->ejecutar('EXEC dbo.sp_gh_noches ?, ?, ?', [...$this->hotel(), $id]));
+    }
+
+    public function adicionales(string $numero, array $articulos): array
+    {
+        $id = $this->id($numero);
+        $articulos = array_values(array_filter($articulos, fn ($a) => preg_match('/^\d{1,9}$/', (string) $a)));
+
+        if ($id === null || $articulos === []) {
+            return [];
+        }
+
+        return array_map(fn ($f) => new AdicionalIcg(
+            linea: (int) $f->linea,
+            fecha: CarbonImmutable::parse($f->fecha)->startOfDay(),
+            articulo: (string) $f->articulo,
+            descripcion: $this->texto($f->descripcion),
+            unidades: (float) $f->unidades,
+        ), $this->ejecutar('EXEC dbo.sp_gh_adicionales ?, ?, ?, ?', [...$this->hotel(), $id, implode(',', $articulos)]));
+    }
+
+    public function ocupantes(string $numero): array
+    {
+        $id = $this->id($numero);
+
+        if ($id === null) {
+            return [];
+        }
+
+        return array_map(fn ($f) => new OcupanteIcg(
+            linea: (int) $f->linea,
+            orden: (int) $f->orden,
+            nombre: $this->texto($f->nombre),
+            adulto: (bool) $f->adulto,
+            telefono: $this->texto($f->telefono),
+            correo: $this->texto($f->correo),
+        ), $this->ejecutar('EXEC dbo.sp_gh_ocupantes ?, ?, ?', [...$this->hotel(), $id]));
+    }
+
+    public function camposLibres(string $numero): array
+    {
+        $id = $this->id($numero);
+        $fila = $id === null ? null : ($this->ejecutar('EXEC dbo.sp_gh_campos_libres ?, ?, ?', [...$this->hotel(), $id])[0] ?? null);
+
+        if (! $fila) {
+            return [];
+        }
+
+        $campos = [];
+
+        foreach ((array) $fila as $campo => $valor) {
+            $campos[mb_strtoupper($campo)] = $valor === null ? null : trim((string) $valor);
+        }
+
+        return $campos;
+    }
+
+    public function modificadas(?CarbonImmutable $desde, CarbonImmutable $salidaDesde): array
+    {
+        $filas = $this->ejecutar('EXEC dbo.sp_gh_modificadas ?, ?, ?, ?', [
+            ...$this->hotel(), $desde?->format('Y-m-d H:i:s.v'), $salidaDesde->toDateString(),
+        ]);
+
+        return array_map(fn ($f) => [
+            'numero' => (string) $f->num_reserva,
+            'modificado' => $f->modificado ? CarbonImmutable::parse($f->modificado) : null,
+        ], $filas);
+    }
+
+    public function tomarCola(int $maximo = 200): array
+    {
+        return array_map(fn ($f) => (string) $f->num_reserva, $this->ejecutar('EXEC dbo.sp_gh_cola_tomar ?, ?, ?', [...$this->hotel(), $maximo]));
+    }
+
     /** IDRESERVA es entero: cualquier otra cosa no es una reserva del ICG. */
     private function id(string $numero): ?int
     {

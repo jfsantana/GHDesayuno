@@ -20,6 +20,30 @@ class IcgFalso implements IcgGateway
 
     private bool $caido = false;
 
+    /** @var array<string, list<NocheIcg>> */
+    private array $noches = [];
+
+    /** @var array<string, list<AdicionalIcg>> */
+    private array $adicionales = [];
+
+    /** @var array<string, list<OcupanteIcg>> */
+    private array $ocupantes = [];
+
+    /** @var array<string, array<string, string|null>> */
+    private array $campos = [];
+
+    /** @var array<string, CarbonImmutable> Hora de la última modificación de cada reserva (HRESERVASCAB.MODIFICADO). */
+    private array $modificado = [];
+
+    /** @var list<string> */
+    private array $cola = [];
+
+    /** Reservas que fallan al leerse (como si el ICG se cayera solo para ellas). @var array<string, true> */
+    private array $fallan = [];
+
+    /** @var list<string> Cada reserva leída con buscarReserva, en orden (para comprobar qué se releyó). */
+    public array $lecturas = [];
+
     /** @var list<array{numero: string, telefono: ?string, correo: ?string}> */
     public array $correcciones = [];
 
@@ -55,6 +79,7 @@ class IcgFalso implements IcgGateway
 
         $this->reservas[$numero] = new ReservaIcg($numero, CarbonImmutable::parse($checkIn), CarbonImmutable::parse($checkOut), $estado, $titular, $lineas);
         $this->contactos[$numero] = new ContactoIcg($numero, $titular, $telefono, $correo, $telefonoOcupante, $correoOcupante);
+        $this->modificar($numero);
 
         return $this->reservas[$numero];
     }
@@ -95,6 +120,7 @@ class IcgFalso implements IcgGateway
     {
         $r = $this->reservas[$numero];
         $this->reservas[$numero] = new ReservaIcg($r->numero, $r->checkIn, $r->checkOut, $estado, $r->titular, $r->lineas);
+        $this->modificar($numero);
     }
 
     /** Reemplaza las habitaciones (check-in, check-out o anulación de una de ellas). */
@@ -102,6 +128,81 @@ class IcgFalso implements IcgGateway
     {
         $r = $this->reservas[$numero];
         $this->reservas[$numero] = new ReservaIcg($r->numero, $r->checkIn, $r->checkOut, $r->estado, $r->titular, array_values($lineas));
+        $this->modificar($numero);
+    }
+
+    /**
+     * Noches de una habitación, de $entrada a $salida (sin incluir la salida), todas iguales.
+     * Como el ICG, agrega también la fila del día de salida (con el mismo régimen y personas).
+     */
+    public function agregarNoches(
+        string $numero,
+        string $entrada,
+        string $salida,
+        int $linea = 1,
+        string $regimen = 'DI',
+        bool $conDesayuno = true,
+        int $adultos = 2,
+        int $ninos = 0,
+        int $bebes = 0,
+    ): void {
+        $dia = CarbonImmutable::parse($entrada)->startOfDay();
+        $fin = CarbonImmutable::parse($salida)->startOfDay();
+
+        for (; $dia->lte($fin); $dia = $dia->addDay()) {
+            $this->noches[$numero][] = new NocheIcg($linea, $dia, $regimen, $conDesayuno, $adultos, $ninos, $bebes);
+        }
+
+        $this->modificar($numero);
+    }
+
+    /** Reemplaza todas las noches de la reserva (cambio de pax o extensión en el ICG). */
+    public function borrarNoches(string $numero): void
+    {
+        unset($this->noches[$numero]);
+        $this->modificar($numero);
+    }
+
+    public function agregarAdicional(string $numero, string $fecha, float $unidades = 1, string $articulo = '2173', int $linea = 1, ?string $descripcion = 'DESAYUNO'): void
+    {
+        $this->adicionales[$numero][] = new AdicionalIcg($linea, CarbonImmutable::parse($fecha)->startOfDay(), $articulo, $descripcion, $unidades);
+        $this->modificar($numero);
+    }
+
+    public function agregarOcupante(string $numero, int $linea, int $orden, ?string $nombre, bool $adulto = true, ?string $telefono = null, ?string $correo = null): void
+    {
+        $this->ocupantes[$numero][] = new OcupanteIcg($linea, $orden, $nombre, $adulto, $telefono, $correo);
+    }
+
+    /** @param  array<string, string|null>  $campos */
+    public function ponerCamposLibres(string $numero, array $campos): void
+    {
+        $this->campos[$numero] = array_change_key_case($campos, CASE_UPPER);
+    }
+
+    /** Marca la reserva como modificada ahora (o a esa hora) y la anota en la cola, como el disparador. */
+    public function modificar(string $numero, ?string $momento = null): void
+    {
+        $this->modificado[$numero] = $momento ? CarbonImmutable::parse($momento) : CarbonImmutable::now();
+
+        if (! in_array($numero, $this->cola, true)) {
+            $this->cola[] = $numero;
+        }
+    }
+
+    public function vaciarCola(): void
+    {
+        $this->cola = [];
+    }
+
+    /** La lectura de esa reserva falla como si el ICG no respondiera. */
+    public function hacerFallar(string $numero, bool $falla = true): void
+    {
+        if ($falla) {
+            $this->fallan[$numero] = true;
+        } else {
+            unset($this->fallan[$numero]);
+        }
     }
 
     /** Tasa del dólar de un día en COTIZACIONES (fecha Y-m-d => tasa). */
@@ -118,7 +219,8 @@ class IcgFalso implements IcgGateway
 
     public function buscarReserva(string $numero): ?ReservaIcg
     {
-        $this->verificar();
+        $this->verificar(trim($numero));
+        $this->lecturas[] = trim($numero);
 
         return $this->reservas[trim($numero)] ?? null;
     }
@@ -166,9 +268,65 @@ class IcgFalso implements IcgGateway
         return ['fecha' => CarbonImmutable::parse($dia), 'tasa' => $anteriores[$dia]];
     }
 
-    private function verificar(): void
+    public function noches(string $numero): array
     {
-        if ($this->caido) {
+        $this->verificar($numero);
+
+        return $this->noches[$numero] ?? [];
+    }
+
+    public function adicionales(string $numero, array $articulos): array
+    {
+        $this->verificar($numero);
+
+        return array_values(array_filter($this->adicionales[$numero] ?? [], fn (AdicionalIcg $a) => in_array($a->articulo, array_map('strval', $articulos), true)));
+    }
+
+    public function ocupantes(string $numero): array
+    {
+        $this->verificar($numero);
+
+        return $this->ocupantes[$numero] ?? [];
+    }
+
+    public function camposLibres(string $numero): array
+    {
+        $this->verificar($numero);
+
+        return $this->campos[$numero] ?? (isset($this->reservas[$numero]) ? ['CARGOCOMTC' => 'F', 'LIMITE_CARTA' => '200'] : []);
+    }
+
+    public function modificadas(?CarbonImmutable $desde, CarbonImmutable $salidaDesde): array
+    {
+        $this->verificar();
+        $lista = [];
+
+        foreach ($this->reservas as $numero => $r) {
+            $modificado = $this->modificado[$numero] ?? null;
+            $vale = $desde === null ? ! $r->cabeceraAnulada() : ($modificado && $modificado->gte($desde));
+
+            if ($vale && $r->checkOut->gte($salidaDesde->startOfDay())) {
+                $lista[] = ['numero' => (string) $numero, 'modificado' => $modificado];
+            }
+        }
+
+        usort($lista, fn ($a, $b) => $a['modificado'] <=> $b['modificado']);
+
+        return $lista;
+    }
+
+    public function tomarCola(int $maximo = 200): array
+    {
+        $this->verificar();
+        $tomadas = array_slice($this->cola, 0, $maximo);
+        $this->cola = array_values(array_slice($this->cola, $maximo));
+
+        return $tomadas;
+    }
+
+    private function verificar(?string $numero = null): void
+    {
+        if ($this->caido || ($numero !== null && isset($this->fallan[$numero]))) {
             throw IcgNoDisponible::por();
         }
     }
