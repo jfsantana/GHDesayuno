@@ -173,5 +173,14 @@ Paso a paso manual: `docs/MIGRACION-PRODUCCION.md` (2026-12-15). La presentació
 
 ---
 
+## Versión 0.1 (rama `v0.1`, desde `v0`)
+Cambios acordados en la presentación al hotel. Reglas y fases en `docs/V0.1-ALCANCE.md` §2 y §4. Cada fase se cierra con la etiqueta `v0.1-fase-N`.
+- [ ] 4.1 Base: administrador financiero, solo USD, periodos semanales, correo informativo y configuración nueva.
+- [ ] 4.2 ICG y derechos: procedimientos nuevos, derechos por habitación y día, revisión periódica, API y disparador.
+- [ ] 4.3 Ticket por habitación: creación automática, envío a ocupantes, recepción por reserva o habitación.
+- [ ] 4.4 Tickets manuales: cortesía, contingencia y personal interno.
+- [ ] 4.5 Restaurante: búsqueda por habitación, ocupantes y carta blanca.
+- [ ] 4.6 Cierre financiero: cierre de pago por restaurante, tasa acordada, reverso, ajustes, reportes y tableros en USD.
+
 ## Pendiente de aprobación (no implementar)
 - [ ] **API con el ICG** (`docs/SPEC.md` §9). Estado: **NO APROBADA**. Jesús confirmó (2026-12-15, DECISIONES §2.16) que existirá como segunda vía de emisión, disparada desde el ICG. Falta aprobar su alcance y su costo; si se aprueba, entra como fase 2.5 con sus propias pruebas.

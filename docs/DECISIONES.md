@@ -221,6 +221,24 @@ Detalle en `docs/PROPUESTA-FASE-2.5.md`.
 - Se agregan al tablero del hotel los rechazos del periodo y el historial de tasas, y una pestaña de Auditoría de consulta para el administrador; todo paginado.
 - Ver `docs/PROPUESTA-FASE-3.3.md`.
 
+## 2.25 Versión 0.1: cambios de la presentación al hotel (Jesús, 2026-12-17)
+- Las reglas completas están en `docs/V0.1-ALCANCE.md`, y la base técnica del ICG en `docs/REPORTE-ICG-DESAYUNOS.md`.
+- **Prevalencia:** donde ese documento contradiga §2.1 a §2.24, manda él.
+- **Reemplaza:**
+  - §2.15: la regla del desayuno pasa a ser pax de la habitación por noche con régimen con desayuno, más los adicionales; el día del check-in no se desayuna.
+  - §2.16 y §2.17: un ticket automático por habitación; recepción ya no emite.
+  - §2.14: el envío va a los ocupantes y, si no hay, a la reserva.
+  - §2.20, en la privacidad del cajero: ya puede ver reserva y nombres.
+  - §2.22 y §2.23: solo USD; la tasa se acuerda al cerrar; periodos semanales; cierre manual por restaurante hecho por el administrador financiero.
+  - §2.10 y §2.11, en los ajustes: los hace el financiero, con correo al gerente.
+- **Nuevo:**
+  - rol de administrador financiero;
+  - tickets manuales (cortesía, contingencia y personal interno);
+  - carta blanca;
+  - sincronización con el ICG por revisión periódica y API.
+- **Se mantiene:** la contingencia en planilla del restaurante (§2.21), hasta que el hotel defina el talonario pre-numerado.
+- **Rama:** `v0.1`, desde la rama `v0` (prototipo presentado, que no se toca).
+
 ## 3. Equivalencias con `purisima`
 | purisima | GHDesayuno |
 |---|---|
