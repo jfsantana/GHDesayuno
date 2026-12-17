@@ -253,6 +253,8 @@ Cada fase de desarrollo de `docs/PLAN.md` se cierra cuando **todos** sus casos p
 | P3.3-05 | M | El hotel revisa el tablero | Indicadores confirmados por el hotel | OK (Jesús, 2026-12-15); se confirma con el hotel en el piloto (3.4) |
 
 ## P3.4 · Despliegue piloto en GHINN
+Antes de aprobar: pruebas funcionales por rol en `docs/manuales/PRUEBAS-FUNCIONALES.md`.
+
 | ID | Tipo | Caso | Resultado esperado | Estado |
 |---|---|---|---|---|
 | P3.4-01 | M | Instalación desde el paquete en el servidor de GHINN | Termina siguiendo el manual de instalación sin pasos no escritos | |

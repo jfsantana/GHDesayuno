@@ -135,6 +135,8 @@ La aplicación se abre en `https://ghdesayuno.local`, con el usuario `jsantana`;
 
 ## 6. Tareas del pase a producción
 
+El paso a paso completo, con el ensayo en local primero, está en `docs/MIGRACION-PRODUCCION.md`. Las pruebas funcionales por rol para aprobar el sistema están en `docs/manuales/PRUEBAS-FUNCIONALES.md`.
+
 Se hacen al instalar en el servidor de cada hotel, no antes.
 
 | # | Tarea | Por qué |

@@ -1,0 +1,287 @@
+# Paso a paso: migración a producción (GHINN)
+
+Guía para pasar **Desayunos** al servidor de producción de un hotel, **a mano**.
+- Primero se ensaya completo en el equipo local, con la réplica del ICG (Parte 1).
+- Después se repite igual en el servidor del hotel (Partes 2 a 9).
+
+**Reglas que no cambian:**
+- Ninguna clave va en este documento, en git ni en el chat: solo en el `.env` del servidor.
+- En el equipo local **nunca** se pone `APP_ENV=production` ni se crea la tarea programada. Con la réplica (datos reales de huéspedes), `production` quitaría el desvío de envíos y saldrían correos y WhatsApp a huéspedes reales.
+- La tasa del dólar nunca se carga a mano: sale de `COTIZACIONES` del ICG.
+
+Marca cada casilla al hacerla. Si un paso falla, no sigas: anota el error y revisamos.
+
+---
+
+## Parte 1 · Ensayo en el equipo local con la réplica
+
+Objetivo: comprobar que la versión que se va a instalar funciona contra la réplica `GESTION_RECREO`, con la configuración más parecida posible a producción, pero con los envíos desviados.
+
+### 1.1 Réplica y base puente al día
+- [ ] Restaurar en la instancia local el respaldo más reciente del ICG de GHINN en `GESTION_RECREO` (si el actual tiene días).
+- [ ] Volver a crear los procedimientos y la firma en la base puente. Desde la carpeta del proyecto, en PowerShell:
+  ```
+  sqlcmd -S <instancia local> -E -v ICG_BASE=GESTION_RECREO PUENTE=GH_DESAYUNO_ICG -i database\icg\01_procedimientos.sql
+  sqlcmd -S <instancia local> -E -v ICG_BASE=GESTION_RECREO PUENTE=GH_DESAYUNO_ICG -i database\icg\02_firma.sql
+  ```
+  Al restaurar la réplica se pierden el certificado y los usuarios dentro de `GESTION_RECREO`; `02_firma.sql` los vuelve a crear.
+- [ ] Comprobar la conexión y una reserva:
+  ```
+  php artisan icg:probar
+  php artisan icg:reserva <número de una reserva en casa>
+  ```
+
+### 1.2 Configuración de ensayo
+- [ ] En el `.env` local, **`ICG_REGIMEN_DESAYUNO=DI`** (tarea 1 de ESTADO §6). Si la réplica no tiene habitaciones DI ocupadas, las emisiones dirán "sin desayuno": es lo correcto. Para probar emisiones se puede volver a `SA` y regresar a `DI` al terminar.
+- [ ] `APP_ENV=local`, `APP_DEBUG=false` (para ver las páginas de error como las verá el hotel).
+- [ ] `MAIL_DESVIO_PRUEBAS` y `WHATSAPP_DESVIO_PRUEBAS` **llenos** con tu buzón y tu número.
+- [ ] `php artisan optimize:clear`
+
+### 1.3 Paquetes y pruebas
+- [ ] Actualizar los paquetes con avisos (tarea 6 de §6) y revisar que no quede ninguno:
+  ```
+  composer update laravel/framework guzzlehttp/guzzle nesbot/carbon --with-dependencies
+  composer audit
+  ```
+- [ ] Correr todas las pruebas (deben pasar todas):
+  ```
+  $env:XDEBUG_MODE='off'; php artisan test
+  ```
+- [ ] `npm run build`
+
+### 1.4 Instalación de ensayo en limpio
+Se instala una segunda copia, desde el paquete, en una base vacía, para probar el manual tal como se hará en el hotel.
+- [ ] Armar el paquete (Parte 2) y descomprimirlo en `C:\wamp64\www\GHDesayuno-ensayo`.
+- [ ] Crear la base `ghdesayuno_ensayo` y seguir las Partes 4 y 6 con ella, **con `APP_ENV=local`** y los desvíos llenos.
+  - En `local` el sembrado crea además restaurantes y usuarios de prueba: es lo esperado en el ensayo.
+- [ ] Abrir el ensayo con `php artisan serve --port=8081` (sin vhost) y entrar con el usuario de soporte.
+- [ ] Recorrido mínimo: Admin → Hotel; emitir una tarjeta con una reserva de la réplica, **sin marcar "Guardar en ICG"**; entregar un desayuno en el puesto del restaurante; ver Indicadores.
+- [ ] Correr a mano, una vez, los procesos que en producción son automáticos, y revisar que no den error:
+  ```
+  php artisan envios:procesar
+  php artisan tarjetas:revisar-icg
+  php artisan periodos:cerrar
+  ```
+- [ ] Al terminar: borrar `C:\wamp64\www\GHDesayuno-ensayo` y la base `ghdesayuno_ensayo`, y devolver el `.env` local a como estaba.
+
+Si todo esto pasa, la versión está lista. Ponle su etiqueta (por ejemplo `v1.0.0`) y súbela.
+
+---
+
+## Parte 2 · Armar el paquete de instalación (en el equipo local)
+
+El servidor no necesita Git, Composer ni Node: el paquete lleva todo.
+- [ ] Partir de la etiqueta exacta que se va a instalar, en una carpeta temporal:
+  ```
+  git archive --format=zip --output=C:\temp\ghdesayuno-src.zip <etiqueta>
+  ```
+  `git archive` solo incluye lo que está en git: nunca lleva el `.env` ni `storage`.
+- [ ] Descomprimirlo en `C:\temp\ghdesayuno-<etiqueta>` y, dentro de esa carpeta:
+  ```
+  composer install --no-dev --optimize-autoloader
+  npm ci
+  npm run build
+  ```
+- [ ] Borrar del paquete lo que no va al servidor: `node_modules`, `tests`, `pruebas`, `.env.example` puede quedar.
+- [ ] Comprimir la carpeta como `ghdesayuno-<etiqueta>.zip` y copiarla al servidor.
+- [ ] Revisar que el zip **no** tenga `.env`, `CLAUDE.local.md` ni nada de `storage/logs`.
+
+---
+
+## Parte 3 · Preparar el servidor del hotel
+
+- [ ] **Wampserver** con PHP **8.3** (64 bits) y MySQL **8.4 o superior** (en local: PHP 8.3.14 y MySQL 9.1).
+- [ ] Extensiones de PHP activas en el PHP **de Apache y de la consola**: `bcmath`, `fileinfo`, `gd`, `intl`, `mbstring`, `openssl`, `pdo_mysql`, `zip`, `sqlsrv`, `pdo_sqlsrv`.
+  - `sqlsrv` y `pdo_sqlsrv`: las DLL de Microsoft para PHP 8.3 TS x64, en `ext\` y declaradas en los dos `php.ini`.
+  - **Microsoft ODBC Driver 18 for SQL Server** instalado en el servidor.
+  - Comprobar con `php -m` en la consola.
+- [ ] `memory_limit` de al menos `512M` en el `php.ini` de Apache (los PDF de reportes).
+- [ ] El servidor llega al SQL Server del ICG (puerto 1433 o el que use la instancia).
+- [ ] Hora y zona horaria de Windows correctas (`America/Caracas`): los periodos y el horario del desayuno dependen de eso.
+
+---
+
+## Parte 4 · Base de datos MySQL
+
+### 4.1 Base y cuentas
+Se usan **dos cuentas**: una dueña, solo para instalar y migrar, y otra para la aplicación, que no puede cambiar ni borrar la auditoría (CLAUDE.md, regla 12).
+
+En MySQL (consola de Wamp como `root`), con claves largas generadas para este servidor:
+```sql
+CREATE DATABASE ghdesayuno CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+
+CREATE USER 'ghdesayuno_dueno'@'localhost' IDENTIFIED BY '<clave larga 1>';
+GRANT ALL PRIVILEGES ON ghdesayuno.* TO 'ghdesayuno_dueno'@'localhost';
+
+CREATE USER 'ghdesayuno_app'@'localhost' IDENTIFIED BY '<clave larga 2>';
+```
+Los permisos de `ghdesayuno_app` se dan **después de migrar** (paso 6.4), porque MySQL los da por tabla.
+
+### 4.2 Registro binario (para los respaldos diarios)
+En el `my.ini` de MySQL, sección `[mysqld]`:
+```
+log_bin = C:/wamp64/bin/mysql/<versión>/data/binlog
+binlog_expire_logs_seconds = 1209600
+server_id = 1
+```
+Reiniciar MySQL y comprobar con `SHOW VARIABLES LIKE 'log_bin';` → `ON`.
+
+---
+
+## Parte 5 · Objetos en el ICG de producción
+
+Aprobado por el cliente el 2026-12-15 (tarea 7 de §6). Lo corre alguien con permiso de administrador en el SQL Server del ICG.
+
+- [ ] Base puente y login de la aplicación (una sola vez):
+  ```sql
+  CREATE DATABASE GH_DESAYUNO_ICG;
+  CREATE LOGIN gh_desayunos_lectura WITH PASSWORD = '<clave larga 3>', CHECK_POLICY = ON, DEFAULT_DATABASE = GH_DESAYUNO_ICG;
+  USE GH_DESAYUNO_ICG;
+  CREATE USER gh_desayunos_lectura FOR LOGIN gh_desayunos_lectura;
+  ```
+- [ ] Procedimientos y firma (desde la carpeta del paquete, que trae `database\icg`):
+  ```
+  sqlcmd -S <instancia ICG> -E -v ICG_BASE=GESTION_RECREO PUENTE=GH_DESAYUNO_ICG -i database\icg\01_procedimientos.sql
+  sqlcmd -S <instancia ICG> -E -v ICG_BASE=GESTION_RECREO PUENTE=GH_DESAYUNO_ICG -i database\icg\02_firma.sql
+  ```
+- [ ] Comprobar el código del dólar en `COTIZACIONES` (en GHINN es `2`) y que tenga la tasa de hoy:
+  ```sql
+  SELECT TOP 3 FECHA, CODMONEDA, COTIZACION FROM GESTION_RECREO.dbo.COTIZACIONES ORDER BY FECHA DESC;
+  ```
+- [ ] Comprobar que la cuenta de la aplicación **no** puede leer el ICG directo: conectado como `gh_desayunos_lectura`, `SELECT TOP 1 * FROM GESTION_RECREO.dbo.HRESERVAS` debe dar error de permisos.
+- Para deshacer todo: `database\icg\99_retirar.sql`.
+
+---
+
+## Parte 6 · Instalar la aplicación
+
+### 6.1 Archivos
+- [ ] Descomprimir el paquete en `C:\wamp64\www\GHDesayuno`.
+- [ ] Copiar `.env.example` a `.env` y llenarlo (siguiente punto). El `.env` solo lo puede leer la cuenta de Windows que corre Apache y los administradores.
+
+### 6.2 `.env` de producción
+| Variable | Valor |
+|---|---|
+| `APP_ENV` | `production` |
+| `APP_DEBUG` | `false` |
+| `APP_URL` | la dirección real, con `https://` (tarea 8). El QR y el botón del correo usan `APP_URL/t/{token}` |
+| `APP_TIMEZONE` | `America/Caracas` |
+| `LOG_LEVEL` | `warning` |
+| `DB_DATABASE` | `ghdesayuno` |
+| `DB_USERNAME` / `DB_PASSWORD` | `ghdesayuno_app` y su clave |
+| `SESSION_SECURE_COOKIE` | `true` |
+| `MAIL_*` | cuenta que envía, con una **clave de aplicación nueva** (tarea 3) |
+| `MAIL_DESVIO_PRUEBAS` / `WHATSAPP_DESVIO_PRUEBAS` | **vacíos** (tarea 4) |
+| `ADMIN_USUARIO` / `ADMIN_PASSWORD` | usuario de soporte y una clave de **12 caracteres o más**, distinta a la de desarrollo. Se borra del `.env` después del paso 6.3 |
+| `ICG_DB_HOST`, `ICG_DB_PORT` | servidor e instancia del ICG |
+| `ICG_DB_DATABASE` / `ICG_DB_USERNAME` / `ICG_DB_PASSWORD` | `GH_DESAYUNO_ICG`, `gh_desayunos_lectura` y su clave |
+| `ICG_DB_ENCRYPT` / `ICG_DB_TRUST_SERVER_CERTIFICATE` | `yes`; `true` solo si el SQL Server usa un certificado propio |
+| `ICG_ID_HOTEL` / `ICG_SERIE` | `1` y `AFAA` en GHINN |
+| `ICG_MONEDA_DOLAR` | `2` en GHINN |
+| `ICG_REGIMEN_DESAYUNO` | **no ponerla** (vale `DI`) |
+| `WHATSAPP_API_URL` / `WHATSAPP_TOKEN` | del proveedor, cuando esté definido (tarea 5) |
+
+### 6.3 Clave, migración y datos iniciales
+Las migraciones se corren con la cuenta **dueña**, poniéndola solo para esta ventana de PowerShell (las variables de la sesión mandan sobre el `.env` y no quedan guardadas):
+```
+cd C:\wamp64\www\GHDesayuno
+php artisan key:generate --force
+$env:DB_USERNAME='ghdesayuno_dueno'; $env:DB_PASSWORD=Read-Host 'Clave de ghdesayuno_dueno'
+php artisan migrate --force
+php artisan db:seed --force
+Remove-Item Env:DB_USERNAME, Env:DB_PASSWORD
+php artisan storage:link
+```
+- `db:seed` en `production` crea solo el hotel GHINN, el periodo actual y el usuario de soporte. No crea restaurantes, comidas ni usuarios de prueba.
+- [ ] Borrar `ADMIN_PASSWORD` del `.env`.
+
+### 6.4 Permisos de la cuenta de la aplicación
+En MySQL como `root`. Esta consulta arma los `GRANT` de todas las tablas, y a `auditoria` solo le da leer y agregar:
+```sql
+SELECT CONCAT('GRANT ', IF(table_name = 'auditoria', 'SELECT, INSERT', 'SELECT, INSERT, UPDATE, DELETE'),
+              ' ON ghdesayuno.`', table_name, '` TO ''ghdesayuno_app''@''localhost'';')
+FROM information_schema.tables WHERE table_schema = 'ghdesayuno';
+```
+- [ ] Copiar el resultado y ejecutarlo.
+- [ ] **Repetir este paso después de cada actualización que agregue tablas.**
+
+### 6.5 Cachés de producción
+```
+php artisan optimize
+php artisan view:cache
+```
+- [ ] La cuenta de Windows que corre Apache debe poder escribir en `storage\` y `bootstrap\cache\`.
+
+---
+
+## Parte 7 · Apache y HTTPS
+
+La cámara de los puestos de recepción y restaurante solo funciona con HTTPS válido.
+- [ ] Nombre interno (por ejemplo `desayunos.ghinn.local`) en el DNS del hotel, apuntando al servidor.
+- [ ] Certificado para ese nombre:
+  - si el hotel tiene una CA interna, que la emita;
+  - si no, crear una CA propia del hotel (como la de desarrollo, DECISIONES §3) e **instalarla como raíz de confianza en cada equipo, tablet y teléfono** que use la app.
+- [ ] Vhost como `ghdesayuno-vhost.conf` de desarrollo: `ServerName` con el nombre real, `DocumentRoot` a `C:\wamp64\www\GHDesayuno\public`, el puerto 80 redirige a 443, `SSLProtocol -all +TLSv1.2 +TLSv1.3`.
+- [ ] Reiniciar Apache y abrir `APP_URL` desde un equipo de recepción y uno del restaurante: candado sin advertencias y la cámara pide permiso (P3.4-04).
+
+---
+
+## Parte 8 · Tarea programada (solo en producción)
+
+Tarea 2 de §6. Corre `schedule:run` cada minuto; con `APP_ENV=production` eso procesa los envíos (cada minuto), revisa el ICG (cada 15 minutos) y cierra los periodos (cada hora).
+
+En PowerShell como administrador, con la ruta real del `php.exe` de la consola:
+```
+schtasks /Create /TN "GHDesayuno schedule" /SC MINUTE /MO 1 /RU SYSTEM /TR "C:\wamp64\bin\php\php8.3.14\php.exe C:\wamp64\www\GHDesayuno\artisan schedule:run"
+```
+- [ ] A los 2 minutos: `php artisan schedule:list` muestra los tres procesos y `storage\logs` no tiene errores (P2.2-07).
+
+---
+
+## Parte 9 · Respaldos
+
+Completo **semanal** y diferencial **diario** (PLAN 3.4). Se guardan **fuera del disco del servidor** (otro disco o carpeta de red).
+
+- **Completo (domingo de madrugada):** con la cuenta de respaldos (`ghdesayuno_respaldo`, con `SELECT, LOCK TABLES, SHOW VIEW, TRIGGER, EVENT, RELOAD, REPLICATION CLIENT`):
+  ```
+  mysqldump --single-transaction --flush-logs --source-data=2 --routines --triggers ghdesayuno > <destino>\ghdesayuno-completo-<fecha>.sql
+  ```
+  `--flush-logs` abre un registro binario nuevo: desde ahí empiezan los diarios.
+- **Diario:** `FLUSH BINARY LOGS;` y copiar al destino los archivos `binlog.*` cerrados desde el último completo.
+- **Archivos:** copiar también `storage\app` (PDF de reportes y logo) y el `.env` a un lugar seguro con acceso restringido.
+- [ ] Programar las dos tareas en el Programador de tareas de Windows.
+- [ ] **Prueba de restauración (P3.4-07)** en otro equipo: cargar el completo y aplicar los binlog con `mysqlbinlog ... | mysql`. Comparar conteos de `consumos`, `tarjetas` y `auditoria` con producción a la hora del último diario.
+
+---
+
+## Parte 10 · Puesta en marcha y comprobaciones
+
+Con el usuario de soporte:
+- [ ] **Admin → Hotel:** correo del gerente (sin él, los reportes del cierre no se envían), horario del desayuno, logo, plantilla de WhatsApp.
+- [ ] **Restaurantes, comidas y costos reales**, y **usuarios** de cada rol (recepción, cajeros, administrativo de cada restaurante, gerente, administrador del hotel).
+- [ ] La alerta de tasa no aparece (hay tasa reciente del ICG).
+- [ ] `php artisan icg:probar` y `php artisan icg:reserva <número>` responden (P3.4-02).
+- [ ] Emitir una tarjeta de prueba a un **contacto autorizado por el hotel** y comprobar que el correo y el WhatsApp llegan (P3.4-03). Después anularla.
+- [ ] Entregar en el puesto del restaurante con la cámara y ver la entrega en Indicadores.
+- [ ] La versión al pie del portal coincide con la etiqueta instalada (P3.4-06). **Pendiente de programar en la 3.4**: hoy el pie no muestra la versión.
+- [ ] Capacitación por rol con su manual (P3.4-05) y revisión de los indicadores con el hotel (P3.3-05).
+
+---
+
+## Parte 11 · Si algo sale mal
+
+- **Antes de abrir al hotel:** se puede borrar la base `ghdesayuno` y la carpeta, y empezar de nuevo desde la Parte 4. El ICG solo tiene los objetos de la Parte 5, que se quitan con `99_retirar.sql`.
+- **Con el hotel ya operando:**
+  ```
+  php artisan down
+  ```
+  Restaurar el último respaldo (Parte 9), volver a poner la versión anterior del paquete y `php artisan up`. Mientras tanto, los restaurantes usan la **contingencia** (lista manual que luego se carga y aprueba).
+
+## Parte 12 · Actualizar a una versión nueva
+
+1. Ensayar en local (Parte 1) y armar el paquete (Parte 2).
+2. Respaldo completo manual.
+3. `php artisan down`.
+4. Reemplazar los archivos **sin tocar** `.env` ni `storage\`.
+5. Migrar con la cuenta dueña (paso 6.3, solo `migrate --force`), repetir 6.4 y 6.5.
+6. `php artisan up` y revisar la versión al pie y `storage\logs`.

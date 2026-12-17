@@ -158,6 +158,7 @@ Detalle en `docs/PROPUESTA-FASE-2.5.md` y DECISIONES §2.21.
 - Cierre: pruebas **P3.3**.
 
 ### 3.4 Despliegue piloto en GHINN
+Paso a paso manual: `docs/MIGRACION-PRODUCCION.md` (2026-12-15). La presentación al hotel es en una semana; mientras tanto se optimiza y se corrigen errores.
 - [ ] Paquete de instalación, `.env.example` y scripts de cuentas de base de datos y objetos ICG.
 - [ ] Respaldos de `ghdesayuno`: **completo semanal y diferencial diario** (en MySQL, el diario se hace con el binlog), con prueba de restauración.
 - [ ] Instalación en el servidor de GHINN, conexión al ICG real y validación de los procedimientos.
