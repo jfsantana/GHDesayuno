@@ -23,7 +23,7 @@ class Producto extends Model
     public const TIPOS = [self::DESAYUNO, self::ALMUERZO, self::CENA, self::OTRO];
 
     protected $fillable = [
-        'hotel_id', 'tipo', 'codigo', 'nombre', 'precio_venta_usd', 'costo_base_usd', 'version', 'activo', 'cerrado_en',
+        'hotel_id', 'tipo', 'codigo', 'codigo_icg', 'nombre', 'precio_venta_usd', 'costo_base_usd', 'version', 'activo', 'cerrado_en',
     ];
 
     protected $casts = [

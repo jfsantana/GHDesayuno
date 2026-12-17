@@ -5,7 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-/** Una unidad entregada. El cobro del restaurante usa costo_usd y costo_bs. */
+/** Una unidad entregada. El cobro del restaurante usa costo_usd (solo USD, V0.1 R30; tasa_id y costo_bs son historia de V0). */
 class Consumo extends Model
 {
     public const ESCANEO = 'ESCANEO';
@@ -23,24 +23,6 @@ class Consumo extends Model
         'costo_bs', 'escaneado_por', 'entregado_en', 'escaneado_en', 'operacion', 'contingencia_id', 'origen', 'estado_aprobacion',
         'cargado_por', 'aprobado_por', 'aprobado_en',
     ];
-
-    /**
-     * Un consumo aprobado de un periodo cerrado no cambia (P3.2-04). Lo pendiente de contingencia sí puede
-     * moverse al periodo en curso al aprobarse, o rechazarse, porque nunca entró en un reporte.
-     */
-    protected static function booted(): void
-    {
-        $bloquear = function (self $consumo): void {
-            $periodo = Periodo::find($consumo->getOriginal('periodo_id'));
-
-            if ($periodo?->estaCerrado() && $consumo->getOriginal('estado_aprobacion') === self::APROBADO) {
-                throw new PeriodoCerrado("El periodo {$periodo->codigo} está cerrado: sus consumos no se pueden cambiar.");
-            }
-        };
-
-        static::updating($bloquear);
-        static::deleting($bloquear);
-    }
 
     protected $casts = [
         'precio_venta_usd' => 'decimal:2',

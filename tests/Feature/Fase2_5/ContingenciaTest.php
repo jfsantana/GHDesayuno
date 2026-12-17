@@ -7,7 +7,6 @@ use App\Models\Consumo;
 use App\Models\Contingencia;
 use App\Models\EscaneoRechazado;
 use App\Models\Hotel;
-use App\Models\Periodo;
 use App\Models\Restaurante;
 use App\Models\Tarjeta;
 use App\Models\User;
@@ -87,9 +86,8 @@ class ContingenciaTest extends TestCase
         $this->assertSame(Consumo::CONTINGENCIA, $consumo->origen);
         $this->assertSame(Consumo::PENDIENTE, $consumo->estado_aprobacion);
         $this->assertSame('2026-12-10 08:15', $consumo->entregado_en->format('Y-m-d H:i'));
-        $this->assertSame('2026-12-10', $consumo->tasa->fecha->toDateString());
-        $this->assertSame('8370.00', $consumo->costo_bs);
-        $this->assertSame('2026-12', $consumo->periodo->codigo);
+        $this->assertNull($consumo->costo_bs);
+        $this->assertSame('2026-S50', $consumo->periodo->codigo);
         $this->assertSame($this->usuario()->restaurante_id, $consumo->restaurante_id);
         $this->assertSame($this->usuario()->id, $consumo->cargado_por);
         $this->assertSame(2, $tarjeta->lineas()->sole()->consumidos);
@@ -174,10 +172,10 @@ class ContingenciaTest extends TestCase
         $this->assertSame(0, Consumo::count());
     }
 
-    public function test_p2_5_07_aprobada_despues_del_cierre_entra_en_el_periodo_en_curso(): void
+    /** V0.1 R32: los periodos ya no se cierran; lo aprobado otra semana queda en la semana de la entrega. */
+    public function test_p2_5_07_aprobada_otra_semana_queda_en_la_semana_de_la_entrega(): void
     {
         $this->travelTo('2026-11-30 08:00:00');
-        $this->icg->agregarTasa('2026-11-30', '900.00000000');
         $this->icg->agregarReserva('3001', '2026-11-29', '2026-12-02', lineas: [
             IcgFalso::linea(pax: 2, entrada: '2026-11-29', salida: '2026-12-02', checkinEn: '2026-11-29 07:00:00'),
         ]);
@@ -185,15 +183,15 @@ class ContingenciaTest extends TestCase
         $this->travelTo('2026-12-01 09:00:00');
         $this->cargar([$this->linea($tarjeta, fecha: '2026-11-30', hora: '08:00', cantidad: 2)]);
         $this->assertTrue($this->resultados()[0]['aceptada']);
-        $this->assertSame('2026-11', Consumo::first()->periodo->codigo);
+        $this->assertSame('2026-S49', Consumo::first()->periodo->codigo);
 
-        Periodo::where('codigo', '2026-11')->update(['estado' => Periodo::CERRADO, 'cerrado_en' => now()]);
+        $this->travelTo('2026-12-08 09:00:00');
         $this->actingAs($this->usuario('admin'))->post(route('admin.contingencia.aprobar', Contingencia::sole()));
 
         $consumo = Consumo::first();
-        $this->assertSame('2026-12', $consumo->periodo->codigo);
+        $this->assertSame(Consumo::APROBADO, $consumo->estado_aprobacion);
+        $this->assertSame('2026-S49', $consumo->periodo->codigo);
         $this->assertSame('2026-11-30', $consumo->entregado_en->toDateString());
-        $this->assertSame('2026-11-30', $consumo->tasa->fecha->toDateString());
     }
 
     public function test_p2_5_08_planilla_en_pdf_en_blanco(): void

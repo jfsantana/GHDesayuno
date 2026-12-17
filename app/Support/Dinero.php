@@ -24,6 +24,18 @@ final class Dinero
         return intdiv($centavos * self::centavos($tasa) + 50, 100);
     }
 
+    /** Suma montos en texto ("12.50") sin errores de redondeo; devuelve "0.00" si no hay nada. */
+    public static function sumar(string|int|float|null ...$montos): string
+    {
+        return self::decimal(array_sum(array_map(fn ($m) => self::centavos($m ?? 0), $montos)));
+    }
+
+    /** 1234.5 → "1.234,50" (reportes y tableros, solo USD). */
+    public static function formato(string|int|float|null $monto): string
+    {
+        return number_format((float) $monto, 2, ',', '.');
+    }
+
     public static function dolares(int $centavos): string
     {
         return '$ '.number_format($centavos / 100, 2, ',', '.');

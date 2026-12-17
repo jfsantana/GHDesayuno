@@ -22,16 +22,8 @@ return [
         // Hotel y serie de las reservas dentro del ICG (HRESERVASCAB.IDHOTEL y SERIE).
         'id_hotel' => (int) env('ICG_ID_HOTEL', 1),
         'serie' => env('ICG_SERIE', 'AFAA'),
-        // CODMONEDA del dólar en COTIZACIONES (MONEDAS): la tasa de los consumos (DECISIONES §2.20).
+        // CODMONEDA del dólar en COTIZACIONES (MONEDAS): referencia de la tasa acordada del cierre (V0.1 R31).
         'moneda_dolar' => (int) env('ICG_MONEDA_DOLAR', 2),
-    ],
-
-    /*
-    | Tasa de cambio: sale solo de COTIZACIONES del ICG, nunca a mano. Con más de estos días sin
-    | tasa nueva, el administrador ve una alerta (DECISIONES §2.22).
-    */
-    'tasa' => [
-        'dias_alerta' => 3,
     ],
 
     /*

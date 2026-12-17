@@ -4,14 +4,13 @@ namespace App\Http\Controllers\Tableros;
 
 use App\Http\Controllers\Controller;
 use App\Models\Hotel;
-use App\Models\TasaCambio;
 use App\Support\Tableros\Tablero;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\View\View;
 
-/** Tablero del hotel (Indicadores): administrador y gerente (SPEC §6, DECISIONES §2.24). */
+/** Tablero del hotel (Indicadores): administrador, gerente y administrador financiero. Semanal y en USD. */
 class TableroHotelController extends Controller
 {
     public function index(Request $request): View
@@ -26,7 +25,6 @@ class TableroHotelController extends Controller
             'numero' => $numero,
             'reserva' => filled($numero) ? Tablero::reserva($numero) : null,
             'rechazos' => $tablero->rechazos()->paginate(10, ['*'], 'rechazos')->withQueryString(),
-            'tasas' => TasaCambio::orderByDesc('fecha')->paginate(10, ['*'], 'tasas')->withQueryString(),
         ]);
     }
 
@@ -46,7 +44,7 @@ class TableroHotelController extends Controller
             'hotel' => $hotel,
             'periodo' => $tablero->periodo,
             'resumen' => $tablero->resumen(),
-            'anio' => $tablero->porAnio(),
+            'anio' => $tablero->ultimas12(),
             'aPagar' => $tablero->aPagar(),
             'totalAPagar' => $tablero->totalAPagar(),
             'pendientes' => $tablero->contingenciasPendientes(),

@@ -60,7 +60,7 @@ Se instala una segunda copia, desde el paquete, en una base vacía, para probar 
   ```
   php artisan envios:procesar
   php artisan tarjetas:revisar-icg
-  php artisan periodos:cerrar
+  php artisan avisos:semanal
   ```
 - [ ] Al terminar: borrar `C:\wamp64\www\GHDesayuno-ensayo` y la base `ghdesayuno_ensayo`, y devolver el `.env` local a como estaba.
 
@@ -257,9 +257,8 @@ Completo **semanal** y diferencial **diario** (PLAN 3.4). Se guardan **fuera del
 ## Parte 10 · Puesta en marcha y comprobaciones
 
 Con el usuario de soporte:
-- [ ] **Admin → Hotel:** correo del gerente (sin él, los reportes del cierre no se envían), horario del desayuno, logo, plantilla de WhatsApp.
-- [ ] **Restaurantes, comidas y costos reales**, y **usuarios** de cada rol (recepción, cajeros, administrativo de cada restaurante, gerente, administrador del hotel).
-- [ ] La alerta de tasa no aparece (hay tasa reciente del ICG).
+- [ ] **Admin → Hotel:** correos del gerente y del administrador financiero, y otros correos del aviso semanal (sin ninguno, el aviso de los lunes no sale); horario del desayuno, logo, plantilla de WhatsApp; artículos de desayuno adicional, bebés y campos de carta blanca.
+- [ ] **Restaurantes, comidas y costos reales**, y **usuarios** de cada rol (recepción, cajeros, administrativo de cada restaurante, gerente, administrador financiero, administrador del hotel).
 - [ ] `php artisan icg:probar` y `php artisan icg:reserva <número>` responden (P3.4-02).
 - [ ] Emitir una tarjeta de prueba a un **contacto autorizado por el hotel** y comprobar que el correo y el WhatsApp llegan (P3.4-03). Después anularla.
 - [ ] Entregar en el puesto del restaurante con la cámara y ver la entrega en Indicadores.

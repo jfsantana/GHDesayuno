@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Tableros;
 use App\Http\Controllers\Controller;
 use App\Models\Hotel;
 use App\Models\Restaurante;
-use App\Support\Reportes\Reporte;
 use App\Support\Tableros\Tablero;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
@@ -22,7 +21,7 @@ class TableroRestauranteController extends Controller
 
         return view('tableros.restaurante', $this->datos($tablero) + [
             'periodos' => Tablero::periodos($hotel),
-            'dias' => $tablero->porDia()->paginate(Reporte::POR_PAGINA, ['*'], 'dias')->withQueryString(),
+            'dias' => $tablero->porDia()->paginate(Tablero::POR_PAGINA, ['*'], 'dias')->withQueryString(),
         ]);
     }
 

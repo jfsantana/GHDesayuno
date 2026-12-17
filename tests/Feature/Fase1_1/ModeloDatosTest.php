@@ -78,16 +78,18 @@ class ModeloDatosTest extends TestCase
         DB::table('tarjeta_lineas')->where('id', $linea->id)->update(['consumidos' => 3]);
     }
 
-    public function test_p1_1_03_periodo_actual_crea_el_del_mes_del_servidor_en_caracas(): void
+    /** V0.1 R32 (P4.1-04): la semana se calcula en Caracas aunque el servidor esté en UTC. */
+    public function test_p1_1_03_periodo_actual_crea_la_semana_del_servidor_en_caracas(): void
     {
         Periodo::query()->delete();
-        // 2027-01-01 02:00 UTC todavía es 31 de diciembre en Caracas (UTC-4).
-        Carbon::setTestNow(Carbon::parse('2027-01-01 02:00:00', 'UTC'));
+        // 2026-12-14 02:00 UTC todavía es domingo 13 en Caracas (UTC-4): semana 50, no 51.
+        Carbon::setTestNow(Carbon::parse('2026-12-14 02:00:00', 'UTC'));
 
         $periodo = Periodo::actual($this->hotel());
 
-        $this->assertSame('2026-12', $periodo->codigo);
-        $this->assertSame(Periodo::ABIERTO, $periodo->estado);
+        $this->assertSame('2026-S50', $periodo->codigo);
+        $this->assertSame('2026-12-07', $periodo->inicio->toDateString());
+        $this->assertSame('2026-12-13', $periodo->fin->toDateString());
     }
 
     public function test_p1_1_04_periodo_actual_dos_veces_no_duplica(): void
@@ -98,19 +100,26 @@ class ModeloDatosTest extends TestCase
         $segundo = Periodo::actual($this->hotel());
 
         $this->assertTrue($primero->is($segundo));
-        $this->assertSame(1, Periodo::where('codigo', '2026-12')->count());
+        $this->assertSame(1, Periodo::where('codigo', '2026-S51')->count());
 
         $this->expectException(UniqueConstraintViolationException::class);
-        Periodo::create(['hotel_id' => $this->hotel()->id, 'anio' => 2026, 'mes' => 12, 'codigo' => '2026-12']);
+        Periodo::create(['hotel_id' => $this->hotel()->id, 'anio' => 2026, 'semana' => 51, 'codigo' => '2026-S51']);
     }
 
-    public function test_p1_1_05_periodo_actual_en_el_cambio_de_mes(): void
+    /** Lunes 00:00 y domingo 23:59 caen en su semana, también en el cambio de año ISO (2026 tiene 53 semanas). */
+    public function test_p1_1_05_periodo_actual_en_el_cambio_de_semana(): void
     {
-        Carbon::setTestNow(Carbon::parse('2026-12-31 23:59:59', 'America/Caracas'));
-        $this->assertSame('2026-12', Periodo::actual($this->hotel())->codigo);
+        Carbon::setTestNow(Carbon::parse('2026-12-20 23:59:59', 'America/Caracas'));
+        $this->assertSame('2026-S51', Periodo::actual($this->hotel())->codigo);
 
-        Carbon::setTestNow(Carbon::parse('2027-01-01 00:00:00', 'America/Caracas'));
-        $this->assertSame('2027-01', Periodo::actual($this->hotel())->codigo);
+        Carbon::setTestNow(Carbon::parse('2026-12-21 00:00:00', 'America/Caracas'));
+        $this->assertSame('2026-S52', Periodo::actual($this->hotel())->codigo);
+
+        Carbon::setTestNow(Carbon::parse('2027-01-01 10:00:00', 'America/Caracas'));
+        $this->assertSame('2026-S53', Periodo::actual($this->hotel())->codigo);
+
+        Carbon::setTestNow(Carbon::parse('2027-01-04 00:00:00', 'America/Caracas'));
+        $this->assertSame('2027-S01', Periodo::actual($this->hotel())->codigo);
     }
 
     public function test_p1_1_06_la_base_rechaza_codigo_repetido(): void

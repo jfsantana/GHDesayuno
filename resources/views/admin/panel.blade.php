@@ -1,9 +1,9 @@
 <x-layouts.app titulo="Panel">
-    <x-encabezado titulo="Panel" :subtitulo="'Periodo '.$periodo->codigo.' · '.($periodo->estaCerrado() ? 'Cerrado' : 'Abierto')" />
+    <x-encabezado titulo="Panel" :subtitulo="'Semana '.$periodo->codigo.' · '.$periodo->descripcion()" />
 
     @if ($sinCorreoGerente)
         <p class="rounded-2xl border-2 border-amber-300 bg-amber-50 px-4 py-3 font-bold text-amber-950">
-            Falta el correo del gerente: sin él no llegan los reportes de cierre.
+            Falta el correo del gerente: sin él no le llega el aviso semanal.
             <a href="{{ route('admin.hotel.edit') }}" class="underline">Completar en Hotel</a>
         </p>
     @endif
@@ -21,5 +21,5 @@
         @endforeach
     </div>
 
-    <p class="text-sm font-semibold text-stone-600">Las entregas, los montos y las alertas del periodo están en <a href="{{ route('admin.indicadores') }}" class="underline">Indicadores</a>.</p>
+    <p class="text-sm font-semibold text-stone-600">Las entregas, los montos y las alertas de la semana están en <a href="{{ route('admin.indicadores') }}" class="underline">Indicadores</a>.</p>
 </x-layouts.app>

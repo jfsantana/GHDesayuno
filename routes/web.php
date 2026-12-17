@@ -12,9 +12,7 @@ use App\Http\Controllers\Admin\UsuarioController;
 use App\Http\Controllers\Auth\SesionController;
 use App\Http\Controllers\Caja\EscanerController;
 use App\Http\Controllers\ConsultaTarjetaController;
-use App\Http\Controllers\Gerente\AjusteController;
 use App\Http\Controllers\Recepcion\EmitirController;
-use App\Http\Controllers\Reportes\ReporteController;
 use App\Http\Controllers\Restaurante\ContingenciaController;
 use App\Http\Controllers\Tableros\TableroHotelController;
 use App\Http\Controllers\Tableros\TableroRestauranteController;
@@ -47,16 +45,8 @@ Route::middleware('auth')->group(function () {
         Route::post('/tarjetas/{tarjeta}/anulacion', [BuscarTarjetaController::class, 'anular'])->name('tarjetas.anular');
     };
 
-    // Reportes de los periodos cerrados (Fase 3.2): admin., gerente. y restaurante. (este último solo los suyos).
-    $reportes = function () {
-        Route::get('/reportes', [ReporteController::class, 'index'])->name('reportes.index');
-        Route::get('/reportes/{periodo}', [ReporteController::class, 'show'])->whereNumber('periodo')->name('reportes.show');
-        Route::get('/reportes/{periodo}/ver/{tipo}/{restaurante?}', [ReporteController::class, 'ver'])->whereNumber(['periodo', 'restaurante'])->name('reportes.ver');
-        Route::get('/reportes/{periodo}/pdf/{tipo}/{restaurante?}', [ReporteController::class, 'descargar'])->whereNumber(['periodo', 'restaurante'])->name('reportes.pdf');
-    };
-
     // admin_all entra a todas (lo resuelve el middleware `rol`).
-    Route::middleware('rol:'.User::ADMIN_HOTEL)->prefix('admin')->name('admin.')->group(function () use ($tarjetas, $reportes) {
+    Route::middleware('rol:'.User::ADMIN_HOTEL)->prefix('admin')->name('admin.')->group(function () use ($tarjetas) {
         Route::get('/', PanelController::class)->name('panel');
         Route::get('/hotel', [HotelController::class, 'edit'])->name('hotel.edit');
         Route::put('/hotel', [HotelController::class, 'update'])->name('hotel.update');
@@ -77,15 +67,17 @@ Route::middleware('auth')->group(function () {
         Route::post('/contingencia/{contingencia}/aprobar', [AdminContingenciaController::class, 'aprobar'])->name('contingencia.aprobar');
         Route::post('/contingencia/{contingencia}/rechazar', [AdminContingenciaController::class, 'rechazar'])->name('contingencia.rechazar');
         $tarjetas();
-        $reportes();
     });
 
-    Route::middleware('rol:'.User::GERENTE_HOTEL)->prefix('gerente')->name('gerente.')->group(function () use ($reportes) {
+    Route::middleware('rol:'.User::GERENTE_HOTEL)->prefix('gerente')->name('gerente.')->group(function () {
         Route::get('/indicadores', [TableroHotelController::class, 'index'])->name('indicadores');
         Route::get('/indicadores/pdf', [TableroHotelController::class, 'pdf'])->name('indicadores.pdf');
-        Route::get('/ajustes', [AjusteController::class, 'index'])->name('ajustes.index');
-        Route::post('/ajustes', [AjusteController::class, 'store'])->middleware('throttle:20,1')->name('ajustes.store');
-        $reportes();
+    });
+
+    // Administrador financiero (V0.1 §2.9): en la Fase 4.1 solo Indicadores; el cierre de pago llega en la 4.6.
+    Route::middleware('rol:'.User::ADMIN_FINANCIERO)->prefix('financiero')->name('financiero.')->group(function () {
+        Route::get('/indicadores', [TableroHotelController::class, 'index'])->name('indicadores');
+        Route::get('/indicadores/pdf', [TableroHotelController::class, 'pdf'])->name('indicadores.pdf');
     });
 
     Route::middleware('rol:'.User::RECEPCIONISTA)->prefix('recepcion')->name('recepcion.')->group(function () use ($tarjetas) {
@@ -103,12 +95,11 @@ Route::middleware('auth')->group(function () {
         Route::post('/entregar', [EscanerController::class, 'entregar'])->middleware('throttle:60,1')->name('entregar');
     });
 
-    Route::middleware('rol:'.User::ADMIN_RESTAURANTE)->prefix('restaurante')->name('restaurante.')->group(function () use ($reportes) {
+    Route::middleware('rol:'.User::ADMIN_RESTAURANTE)->prefix('restaurante')->name('restaurante.')->group(function () {
         Route::get('/tablero', [TableroRestauranteController::class, 'index'])->name('tablero');
         Route::get('/tablero/pdf', [TableroRestauranteController::class, 'pdf'])->name('tablero.pdf');
         Route::get('/contingencia', [ContingenciaController::class, 'index'])->name('contingencia.index');
         Route::get('/contingencia/planilla', [ContingenciaController::class, 'planilla'])->name('contingencia.planilla');
         Route::post('/contingencia', [ContingenciaController::class, 'store'])->middleware('throttle:20,1')->name('contingencia.store');
-        $reportes();
     });
 });

@@ -59,7 +59,6 @@
         @endif
 
         <x-alertas />
-        <x-alerta-tasa />
 
         {{ $slot }}
 

@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use App\Models\Hotel;
 use App\Models\Tarjeta;
 use App\Support\Entregas\Entrega;
-use App\Support\Entregas\SinTasa;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -52,11 +51,7 @@ class EscanerController extends Controller
             return $sinRestaurante;
         }
 
-        try {
-            $lectura = $entrega->entregar($datos['codigo'], (int) $datos['cantidad'], strtolower($datos['operacion']), $request->user());
-        } catch (SinTasa $e) {
-            return response()->json(['ok' => false, 'mensaje' => $e->getMessage()], 422);
-        }
+        $lectura = $entrega->entregar($datos['codigo'], (int) $datos['cantidad'], strtolower($datos['operacion']), $request->user());
 
         return response()->json($lectura->aArreglo());
     }

@@ -252,6 +252,26 @@ Cada fase de desarrollo de `docs/PLAN.md` se cierra cuando **todos** sus casos p
 | P3.3-04 | A | Recepcionista y cajero piden tableros | 403 | OK |
 | P3.3-05 | M | El hotel revisa el tablero | Indicadores confirmados por el hotel | OK (Jesús, 2026-12-15); se confirma con el hotel en el piloto (3.4) |
 
+## P4.1 · Base de la v0.1 (rama `v0.1`, docs/PROPUESTA-FASE-4.1.md)
+| ID | Tipo | Caso | Resultado esperado | Estado |
+|---|---|---|---|---|
+| P4.1-01 | A | Crear un administrador financiero y entrar con él | Cae en Indicadores; para cualquier otra pantalla recibe 403 | OK |
+| P4.1-02 | A | Recorrer pantallas, PDF y correos | Ningún monto en Bs, ninguna tasa ni alerta de tasa | OK |
+| P4.1-03 | A | Entregar sin ninguna tasa registrada | La entrega funciona (se prueba en P2.4-16) | OK |
+| P4.1-04 | A | Periodo de un lunes 00:00 y de un domingo 23:59, y en Caracas con el servidor en UTC | Caen en la semana ISO correcta (se prueba en P1.1-03 a 05) | OK |
+| P4.1-05 | A | Migración con entregas mensuales existentes | Cada entrega y cada ajuste queda en la semana de su fecha; los totales no cambian; el mes de V0 queda como historia | OK |
+| P4.1-06 | A | Indicadores con el selector de semanas | Cifras de la semana elegida y de las últimas 12 semanas, en USD | OK |
+| P4.1-07 | A | Aviso semanal con 2 restaurantes y correos adicionales | Un correo con la semana anterior a gerente, financiero y adicionales, sin repetir; sin correos no sale y queda en auditoría; programado los lunes 07:00 solo en producción | OK |
+| P4.1-08 | A | Correos adicionales con uno mal escrito | Rechazado con mensaje en español | OK |
+| P4.1-09 | A | Guardar la configuración nueva | Se guarda normalizada y queda en la auditoría; la comida guarda su artículo del ICG | OK |
+| P4.1-10 | A | Cierre automático y reportes mensuales | No existen (comando, tarea y rutas) | OK |
+| P4.1-11 | M | Jesús recorre Admin → Hotel, Periodos e Indicadores con los roles admin, gerente, financiero y restaurante | Todo en USD y por semana, sin tasa | OK (Jesús, 2026-12-17) |
+| P4.1-12 | M | `php artisan avisos:semanal` en local, con el desvío de correo activo | El aviso llega al buzón de pruebas (o al log), nunca a un correo real | OK (Jesús, 2026-12-17) |
+
+**Pruebas de V0 que cambian con la v0.1:**
+- **Reescritas:** P1.1-03 a 05 (semanas en vez de meses); P2.4-01, 02 y 16 (sin tasa ni Bs); P2.5-01 y 07 (semana de la entrega); P3.1-02 y 06 (sin tasa en pantalla ni alerta); P3.3-01 a 03, 06, 08 a 10 (semanas y solo USD).
+- **Retiradas:** P2.4-17 y P3.1-05 (costo en Bs), P3.1-07 (alerta sin tasa) y todas las P3.2 (cierre mensual, reportes y ajustes del gerente). Los ajustes y los reportes vuelven en la 4.6, con el cierre de pago.
+
 ## P3.4 · Despliegue piloto en GHINN
 Antes de aprobar: pruebas funcionales por rol en `docs/manuales/PRUEBAS-FUNCIONALES.md`.
 

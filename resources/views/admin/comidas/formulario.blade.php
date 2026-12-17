@@ -17,6 +17,9 @@
 
         <x-entrada nombre="nombre" etiqueta="Nombre" :valor="$comida->nombre" maxlength="120" required />
 
+        <x-entrada nombre="codigo_icg" etiqueta="Artículo del ICG" :valor="$comida->codigo_icg" maxlength="20" inputmode="numeric"
+                   ayuda="Opcional. Código del artículo en el ICG. Ej. 2173 (DESAYUNO)." />
+
         <x-campo nombre="tipo" etiqueta="Tipo">
             <select id="tipo" name="tipo" class="campo" required>
                 @foreach (\App\Models\Producto::TIPOS as $tipo)

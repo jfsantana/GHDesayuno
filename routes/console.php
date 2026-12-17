@@ -1,10 +1,12 @@
 <?php
 
+use App\Models\Hotel;
+use App\Models\Periodo;
+use App\Support\Avisos\AvisoSemanal;
 use App\Support\Enmascarar;
 use App\Support\Envios\ProcesadorEnvios;
 use App\Support\Icg\IcgGateway;
 use App\Support\Icg\IcgNoDisponible;
-use App\Support\Reportes\CierrePeriodos;
 use App\Support\Tarjetas\RevisionIcg;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
@@ -92,15 +94,26 @@ Artisan::command('tarjetas:revisar-icg', function (RevisionIcg $revision) {
 Schedule::command('tarjetas:revisar-icg')->everyFifteenMinutes()->withoutOverlapping(10)->environments(['production']);
 
 /*
-| Fase 3.2 (CLAUDE.md regla 2): cierra los periodos de meses ya terminados (a las 00:00 del día 1 y los
-| atrasados si el servidor estuvo apagado), genera los reportes y los envía al gerente.
-| Cada hora en production; en local se corre a mano.
+| Fase 4.1 (V0.1 R33): aviso semanal informativo, los lunes a las 07:00, con la semana anterior.
+| Solo en production; en local se corre a mano (con el desvío de correo activo).
 */
-Artisan::command('periodos:cerrar', function (CierrePeriodos $cierre) {
-    // Los PDF de un mes grande piden más memoria que la de una petición web.
-    ini_set('memory_limit', '1024M');
-    $cerrados = $cierre->correr();
-    $this->info($cerrados === [] ? 'No hay periodos por cerrar.' : 'Periodos cerrados: '.implode(', ', $cerrados));
-})->purpose('Cierra los periodos de meses terminados y genera sus reportes');
+Artisan::command('avisos:semanal {semana? : Código AAAA-Snn; por defecto la semana anterior}', function (AvisoSemanal $aviso, ?string $semana = null) {
+    $periodo = null;
 
-Schedule::command('periodos:cerrar')->hourly()->withoutOverlapping(60)->environments(['production']);
+    if ($semana) {
+        $periodo = Periodo::semanas()->where('hotel_id', Hotel::actual()?->id)->where('codigo', strtoupper($semana))->first();
+
+        if (! $periodo) {
+            $this->error("No existe la semana {$semana}.");
+
+            return 1;
+        }
+    }
+
+    $r = $aviso->enviar($periodo);
+    $this->info($r['enviado'] ? "Aviso de la semana {$r['semana']} enviado a ".count($r['destinatarios']).' correo(s).' : "Aviso de la semana {$r['semana']} sin enviar: revisa los correos del hotel y el log.");
+
+    return $r['enviado'] ? 0 : 1;
+})->purpose('Envía el aviso semanal de desayunos (semana anterior)');
+
+Schedule::command('avisos:semanal')->weeklyOn(1, '07:00')->withoutOverlapping(30)->environments(['production']);

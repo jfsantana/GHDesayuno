@@ -13,7 +13,6 @@ use App\Support\Auditoria\Auditor;
 use App\Support\Icg\ReservaIcg;
 use App\Support\Tarjetas\NoSePuedeEmitir;
 use Carbon\CarbonImmutable;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -27,7 +26,6 @@ class Contingencias
 
     public function __construct(
         private readonly Entrega $entrega,
-        private readonly TasaDelDia $tasas,
     ) {}
 
     /**
@@ -50,14 +48,9 @@ class Contingencias
     public function aprobar(Contingencia $contingencia, User $usuario): void
     {
         $this->decidir($contingencia, function (Contingencia $c) use ($usuario) {
-            $hotel = Hotel::actual();
             $c->update(['estado' => Contingencia::APROBADO, 'decidido_por' => $usuario->id, 'decidido_en' => now()]);
-
-            foreach ($c->consumos()->with('periodo')->get() as $consumo) {
-                // Lo aprobado de un mes ya cerrado entra en el periodo en curso ("Contingencia AAAA-MM").
-                $periodo = $consumo->periodo->estaCerrado() ? Periodo::actual($hotel) : $consumo->periodo;
-                $consumo->update(['estado_aprobacion' => Consumo::APROBADO, 'aprobado_por' => $usuario->id, 'aprobado_en' => now(), 'periodo_id' => $periodo->id]);
-            }
+            // Lo aprobado queda en la semana de la entrega (los periodos ya no se cierran, V0.1 R32).
+            $c->consumos()->update(['estado_aprobacion' => Consumo::APROBADO, 'aprobado_por' => $usuario->id, 'aprobado_en' => now()]);
 
             Auditor::registrar('CONTINGENCIA_APROBADA', $c, despues: ['cantidad' => $c->cantidad, 'entregado_en' => $c->entregado_en->format('Y-m-d H:i')], usuarioId: $usuario->id);
         });
@@ -98,13 +91,7 @@ class Contingencias
             return $this->registrarRechazo($rechazo[0], $rechazo[1], $codigo, $tarjeta, $momento, $cantidad, $usuario);
         }
 
-        try {
-            $tasa = $this->tasas->para($momento->startOfDay());
-        } catch (SinTasa $e) {
-            return ['aceptada' => false, 'motivo' => null, 'mensaje' => $e->getMessage()];
-        }
-
-        return DB::transaction(function () use ($tarjeta, $reserva, $momento, $cantidad, $codigo, $tasa, $usuario) {
+        return DB::transaction(function () use ($tarjeta, $reserva, $momento, $cantidad, $codigo, $usuario) {
             // Bloqueo de la tarjeta: lo del día se cuenta otra vez con la fila bloqueada.
             $tarjeta = Tarjeta::with('lineas.producto')->whereKey($tarjeta->id)->lockForUpdate()->firstOrFail();
 
@@ -115,7 +102,7 @@ class Contingencias
             $linea = $tarjeta->lineas->firstOrFail();
             $restaurante = $usuario->restaurante;
             $costo = $restaurante->costoDe($linea->producto);
-            $periodo = Periodo::delMes(Hotel::actual(), Carbon::parse($momento->toDateTimeString()));
+            $periodo = Periodo::deLaFecha(Hotel::actual(), $momento);
             $contingencia = Contingencia::create([
                 'tarjeta_id' => $tarjeta->id, 'restaurante_id' => $restaurante->id, 'entregado_en' => $momento,
                 'cantidad' => $cantidad, 'estado' => Contingencia::PENDIENTE, 'cargado_por' => $usuario->id,
@@ -125,7 +112,7 @@ class Contingencias
                 Consumo::create([
                     'tarjeta_linea_id' => $linea->id, 'periodo_id' => $periodo->id, 'restaurante_id' => $restaurante->id,
                     'producto_id' => $linea->producto_id, 'precio_venta_usd' => $linea->precio_venta_usd, 'costo_usd' => $costo,
-                    'tasa_id' => $tasa->id, 'costo_bs' => Entrega::bolivares($costo, (string) $tasa->tasa), 'escaneado_por' => null,
+                    'escaneado_por' => null,
                     'entregado_en' => $momento, 'escaneado_en' => now(), 'operacion' => (string) Str::uuid(), 'contingencia_id' => $contingencia->id,
                     'origen' => Consumo::CONTINGENCIA, 'estado_aprobacion' => Consumo::PENDIENTE, 'cargado_por' => $usuario->id,
                 ]);

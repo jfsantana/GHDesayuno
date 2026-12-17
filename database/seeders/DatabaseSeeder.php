@@ -83,6 +83,7 @@ class DatabaseSeeder extends Seeder
 
         $usuarios = [
             ['admin', 'Administración del hotel', User::ADMIN_HOTEL, null],
+            ['financiero', 'Administración financiera', User::ADMIN_FINANCIERO, null],
             ['gerente', 'Gerencia del hotel', User::GERENTE_HOTEL, null],
             ['recepcion', 'Recepción', User::RECEPCIONISTA, null],
             ['cajero', 'Caja Las Palmas', User::CAJERO_RESTAURANTE, $restaurantes[0]->id],

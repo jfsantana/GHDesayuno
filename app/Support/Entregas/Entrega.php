@@ -25,7 +25,6 @@ class Entrega
 {
     public function __construct(
         private readonly IcgGateway $icg,
-        private readonly TasaDelDia $tasas,
     ) {}
 
     /** Lo que muestra el cajero al leer una tarjeta (QR, código escrito o lector USB). */
@@ -47,11 +46,7 @@ class Entrega
         return new Lectura(null, $estado->pendientesHoy === 1 ? 'Le queda 1 desayuno hoy.' : "Le quedan {$estado->pendientesHoy} desayunos hoy.", $tarjeta, $estado);
     }
 
-    /**
-     * Entrega $cantidad desayunos. Si la misma $operacion ya se registró, no repite nada.
-     *
-     * @throws SinTasa
-     */
+    /** Entrega $cantidad desayunos. Si la misma $operacion ya se registró, no repite nada. Solo USD (V0.1 R30). */
     public function entregar(string $codigo, int $cantidad, string $operacion, User $cajero): Lectura
     {
         $tarjeta = $this->buscar($codigo);
@@ -68,11 +63,10 @@ class Entrega
 
         [$reserva, $deFoto] = $this->reserva($tarjeta);
         $hoy = CarbonImmutable::today();
-        $tasa = $this->tasas->para($hoy);
         $hotel = Hotel::actual();
         $restaurante = $cajero->restaurante;
 
-        return DB::transaction(function () use ($tarjeta, $reserva, $deFoto, $hoy, $tasa, $hotel, $restaurante, $cantidad, $operaciones, $codigo, $cajero) {
+        return DB::transaction(function () use ($tarjeta, $reserva, $deFoto, $hoy, $hotel, $restaurante, $cantidad, $operaciones, $codigo, $cajero) {
             // Bloqueo de la tarjeta: dos cajeros a la vez nunca entregan de más (P2.4-08).
             $tarjeta = Tarjeta::with(['reserva', 'lineas.producto'])->whereKey($tarjeta->id)->lockForUpdate()->firstOrFail();
 
@@ -99,7 +93,7 @@ class Entrega
                 Consumo::create([
                     'tarjeta_linea_id' => $linea->id, 'periodo_id' => $periodo->id, 'restaurante_id' => $restaurante->id,
                     'producto_id' => $linea->producto_id, 'precio_venta_usd' => $linea->precio_venta_usd, 'costo_usd' => $costo,
-                    'tasa_id' => $tasa->id, 'costo_bs' => self::bolivares($costo, (string) $tasa->tasa), 'escaneado_por' => $cajero->id,
+                    'escaneado_por' => $cajero->id,
                     'entregado_en' => $ahora, 'escaneado_en' => $ahora, 'operacion' => $uuid,
                     'origen' => Consumo::ESCANEO, 'estado_aprobacion' => Consumo::APROBADO,
                 ]);
@@ -125,17 +119,6 @@ class Entrega
         $codigo = Str::upper(preg_replace('/[\s-]+/', '', $texto));
 
         return preg_match('/^['.Tarjeta::ALFABETO_CODIGO.']{6}$/', $codigo) ? Tarjeta::with('reserva')->where('codigo', $codigo)->first() : null;
-    }
-
-    /** Costo en Bs = costo USD × tasa, redondeado a 2 decimales, con enteros para no perder centavos. */
-    public static function bolivares(string $costoUsd, string $tasa): string
-    {
-        [$entero, $decimales] = array_pad(explode('.', $tasa), 2, '');
-        $tasaEscalada = (int) ($entero.str_pad(substr($decimales, 0, 8), 8, '0'));
-        $centavos = (int) round(((float) $costoUsd) * 100);
-        $bs = intdiv($centavos * $tasaEscalada + 50_000_000, 100_000_000);
-
-        return intdiv($bs, 100).'.'.str_pad((string) ($bs % 100), 2, '0', STR_PAD_LEFT);
     }
 
     /**

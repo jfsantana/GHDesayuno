@@ -4,21 +4,21 @@ namespace Tests\Feature\Fase3_1;
 
 use App\Models\TasaCambio;
 use App\Models\User;
-use App\Support\Entregas\Entrega;
 use App\Support\Entregas\TasaDelDia;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
 
-/** Fase 3.1 · Tasa de cambio: solo desde COTIZACIONES del ICG, nunca a mano (DECISIONES §2.20 y §2.22). */
+/**
+ * Fase 3.1 · Tasa de cambio desde COTIZACIONES del ICG. Desde la v0.1 (R30, R31) ya no se muestra ni se usa
+ * en las entregas: queda como referencia para la tasa acordada del cierre de pago (Fase 4.6).
+ */
 class TasaTest extends TestCase
 {
     use RefreshDatabase;
 
     protected bool $seed = true;
-
-    private const ALERTA = 'Revisa que el ICG esté recibiendo la tasa del BCV.';
 
     protected function setUp(): void
     {
@@ -49,9 +49,9 @@ class TasaTest extends TestCase
         $rutas = collect(Route::getRoutes()->getRoutes())->filter(fn ($r) => str_contains($r->uri(), 'tasa') && ! in_array('GET', $r->methods(), true));
         $this->assertCount(0, $rutas);
 
+        // Solo USD (V0.1 R30): Admin → Hotel ya no muestra la tasa.
         $this->actingAs($this->usuario('admin'))->get(route('admin.hotel.edit'))->assertOk()
-            ->assertSee('Tasa del dólar')->assertSee('Bs 939,3233')->assertSee('No se registra a mano.')
-            ->assertDontSee('name="tasa"', false);
+            ->assertDontSee('Tasa del dólar')->assertDontSee('939,3233')->assertDontSee('name="tasa"', false);
     }
 
     public function test_p3_1_03_dos_lecturas_del_mismo_dia_no_duplican(): void
@@ -75,37 +75,14 @@ class TasaTest extends TestCase
         $this->assertSame('2026-12-09', $tasa->fecha->toDateString());
     }
 
-    public function test_p3_1_05_costo_en_bolivares_a_2_decimales(): void
+    /** V0.1 R30: la alerta de tasa vieja se quitó; nadie la ve, aunque la tasa tenga días o no exista. */
+    public function test_p3_1_06_sin_alerta_de_tasa_vieja(): void
     {
-        $this->assertSame('8453.91', Entrega::bolivares('9.00', '939.32330000'));
-        $this->assertSame('2817.97', Entrega::bolivares('3.00', '939.32330000'));
-    }
+        $this->icg->agregarTasa('2026-12-01', '930.00000000');
 
-    public function test_p3_1_06_alerta_con_mas_de_3_dias(): void
-    {
-        $admin = $this->usuario('admin');
-
-        // 3 días: sin alerta.
-        $this->icg->agregarTasa('2026-12-08', '930.00000000');
-        $this->actingAs($admin)->get(route('admin.hotel.edit'))->assertOk()->assertDontSee(self::ALERTA)->assertSee('hace 3 días');
-
-        // 4 días: alerta en todas las pantallas del administrador, nunca para el resto.
-        $this->travelTo('2026-12-12 08:00:00');
-        $this->actingAs($admin)->get(route('admin.hotel.edit'))->assertSee(self::ALERTA)->assertSee('es del 08/12/2026 (hace 4 días)');
-        $this->actingAs($admin)->get(route('admin.restaurantes.index'))->assertSee(self::ALERTA);
-        foreach (['gerente', 'recepcion', 'restaurante'] as $usuario) {
-            $this->actingAs($this->usuario($usuario))->followingRedirects()->get('/')->assertOk()->assertDontSee(self::ALERTA);
+        foreach (['admin', 'gerente', 'recepcion', 'restaurante', 'financiero'] as $usuario) {
+            $this->actingAs($this->usuario($usuario))->followingRedirects()->get('/')->assertOk()
+                ->assertDontSee('ICG esté recibiendo la tasa')->assertDontSee('No hay tasa del dólar');
         }
-
-        // Llega la tasa nueva al ICG: la alerta se va (lectura cada 10 minutos).
-        $this->icg->agregarTasa('2026-12-12', '945.00000000');
-        $this->travel(11)->minutes();
-        $this->actingAs($admin)->get(route('admin.hotel.edit'))->assertDontSee(self::ALERTA)->assertSee('(hoy)');
-    }
-
-    public function test_p3_1_07_sin_ninguna_tasa_la_alerta_lo_dice(): void
-    {
-        $this->actingAs($this->usuario('admin'))->get(route('admin.hotel.edit'))
-            ->assertSee('No hay tasa del dólar en COTIZACIONES del ICG')->assertSee('Todavía no hay tasa.');
     }
 }

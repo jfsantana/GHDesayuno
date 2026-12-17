@@ -21,6 +21,9 @@ class User extends Authenticatable
 
     public const ADMIN_HOTEL = 'admin_hotel';
 
+    /** Cierre de pago, tasa acordada y ajustes de cuadre (V0.1 §2.9). */
+    public const ADMIN_FINANCIERO = 'admin_financiero';
+
     public const GERENTE_HOTEL = 'gerente_hotel';
 
     public const RECEPCIONISTA = 'recepcionista';
@@ -30,7 +33,7 @@ class User extends Authenticatable
     public const ADMIN_RESTAURANTE = 'admin_restaurante';
 
     public const ROLES = [
-        self::ADMIN_ALL, self::ADMIN_HOTEL, self::GERENTE_HOTEL,
+        self::ADMIN_ALL, self::ADMIN_HOTEL, self::ADMIN_FINANCIERO, self::GERENTE_HOTEL,
         self::RECEPCIONISTA, self::CAJERO_RESTAURANTE, self::ADMIN_RESTAURANTE,
     ];
 
@@ -53,6 +56,7 @@ class User extends Authenticatable
     {
         return match ($this->rol) {
             self::ADMIN_ALL, self::ADMIN_HOTEL => 'admin.panel',
+            self::ADMIN_FINANCIERO => 'financiero.indicadores',
             self::GERENTE_HOTEL => 'gerente.indicadores',
             self::RECEPCIONISTA => 'recepcion.emitir',
             self::CAJERO_RESTAURANTE => 'caja.escaner',
@@ -87,6 +91,7 @@ class User extends Authenticatable
         return match ($this->rol) {
             self::ADMIN_ALL => 'Soporte',
             self::ADMIN_HOTEL => 'Administrador del hotel',
+            self::ADMIN_FINANCIERO => 'Administrador financiero',
             self::GERENTE_HOTEL => 'Gerente del hotel',
             self::RECEPCIONISTA => 'Recepcionista',
             self::CAJERO_RESTAURANTE => 'Cajero de restaurante',

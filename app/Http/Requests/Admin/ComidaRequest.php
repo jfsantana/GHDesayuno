@@ -35,6 +35,8 @@ class ComidaRequest extends FormRequest
         $reglas = [
             'tipo' => ['required', Rule::in(Producto::TIPOS)],
             'nombre' => ['required', 'string', 'max:120'],
+            // Artículo del ICG de esta comida (V0.1 R6): prepara otros artículos además del desayuno.
+            'codigo_icg' => ['nullable', 'string', 'max:20', 'regex:/^[0-9]{1,20}$/'],
             'precio_venta_usd' => ['required', 'numeric', 'min:0.01', 'max:99999', 'decimal:0,2'],
             'costo_base_usd' => ['required', 'numeric', 'min:0', 'decimal:0,2', 'lte:precio_venta_usd'],
             'activo' => ['nullable', 'boolean'],
@@ -73,6 +75,7 @@ class ComidaRequest extends FormRequest
     {
         return [
             'codigo.unique' => 'Ya existe una comida con ese código.',
+            'codigo_icg.regex' => 'El artículo del ICG es un código numérico. Ej. 2173',
             'codigo.regex' => 'El código solo admite letras sin acentos, números y guiones (de 2 a 20). Ej. DES-AME',
             'precio_venta_usd.required' => 'Escribe el precio de venta.',
             'precio_venta_usd.min' => 'El precio de venta debe ser mayor que cero.',
@@ -84,7 +87,7 @@ class ComidaRequest extends FormRequest
 
     public function attributes(): array
     {
-        return ['precio_venta_usd' => 'precio de venta', 'costo_base_usd' => 'costo base', 'codigo' => 'código'];
+        return ['precio_venta_usd' => 'precio de venta', 'costo_base_usd' => 'costo base', 'codigo' => 'código', 'codigo_icg' => 'artículo del ICG'];
     }
 
     public function datos(): array

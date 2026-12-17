@@ -277,18 +277,15 @@ class AdministracionHotelTest extends TestCase
         }
     }
 
-    public function test_periodos_muestra_los_12_meses_del_anio_sin_boton_de_cierre(): void
+    /** V0.1 R32: semanas de lunes a domingo, solo consulta, sin estado ni cierre. */
+    public function test_periodos_muestra_las_semanas_sin_cierre(): void
     {
-        $this->travelTo(now()->setDate(2026, 12, 14));
+        $this->travelTo(now()->setDate(2026, 12, 16));
 
         $this->actingAs($this->admin())->get(route('admin.periodos.index'))
             ->assertOk()
-            ->assertSee('2026-01')->assertSee('2026-12')
-            ->assertSee('Abierto')
-            ->assertSee('01/01/2027 00:00 (automático)')
-            ->assertDontSee('Cerrar periodo');
-
-        $this->actingAs($this->admin())->get(route('admin.periodos.index', ['anio' => 2030]))->assertSessionHasErrors('anio');
+            ->assertSee('2026-S51')->assertSee('Del 14/12 al 20/12/2026')
+            ->assertDontSee('Cerrar periodo')->assertDontSee('automático');
     }
 
     public function test_pantallas_del_administrador_sin_vocabulario_prohibido(): void

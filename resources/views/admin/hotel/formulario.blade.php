@@ -41,7 +41,7 @@
 
         <div class="grid gap-4 sm:grid-cols-2">
             <x-entrada nombre="desayuno_inicio" etiqueta="Hora de inicio" type="time" :valor="$hotel->desayuno_inicio" required ayuda="Es el mismo todos los días." />
-            <x-entrada nombre="desayuno_cierre" etiqueta="Hora de cierre" type="time" :valor="$hotel->desayuno_cierre" required ayuda="Después de esta hora el restaurante no puede entregar desayunos. También decide si quien hace check-in ese día desayuna esa mañana." />
+            <x-entrada nombre="desayuno_cierre" etiqueta="Hora de cierre" type="time" :valor="$hotel->desayuno_cierre" required ayuda="Después de esta hora el restaurante no puede entregar desayunos." />
         </div>
 
         <h2 class="pt-2 text-lg font-extrabold">Envío de la tarjeta al huésped</h2>
@@ -57,11 +57,32 @@
             <textarea id="mensaje_huesped" name="mensaje_huesped" rows="3" maxlength="1000" class="campo" @error('mensaje_huesped') aria-invalid="true" @enderror>{{ old('mensaje_huesped', $hotel->mensaje_huesped) }}</textarea>
         </x-campo>
 
-        <h2 class="pt-2 text-lg font-extrabold">Avisos y reportes</h2>
+        <h2 class="pt-2 text-lg font-extrabold">Avisos por correo</h2>
 
         <div class="grid gap-4 sm:grid-cols-2">
             <x-entrada nombre="correo_alertas" etiqueta="Correo de alertas" type="email" :valor="$hotel->correo_alertas" maxlength="255" ayuda="Recibe las alertas del sistema." />
-            <x-entrada nombre="correo_gerente" etiqueta="Correo del gerente" type="email" :valor="$hotel->correo_gerente" maxlength="255" ayuda="Recibe los reportes de cierre de cada periodo." />
+            <x-entrada nombre="correo_gerente" etiqueta="Correo del gerente" type="email" :valor="$hotel->correo_gerente" maxlength="255" ayuda="Recibe el aviso semanal de los lunes." />
+            <x-entrada nombre="correo_financiero" etiqueta="Correo del administrador financiero" type="email" :valor="$hotel->correo_financiero" maxlength="255" ayuda="Recibe el aviso semanal de los lunes." />
+        </div>
+
+        <x-campo nombre="correos_aviso_semanal" etiqueta="Otros correos del aviso semanal" ayuda="Separados por comas. Ej. dueno@correo.com, contador@correo.com. El aviso sale los lunes a las 07:00 con la semana anterior.">
+            <textarea id="correos_aviso_semanal" name="correos_aviso_semanal" rows="2" maxlength="1000" class="campo" @error('correos_aviso_semanal') aria-invalid="true" @enderror>{{ old('correos_aviso_semanal', $hotel->correos_aviso_semanal) }}</textarea>
+        </x-campo>
+
+        <h2 class="pt-2 text-lg font-extrabold">Desayunos desde el ICG</h2>
+
+        <div class="grid gap-4 sm:grid-cols-2">
+            <x-entrada nombre="articulos_desayuno" etiqueta="Artículos de desayuno adicional" :valor="$hotel->articulos_desayuno" maxlength="255" required ayuda="Códigos de artículo del ICG separados por comas. Ej. 2173 (DESAYUNO)." />
+            <div class="self-end">
+                <x-interruptor nombre="bebes_desayunan" etiqueta="Los bebés desayunan" :marcado="$hotel->bebes_desayunan" ayuda="Si está apagado, solo cuentan adultos y niños." />
+            </div>
+        </div>
+
+        <h2 class="pt-2 text-lg font-extrabold">Carta blanca</h2>
+
+        <div class="grid gap-4 sm:grid-cols-2">
+            <x-entrada nombre="carta_blanca_campos" etiqueta="Campos de carta blanca" :valor="$hotel->carta_blanca_campos" maxlength="255" ayuda="Campo libre de la reserva en el ICG y el valor que la marca, separados por comas. Ej. CARGOCOMTC=T." />
+            <x-entrada nombre="carta_blanca_limite" etiqueta="Campo del límite de carta blanca" :valor="$hotel->carta_blanca_limite" maxlength="60" ayuda="Opcional. Nombre del campo del ICG con el límite." />
         </div>
 
         <x-acciones-formulario />
@@ -92,14 +113,4 @@
         </ul>
     </section>
 
-    <section class="panel space-y-3" aria-labelledby="tasa">
-        <h2 id="tasa" class="text-lg font-extrabold">Tasa del dólar</h2>
-        @if ($tasa)
-            <p class="text-2xl font-extrabold">Bs {{ number_format((float) $tasa->tasa, 4, ',', '.') }}</p>
-            <p class="font-semibold text-stone-700">Del {{ $tasa->fecha->format('d/m/Y') }}{{ $diasTasa > 0 ? " (hace {$diasTasa} días)" : ' (hoy)' }} · origen {{ $tasa->origen }}</p>
-        @else
-            <p class="font-bold text-red-800">Todavía no hay tasa.</p>
-        @endif
-        <p class="text-sm font-semibold text-stone-600">Sale de COTIZACIONES del ICG, que se alimenta del BCV. No se registra a mano. Si el día de la entrega no está, se usa la última anterior.</p>
-    </section>
 </x-layouts.app>
