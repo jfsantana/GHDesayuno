@@ -250,7 +250,8 @@ class BaseV01Test extends TestCase
         $this->assertNull(collect(app(Schedule::class)->events())->first(fn ($e) => str_contains($e->command ?? '', 'periodos:cerrar')));
 
         $rutas = collect(Route::getRoutes()->getRoutes())->map->getName()->filter();
-        $this->assertSame([], $rutas->filter(fn ($n) => str_contains($n, 'reportes.') || str_contains($n, 'ajustes.'))->values()->all());
+        // Desde la Fase 4.6 los ajustes de cuadre vuelven, pero solo para el financiero (V0.1 R38).
+        $this->assertSame(['financiero.ajustes.index', 'financiero.ajustes.store'], $rutas->filter(fn ($n) => str_contains($n, 'reportes.') || str_contains($n, 'ajustes.'))->values()->all());
 
         $this->actingAs($this->usuario('gerente'))->get(route('gerente.indicadores'))->assertOk()
             ->assertDontSee('Ajustes de cuadre')->assertDontSee('>Reportes<', false);

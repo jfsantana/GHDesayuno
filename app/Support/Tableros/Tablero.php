@@ -84,15 +84,20 @@ class Tablero
     /** A pagar por restaurante en vivo: consumos aprobados más ajustes de la semana. */
     public function aPagar(): Collection
     {
-        $consumos = $this->consumos()->selectRaw('c.restaurante_id, COUNT(*) AS desayunos, SUM(c.costo_usd) AS usd')->groupBy('c.restaurante_id');
-        $ajustes = DB::table('ajustes')->where('periodo_id', $this->periodo->id)->selectRaw('restaurante_id, SUM(monto_usd) AS usd')->groupBy('restaurante_id');
+        // Pagado: lo que ya está en un cierre de pago vigente (V0.1 R34, Fase 4.6).
+        $consumos = $this->consumos()->selectRaw('c.restaurante_id, COUNT(*) AS desayunos, SUM(c.costo_usd) AS usd,
+                SUM(CASE WHEN c.cierre_pago_id IS NULL THEN 0 ELSE c.costo_usd END) AS pagado')->groupBy('c.restaurante_id');
+        $ajustes = DB::table('ajustes')->where('periodo_id', $this->periodo->id)
+            ->selectRaw('restaurante_id, SUM(monto_usd) AS usd, SUM(CASE WHEN cierre_pago_id IS NULL THEN 0 ELSE monto_usd END) AS pagado')->groupBy('restaurante_id');
 
         return DB::table('restaurantes as re')->where('re.hotel_id', $this->periodo->hotel_id)
             ->leftJoinSub($consumos, 'cs', 'cs.restaurante_id', '=', 're.id')
             ->leftJoinSub($ajustes, 'aj', 'aj.restaurante_id', '=', 're.id')
             ->where(fn ($q) => $q->where('re.activo', true)->orWhereNotNull('cs.restaurante_id')->orWhereNotNull('aj.restaurante_id'))
             ->selectRaw('re.nombre AS restaurante, COALESCE(cs.desayunos, 0) AS desayunos, COALESCE(cs.usd, 0) AS costo_usd,
-                COALESCE(aj.usd, 0) AS ajustes_usd, COALESCE(cs.usd, 0) + COALESCE(aj.usd, 0) AS total_usd')
+                COALESCE(aj.usd, 0) AS ajustes_usd, COALESCE(cs.usd, 0) + COALESCE(aj.usd, 0) AS total_usd,
+                COALESCE(cs.pagado, 0) + COALESCE(aj.pagado, 0) AS pagado_usd,
+                COALESCE(cs.usd, 0) + COALESCE(aj.usd, 0) - COALESCE(cs.pagado, 0) - COALESCE(aj.pagado, 0) AS pendiente_usd')
             ->orderBy('re.nombre')->get();
     }
 
@@ -105,6 +110,8 @@ class Tablero
             'costo_usd' => Dinero::sumar(...$filas->pluck('costo_usd')->all()),
             'ajustes_usd' => Dinero::sumar(...$filas->pluck('ajustes_usd')->all()),
             'total_usd' => Dinero::sumar(...$filas->pluck('total_usd')->all()),
+            'pagado_usd' => Dinero::sumar(...$filas->pluck('pagado_usd')->all()),
+            'pendiente_usd' => Dinero::sumar(...$filas->pluck('pendiente_usd')->all()),
         ];
     }
 

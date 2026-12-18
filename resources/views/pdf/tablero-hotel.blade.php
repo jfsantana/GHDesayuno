@@ -20,12 +20,12 @@
 
     <h2>A pagar por restaurante</h2>
     <table>
-        <thead><tr><th>Restaurante</th><th class="n">Desayunos</th><th class="n">Consumos USD</th><th class="n">Ajustes USD</th><th class="n">Total USD</th></tr></thead>
+        <thead><tr><th>Restaurante</th><th class="n">Desayunos</th><th class="n">Consumos USD</th><th class="n">Ajustes USD</th><th class="n">Total USD</th><th class="n">Pagado USD</th><th class="n">Pendiente USD</th></tr></thead>
         <tbody>
             @foreach ($aPagar as $r)
-                <tr><td>{{ $r->restaurante }}</td><td class="n">{{ $r->desayunos }}</td><td class="n">{{ $d($r->costo_usd) }}</td><td class="n">{{ $d($r->ajustes_usd) }}</td><td class="n">{{ $d($r->total_usd) }}</td></tr>
+                <tr><td>{{ $r->restaurante }}</td><td class="n">{{ $r->desayunos }}</td><td class="n">{{ $d($r->costo_usd) }}</td><td class="n">{{ $d($r->ajustes_usd) }}</td><td class="n">{{ $d($r->total_usd) }}</td><td class="n">{{ $d($r->pagado_usd) }}</td><td class="n">{{ $d($r->pendiente_usd) }}</td></tr>
             @endforeach
-            <tr class="total"><td>Total de la semana</td><td class="n">{{ $totalAPagar->desayunos }}</td><td class="n">{{ $d($totalAPagar->costo_usd) }}</td><td class="n">{{ $d($totalAPagar->ajustes_usd) }}</td><td class="n">{{ $d($totalAPagar->total_usd) }}</td></tr>
+            <tr class="total"><td>Total de la semana</td><td class="n">{{ $totalAPagar->desayunos }}</td><td class="n">{{ $d($totalAPagar->costo_usd) }}</td><td class="n">{{ $d($totalAPagar->ajustes_usd) }}</td><td class="n">{{ $d($totalAPagar->total_usd) }}</td><td class="n">{{ $d($totalAPagar->pagado_usd) }}</td><td class="n">{{ $d($totalAPagar->pendiente_usd) }}</td></tr>
         </tbody>
     </table>
 

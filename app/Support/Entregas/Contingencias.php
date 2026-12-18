@@ -2,6 +2,7 @@
 
 namespace App\Support\Entregas;
 
+use App\Models\CierrePago;
 use App\Models\Consumo;
 use App\Models\Contingencia;
 use App\Models\EscaneoRechazado;
@@ -48,6 +49,10 @@ class Contingencias
     public function aprobar(Contingencia $contingencia, User $usuario): void
     {
         $this->decidir($contingencia, function (Contingencia $c) use ($usuario) {
+            if (CierrePago::diaPagado($c->restaurante_id, $c->entregado_en->toDateString())) {
+                throw new NoSePuedeEmitir('Ese día ya está pagado para el restaurante: el gerente debe revertir el cierre antes de aprobar.');
+            }
+
             $c->update(['estado' => Contingencia::APROBADO, 'decidido_por' => $usuario->id, 'decidido_en' => now()]);
             // Lo aprobado queda en la semana de la entrega (los periodos ya no se cierran, V0.1 R32).
             $c->consumos()->update(['estado_aprobacion' => Consumo::APROBADO, 'aprobado_por' => $usuario->id, 'aprobado_en' => now()]);
@@ -77,6 +82,11 @@ class Contingencias
 
         if ($momento->isFuture() || $momento->lt(now()->subHours(self::PLAZO_HORAS))) {
             return $this->registrarRechazo(EscaneoRechazado::FUERA_DE_PLAZO, $momento->isFuture() ? 'La fecha y hora son futuras.' : 'Pasaron más de 48 horas desde la entrega.', $codigo, null, $momento, $cantidad, $usuario);
+        }
+
+        // Un día pagado no admite contingencias de ese restaurante (V0.1 R36, Fase 4.6).
+        if ($usuario->restaurante_id && CierrePago::diaPagado($usuario->restaurante_id, $momento->toDateString())) {
+            return $this->registrarRechazo(EscaneoRechazado::DIA_PAGADO, 'Ese día ya está pagado: no admite contingencias.', $codigo, null, $momento, $cantidad, $usuario);
         }
 
         $tarjeta = preg_match('/^['.Tarjeta::ALFABETO_CODIGO.']{6}$/', Str::upper(preg_replace('/[\s-]+/', '', $codigo))) ? $this->entrega->buscar($codigo) : null;

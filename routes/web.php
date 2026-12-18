@@ -13,6 +13,7 @@ use App\Http\Controllers\Admin\UsuarioController;
 use App\Http\Controllers\Auth\SesionController;
 use App\Http\Controllers\Caja\EscanerController;
 use App\Http\Controllers\ConsultaTarjetaController;
+use App\Http\Controllers\Pagos\CierrePagoController;
 use App\Http\Controllers\Restaurante\ContingenciaController;
 use App\Http\Controllers\Tableros\TableroHotelController;
 use App\Http\Controllers\Tableros\TableroRestauranteController;
@@ -94,12 +95,22 @@ Route::middleware('auth')->group(function () {
         Route::get('/anulaciones', [AnulacionController::class, 'index'])->name('anulaciones.index');
         Route::post('/anulaciones/{tarjeta}/aprobar', [AnulacionController::class, 'aprobar'])->name('anulaciones.aprobar');
         Route::post('/anulaciones/{tarjeta}/rechazar', [AnulacionController::class, 'rechazar'])->name('anulaciones.rechazar');
+        // Solo el gerente revierte un cierre de pago (V0.1 R37).
+        Route::get('/cierres', [CierrePagoController::class, 'index'])->name('cierres.index');
+        Route::get('/cierres/{cierre}/pdf', [CierrePagoController::class, 'descargar'])->name('cierres.descargar');
+        Route::post('/cierres/{cierre}/revertir', [CierrePagoController::class, 'revertir'])->name('cierres.revertir');
     });
 
-    // Administrador financiero (V0.1 §2.9): en la Fase 4.1 solo Indicadores; el cierre de pago llega en la 4.6.
+    // Administrador financiero (V0.1 §2.9): indicadores, cierre de pago y ajustes de cuadre (Fase 4.6).
     Route::middleware('rol:'.User::ADMIN_FINANCIERO)->prefix('financiero')->name('financiero.')->group(function () {
         Route::get('/indicadores', [TableroHotelController::class, 'index'])->name('indicadores');
         Route::get('/indicadores/pdf', [TableroHotelController::class, 'pdf'])->name('indicadores.pdf');
+        Route::get('/cierres', [CierrePagoController::class, 'index'])->name('cierres.index');
+        Route::get('/cierres/nuevo', [CierrePagoController::class, 'create'])->name('cierres.create');
+        Route::post('/cierres', [CierrePagoController::class, 'store'])->middleware('throttle:20,1')->name('cierres.store');
+        Route::get('/cierres/{cierre}/pdf', [CierrePagoController::class, 'descargar'])->name('cierres.descargar');
+        Route::get('/ajustes', [CierrePagoController::class, 'ajustes'])->name('ajustes.index');
+        Route::post('/ajustes', [CierrePagoController::class, 'ajustar'])->middleware('throttle:30,1')->name('ajustes.store');
     });
 
     Route::middleware('rol:'.User::RECEPCIONISTA)->prefix('recepcion')->name('recepcion.')->group(function () use ($tarjetas, $manuales) {
@@ -119,5 +130,8 @@ Route::middleware('auth')->group(function () {
         Route::get('/contingencia', [ContingenciaController::class, 'index'])->name('contingencia.index');
         Route::get('/contingencia/planilla', [ContingenciaController::class, 'planilla'])->name('contingencia.planilla');
         Route::post('/contingencia', [ContingenciaController::class, 'store'])->middleware('throttle:20,1')->name('contingencia.store');
+        // Sus cierres pagados y el reporte (V0.1 R39).
+        Route::get('/cierres', [CierrePagoController::class, 'index'])->name('cierres.index');
+        Route::get('/cierres/{cierre}/pdf', [CierrePagoController::class, 'descargar'])->name('cierres.descargar');
     });
 });

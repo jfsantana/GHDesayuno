@@ -279,7 +279,7 @@ Completo **semanal** y diferencial **diario** (PLAN 3.4). Se guardan **fuera del
   ```
   `--flush-logs` abre un registro binario nuevo: desde ahí empiezan los diarios.
 - **Diario:** `FLUSH BINARY LOGS;` y copiar al destino los archivos `binlog.*` cerrados desde el último completo.
-- **Archivos:** copiar también `storage\app` (PDF de reportes y logo) y el `.env` a un lugar seguro con acceso restringido.
+- **Archivos:** copiar también `storage\app` (PDF de los cierres de pago, con su huella, y el logo) y el `.env` a un lugar seguro con acceso restringido.
 - [ ] Programar las dos tareas en el Programador de tareas de Windows.
 - [ ] **Prueba de restauración (P3.4-07)** en otro equipo: cargar el completo y aplicar los binlog con `mysqlbinlog ... | mysql`. Comparar conteos de `consumos`, `tarjetas` y `auditoria` con producción a la hora del último diario.
 

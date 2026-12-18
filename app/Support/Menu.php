@@ -22,9 +22,12 @@ final class Menu
                 ['texto' => 'Tickets manuales', 'ruta' => 'gerente.manuales.index', 'activo' => 'gerente.manuales.*', 'icono' => 'qr'],
                 ['texto' => 'Beneficiarios', 'ruta' => 'gerente.beneficiarios.index', 'activo' => 'gerente.beneficiarios.*', 'icono' => 'equipo'],
                 ['texto' => 'Anulaciones', 'ruta' => 'gerente.anulaciones.index', 'activo' => 'gerente.anulaciones.*', 'icono' => 'alerta'],
+                ['texto' => 'Cierres de pago', 'ruta' => 'gerente.cierres.index', 'activo' => 'gerente.cierres.*', 'icono' => 'evento'],
             ],
             User::ADMIN_FINANCIERO => [
                 ['texto' => 'Indicadores', 'ruta' => 'financiero.indicadores', 'activo' => 'financiero.indicadores*', 'icono' => 'panel'],
+                ['texto' => 'Cierre de pago', 'ruta' => 'financiero.cierres.index', 'activo' => 'financiero.cierres.*', 'icono' => 'evento'],
+                ['texto' => 'Ajustes', 'ruta' => 'financiero.ajustes.index', 'activo' => 'financiero.ajustes.*', 'icono' => 'ok'],
             ],
             User::RECEPCIONISTA => [
                 ['texto' => 'Buscar ticket', 'ruta' => 'recepcion.tarjetas.index', 'activo' => 'recepcion.tarjetas.*', 'icono' => 'buscar'],
@@ -37,6 +40,7 @@ final class Menu
             User::ADMIN_RESTAURANTE => [
                 ['texto' => 'Tablero', 'ruta' => 'restaurante.tablero', 'activo' => 'restaurante.tablero*', 'icono' => 'panel'],
                 ['texto' => 'Contingencia', 'ruta' => 'restaurante.contingencia.index', 'activo' => 'restaurante.contingencia.*', 'icono' => 'evento'],
+                ['texto' => 'Cierres pagados', 'ruta' => 'restaurante.cierres.index', 'activo' => 'restaurante.cierres.*', 'icono' => 'producto'],
             ],
         };
     }

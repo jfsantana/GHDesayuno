@@ -299,6 +299,24 @@ Cada fase de desarrollo de `docs/PLAN.md` se cierra cuando **todos** sus casos p
   - P2.5: los casos usan un check-in un día antes;
   - P3.3 y P4.1: las entregas usan un check-in un día antes.
 
+## P4.6 · Cierre financiero (rama `v0.1`, docs/PROPUESTA-FASE-4.6.md)
+Sin prueba manual, por pedido de Jesús (solo 4.5 y 4.6).
+
+| ID | Tipo | Caso | Resultado esperado | Estado |
+|---|---|---|---|---|
+| P4.6-01 | A | El financiero cierra restaurante y días con la tasa acordada | Ve desayunos y USD por día y la referencia del ICG; el cierre liga las entregas, calcula los Bs y guarda el PDF con huella | OK |
+| P4.6-02 | A | Correos del cierre | Al gerente y al financiero con el PDF y "Se inició el proceso de pago de este periodo"; al restaurante solo si se marca | OK |
+| P4.6-03 | A | Lo que impide cerrar | Hoy, tasa en cero o no numérica, contingencias por aprobar, días ya pagados o sin nada que pagar | OK |
+| P4.6-04 | A | Día pagado bloqueado | Rechaza la contingencia (DIA_PAGADO), el ajuste y la aprobación de una contingencia de ese día | OK |
+| P4.6-05 | A | Reverso | Solo el gerente, con motivo; los días se reabren, va el correo de corrección y se puede cerrar de nuevo | OK |
+| P4.6-06 | A | Ajuste del financiero | USD distinto de cero, no a días futuros ni pagados; correo al gerente; entra en el cierre | OK |
+| P4.6-07 | A | Cierres del restaurante | Ve y descarga solo sus cierres vigentes; otro restaurante no | OK |
+| P4.6-08 | A | Permisos | Solo el financiero cierra y ajusta; el gerente lista y revierte; el cajero no ve cierres | OK |
+| P4.6-09 | A | Tablero | "A pagar por restaurante" separa Pagado USD y Pendiente USD | OK |
+| P4.6-10 | A | Huella | Un PDF cambiado se marca en la lista | OK |
+
+**Prueba de la 4.1 que cambia:** P4.1-10 ahora acepta las rutas de ajustes del financiero (R38) y sigue sin reportes ni ajustes del gerente.
+
 ## P4.5 · Restaurante (rama `v0.1`, docs/PROPUESTA-FASE-4.5.md)
 Sin prueba manual, por pedido de Jesús (solo 4.5 y 4.6).
 
