@@ -41,6 +41,7 @@
                 <tr>
                     <th>Comida</th>
                     <th>Código</th>
+                    <th>Artículo del ICG</th>
                     <th>Tipo</th>
                     <th>Precio de venta (USD)</th>
                     <th>Costo base (USD)</th>
@@ -54,6 +55,7 @@
                     <tr>
                         <td class="tabla-titulo">{{ $comida->nombre }}</td>
                         <td data-label="Código"><span class="font-mono">{{ $comida->codigo }}</span></td>
+                        <td data-label="Artículo del ICG"><span>{{ $comida->codigo_icg ? $comida->codigo_icg.' · '.($comida->descripcion_icg ?? '') : 'Falta' }}</span></td>
                         <td data-label="Tipo"><span>{{ ucfirst(strtolower($comida->tipo)) }}</span></td>
                         <td data-label="Precio de venta"><span>{{ $comida->precio_venta_usd }}</span></td>
                         <td data-label="Costo base"><span>{{ $comida->costo_base_usd }}</span></td>

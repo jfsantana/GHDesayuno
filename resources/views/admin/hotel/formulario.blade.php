@@ -71,11 +71,10 @@
 
         <h2 class="pt-2 text-lg font-extrabold">Desayunos desde el ICG</h2>
 
+        {{-- Los artículos del ICG van en cada comida (Fase 4.7): Administración → Comidas. --}}
         <div class="grid gap-4 sm:grid-cols-2">
-            <x-entrada nombre="articulos_desayuno" etiqueta="Artículos de desayuno adicional" :valor="$hotel->articulos_desayuno" maxlength="255" required ayuda="Códigos de artículo del ICG separados por comas. Ej. 2173 (DESAYUNO)." />
-            <div class="self-end">
-                <x-interruptor nombre="bebes_desayunan" etiqueta="Los bebés desayunan" :marcado="$hotel->bebes_desayunan" ayuda="Si está apagado, solo cuentan adultos y niños." />
-            </div>
+            <x-interruptor nombre="bebes_desayunan" etiqueta="Los bebés desayunan" :marcado="$hotel->bebes_desayunan" ayuda="Si está apagado, solo cuentan adultos y niños." />
+            <p class="self-center text-sm font-semibold text-stone-600">El artículo del ICG de cada desayuno (régimen o consumo) se elige en Administración → Comidas.</p>
         </div>
 
         <h2 class="pt-2 text-lg font-extrabold">Carta blanca</h2>

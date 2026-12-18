@@ -55,6 +55,7 @@
         <tbody>
             <tr><td>Tarjetas anuladas esta semana por cancelación en el ICG</td><td class="n">{{ $alertas['anuladas']->count() }}</td></tr>
             <tr><td>Tarjetas activas con la reserva en un estado que no da desayuno</td><td class="n">{{ $alertas['sinDerecho']->count() }}</td></tr>
+            <tr><td>Habitaciones con régimen de desayuno sin comida creada (no reciben ticket)</td><td class="n">{{ $alertas['sinComida']->sum('habitaciones') }}</td></tr>
         </tbody>
     </table>
 

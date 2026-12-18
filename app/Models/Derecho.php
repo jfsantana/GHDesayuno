@@ -20,7 +20,7 @@ class Derecho extends Model
 
     protected $fillable = [
         'reserva_habitacion_id', 'origen', 'noche', 'regimen', 'adultos', 'ninos', 'bebes',
-        'cargado_el', 'articulo_icg', 'descripcion', 'producto_id', 'cantidad', 'desde', 'hasta',
+        'cargado_el', 'articulo_icg', 'descripcion', 'producto_id', 'cantidad', 'desde', 'hasta', 'sin_comida',
     ];
 
     protected $casts = [
@@ -32,6 +32,7 @@ class Derecho extends Model
         'adultos' => 'integer',
         'ninos' => 'integer',
         'bebes' => 'integer',
+        'sin_comida' => 'boolean',
     ];
 
     public function habitacion(): BelongsTo

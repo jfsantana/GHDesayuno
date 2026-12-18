@@ -88,6 +88,16 @@ interface IcgGateway
      */
     public function actualizarOcupante(string $numero, int $linea, int $orden, ?string $telefono, ?string $correo): ContactoAnterior;
 
+    /**
+     * Artículos del ICG cuyo código o descripción contiene $buscar (como mucho 30), regímenes primero (Fase 4.7).
+     *
+     * @return list<ArticuloIcg>
+     */
+    public function articulos(string $buscar): array;
+
+    /** Un artículo exacto del ICG; null si no existe (Fase 4.7). */
+    public function articulo(string $codigo): ?ArticuloIcg;
+
     /** Si el ICG responde ahora (V0.1 R24: la contingencia solo se crea con el ICG caído). */
     public function responde(): bool;
 }

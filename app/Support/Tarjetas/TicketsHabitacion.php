@@ -180,25 +180,30 @@ class TicketsHabitacion
 
     private function crear(ReservaRef $ref, ReservaHabitacion $hab): ?Tarjeta
     {
-        $producto = Producto::desayuno();
+        // Una línea por comida de sus desayunos (Fase 4.7): primero la del régimen, después las de los adicionales.
+        $ids = $hab->derechos->where('cantidad', '>', 0)->whereNotNull('producto_id')
+            ->sortBy(fn (Derecho $d) => [$d->origen === Derecho::REGIMEN ? 0 : 1, $d->id])->pluck('producto_id')->unique()->values();
+        $productos = Producto::whereIn('id', $ids)->get()->sortBy(fn (Producto $p) => $ids->search($p->id))->values();
 
-        if (! $producto) {
-            Log::warning('Tickets por habitación: falta la comida Desayuno en Administración → Comidas.');
+        if ($productos->isEmpty()) {
+            Log::warning("Tickets por habitación: la habitación {$hab->habitacion} tiene desayunos sin comida en Administración → Comidas.");
 
             return null;
         }
 
         try {
-            return DB::transaction(function () use ($ref, $hab, $producto) {
+            return DB::transaction(function () use ($ref, $hab, $productos) {
                 $tarjeta = $this->crearConCodigoUnico([
                     'reserva_ref_id' => $ref->id, 'linea' => $hab->linea, 'habitacion' => $hab->habitacion ?: null,
                     'valido_desde' => $hab->entrada, 'valido_hasta' => $hab->salida, 'total_usd' => 0,
                     'estado' => Tarjeta::ACTIVA, 'origen' => Tarjeta::ICG, 'emitida_por' => null, 'emitida_en' => now(),
                 ]);
 
-                $tarjeta->lineas()->create([
-                    'producto_id' => $producto->id, 'cantidad' => null, 'consumidos' => 0, 'precio_venta_usd' => $producto->precio_venta_usd,
-                ]);
+                foreach ($productos as $producto) {
+                    $tarjeta->lineas()->create([
+                        'producto_id' => $producto->id, 'cantidad' => null, 'consumidos' => 0, 'precio_venta_usd' => $producto->precio_venta_usd,
+                    ]);
+                }
 
                 // La reserva vuelve a dar desayuno: el aviso anterior del ICG ya no aplica.
                 $ref->update(['alerta_cancelacion_en' => null]);

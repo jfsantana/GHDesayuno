@@ -6,6 +6,8 @@ use App\Http\Requests\Admin\Concerns\NormalizaDecimales;
 use App\Models\CostoRestaurante;
 use App\Models\Hotel;
 use App\Models\Producto;
+use App\Support\Icg\IcgGateway;
+use App\Support\Icg\IcgNoDisponible;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -35,8 +37,8 @@ class ComidaRequest extends FormRequest
         $reglas = [
             'tipo' => ['required', Rule::in(Producto::TIPOS)],
             'nombre' => ['required', 'string', 'max:120'],
-            // Artículo del ICG de esta comida (V0.1 R6): prepara otros artículos además del desayuno.
-            'codigo_icg' => ['nullable', 'string', 'max:20', 'regex:/^[0-9]{1,20}$/'],
+            // Artículo del ICG de esta comida (V0.1 Fase 4.7): obligatorio, elegido de los del ICG, uno por comida.
+            'codigo_icg' => ['required', 'string', 'max:9', 'regex:/^[0-9]{1,9}$/'],
             'precio_venta_usd' => ['required', 'numeric', 'min:0.01', 'max:99999', 'decimal:0,2'],
             'costo_base_usd' => ['required', 'numeric', 'min:0', 'decimal:0,2', 'lte:precio_venta_usd'],
             'activo' => ['nullable', 'boolean'],
@@ -51,13 +53,56 @@ class ComidaRequest extends FormRequest
         return $reglas;
     }
 
-    /** El precio de venta no puede quedar por debajo del costo propio de algún restaurante. */
+    /** Descripción del artículo en el ICG, leída al validar (Fase 4.7). */
+    private ?string $descripcionIcg = null;
+
+    /**
+     * - El artículo del ICG no se repite entre las comidas vigentes del hotel y tiene que existir en el ICG.
+     *   Con el ICG caído no se crea la comida ni se cambia su artículo (Fase 4.7).
+     * - El precio de venta no puede quedar por debajo del costo propio de algún restaurante.
+     */
     public function after(): array
     {
         return [function (Validator $validator) {
             $comida = $this->route('comida');
 
-            if (! $comida || $validator->errors()->any()) {
+            if ($validator->errors()->any()) {
+                return;
+            }
+
+            $codigoIcg = (string) $this->input('codigo_icg');
+            $actual = $comida ? Producto::findOrFail($comida) : null;
+
+            $repetida = Producto::vigentes()->where('hotel_id', Hotel::actual()?->id)->where('codigo_icg', $codigoIcg)
+                ->when($actual, fn ($q) => $q->where('codigo', '!=', $actual->codigo))->first();
+
+            if ($repetida) {
+                $validator->errors()->add('codigo_icg', "El artículo {$codigoIcg} ya es de la comida \"{$repetida->nombre}\": cada artículo del ICG va en una sola comida.");
+
+                return;
+            }
+
+            if ($actual && $actual->codigo_icg === $codigoIcg) {
+                $this->descripcionIcg = $actual->descripcion_icg;
+            } else {
+                try {
+                    $articulo = app(IcgGateway::class)->articulo($codigoIcg);
+                } catch (IcgNoDisponible) {
+                    $validator->errors()->add('codigo_icg', 'El ICG no responde: no se puede crear la comida ni cambiar su artículo hasta que vuelva. Lo demás de una comida sí se puede editar.');
+
+                    return;
+                }
+
+                if (! $articulo) {
+                    $validator->errors()->add('codigo_icg', "El artículo {$codigoIcg} no existe en el ICG. Búscalo por su nombre y elígelo de la lista.");
+
+                    return;
+                }
+
+                $this->descripcionIcg = $articulo->descripcion;
+            }
+
+            if (! $comida) {
                 return;
             }
 
@@ -75,7 +120,8 @@ class ComidaRequest extends FormRequest
     {
         return [
             'codigo.unique' => 'Ya existe una comida con ese código.',
-            'codigo_icg.regex' => 'El artículo del ICG es un código numérico. Ej. 2173',
+            'codigo_icg.required' => 'Elige el artículo del ICG de esta comida.',
+            'codigo_icg.regex' => 'El artículo del ICG es un código numérico. Búscalo por su nombre y elígelo de la lista.',
             'codigo.regex' => 'El código solo admite letras sin acentos, números y guiones (de 2 a 20). Ej. DES-AME',
             'precio_venta_usd.required' => 'Escribe el precio de venta.',
             'precio_venta_usd.min' => 'El precio de venta debe ser mayor que cero.',
@@ -92,6 +138,6 @@ class ComidaRequest extends FormRequest
 
     public function datos(): array
     {
-        return [...$this->safe()->except('activo'), 'activo' => $this->boolean('activo')];
+        return [...$this->safe()->except('activo'), 'activo' => $this->boolean('activo'), 'descripcion_icg' => $this->descripcionIcg];
     }
 }

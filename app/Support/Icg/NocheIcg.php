@@ -15,5 +15,7 @@ final class NocheIcg
         public readonly int $adultos,
         public readonly int $ninos,
         public readonly int $bebes,
+        // Artículo del régimen (CODREGIMEN): decide la comida de esos desayunos (V0.1 Fase 4.7).
+        public readonly ?string $codRegimen = null,
     ) {}
 }

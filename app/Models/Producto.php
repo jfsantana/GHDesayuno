@@ -23,7 +23,7 @@ class Producto extends Model
     public const TIPOS = [self::DESAYUNO, self::ALMUERZO, self::CENA, self::OTRO];
 
     protected $fillable = [
-        'hotel_id', 'tipo', 'codigo', 'codigo_icg', 'nombre', 'precio_venta_usd', 'costo_base_usd', 'version', 'activo', 'cerrado_en',
+        'hotel_id', 'tipo', 'codigo', 'codigo_icg', 'descripcion_icg', 'nombre', 'precio_venta_usd', 'costo_base_usd', 'version', 'activo', 'cerrado_en',
     ];
 
     protected $casts = [
@@ -44,6 +44,18 @@ class Producto extends Model
     public static function desayuno(): ?self
     {
         return static::vigentes()->where('activo', true)->where('tipo', self::DESAYUNO)->orderBy('codigo')->first();
+    }
+
+    /**
+     * Artículo del ICG => id de la comida vigente y activa del hotel (Fase 4.7). De aquí sale la comida de cada
+     * desayuno, por régimen o por consumo, y los artículos de consumo que se piden al ICG.
+     *
+     * @return array<string, int>
+     */
+    public static function articulosIcg(?Hotel $hotel): array
+    {
+        return static::vigentes()->where('activo', true)->where('hotel_id', $hotel?->id)->whereNotNull('codigo_icg')
+            ->orderBy('id')->get(['id', 'codigo_icg'])->mapWithKeys(fn (self $p) => [(string) $p->codigo_icg => $p->id])->all();
     }
 
     public function hotel(): BelongsTo

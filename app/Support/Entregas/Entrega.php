@@ -8,6 +8,7 @@ use App\Models\Hotel;
 use App\Models\Periodo;
 use App\Models\Tarjeta;
 use App\Models\User;
+use App\Support\Tarjetas\ComidasDeEntrega;
 use App\Support\Tarjetas\EstadoDelDia;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -81,26 +82,27 @@ class Entrega
                 return $this->rechazar(EscaneoRechazado::AGOTADO, "Hoy solo le queda(n) {$estado->pendientesHoy}: no se entregó nada.", $codigo, $tarjeta, $cajero, $estado);
             }
 
-            $linea = $tarjeta->lineas->firstOrFail();
+            // Cada desayuno va a la comida de su artículo del ICG: primero el régimen, después el adicional (Fase 4.7).
+            $lineas = ComidasDeEntrega::lineas($tarjeta, $hoy, $cantidad);
             $periodo = Periodo::actual($hotel);
-            $costo = $restaurante->costoDe($linea->producto);
             $ahora = now();
 
-            foreach ($operaciones as $uuid) {
+            foreach ($operaciones as $i => $uuid) {
+                $linea = $lineas[$i];
                 Consumo::create([
                     'tarjeta_linea_id' => $linea->id, 'periodo_id' => $periodo->id, 'restaurante_id' => $restaurante->id,
-                    'producto_id' => $linea->producto_id, 'precio_venta_usd' => $linea->precio_venta_usd, 'costo_usd' => $costo,
+                    'producto_id' => $linea->producto_id, 'precio_venta_usd' => $linea->precio_venta_usd, 'costo_usd' => $restaurante->costoDe($linea->producto),
                     'escaneado_por' => $cajero->id,
                     'entregado_en' => $ahora, 'escaneado_en' => $ahora, 'operacion' => $uuid,
                     'origen' => Consumo::ESCANEO, 'estado_aprobacion' => Consumo::APROBADO,
                 ]);
+                $linea->increment('consumidos');
             }
 
-            $linea->increment('consumidos', $cantidad);
             $despues = EstadoDelDia::de($tarjeta, $hoy);
-            $nombre = $linea->producto->nombre;
+            $detalle = collect($lineas)->countBy(fn ($l) => $l->producto->nombre)->map(fn ($n, $nombre) => "{$n} × {$nombre}")->implode(', ');
 
-            return new Lectura(null, "Entregado: {$cantidad} × {$nombre} · quedan {$despues->pendientesHoy} hoy · periodo {$periodo->codigo}", $tarjeta, $despues, $cantidad, $periodo->codigo);
+            return new Lectura(null, "Entregado: {$detalle} · quedan {$despues->pendientesHoy} hoy · periodo {$periodo->codigo}", $tarjeta, $despues, $cantidad, $periodo->codigo);
         });
     }
 

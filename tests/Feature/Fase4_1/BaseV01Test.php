@@ -205,7 +205,6 @@ class BaseV01Test extends TestCase
             'nombre' => 'GH Guaparo Inn', 'correos_aviso_semanal' => 'uno@prueba.test, dos-sin-arroba.test',
         ])->assertSessionHasErrors(['correos_aviso_semanal' => 'El correo «dos-sin-arroba.test» no es válido. Sepáralos con comas.']);
 
-        $this->put(route('admin.hotel.update'), ['nombre' => 'GH Guaparo Inn', 'articulos_desayuno' => '2173, DES'])->assertSessionHasErrors('articulos_desayuno');
         $this->put(route('admin.hotel.update'), ['nombre' => 'GH Guaparo Inn', 'carta_blanca_campos' => 'CARGOCOMTC'])->assertSessionHasErrors('carta_blanca_campos');
         $this->assertNull(Hotel::actual()->correos_aviso_semanal);
     }
@@ -213,35 +212,35 @@ class BaseV01Test extends TestCase
     public function test_p4_1_09_configuracion_nueva_se_guarda_y_queda_en_la_auditoria(): void
     {
         $hotel = Hotel::actual();
-        $this->assertSame(['2173'], $hotel->articulosDesayuno());
         $this->assertFalse($hotel->bebes_desayunan);
         $this->assertSame(['CARGOCOMTC' => 'T'], $hotel->camposCartaBlanca());
 
         $this->actingAs($this->usuario('admin'))->get(route('admin.hotel.edit'))->assertOk()
-            ->assertSee('Artículos de desayuno adicional')->assertSee('Los bebés desayunan')->assertSee('Campos de carta blanca')
+            ->assertDontSee('Artículos de desayuno adicional')->assertSee('Los bebés desayunan')->assertSee('Campos de carta blanca')
             ->assertSee('Correo del administrador financiero')->assertSee('Otros correos del aviso semanal');
 
         $this->put(route('admin.hotel.update'), [
             'nombre' => 'GH Guaparo Inn', 'correo_financiero' => 'finanzas@prueba.test', 'correos_aviso_semanal' => ' Uno@Prueba.test ,dos@prueba.test,',
-            'articulos_desayuno' => '2173,2529 , 1712', 'bebes_desayunan' => '1', 'carta_blanca_campos' => 'cargocomtc = T, OTRO=S', 'carta_blanca_limite' => 'limite_carta',
+            'bebes_desayunan' => '1', 'carta_blanca_campos' => 'cargocomtc = T, OTRO=S', 'carta_blanca_limite' => 'limite_carta',
         ])->assertSessionHasNoErrors()->assertRedirect(route('admin.hotel.edit'));
 
         $hotel->refresh();
         $this->assertSame('uno@prueba.test, dos@prueba.test', $hotel->correos_aviso_semanal);
-        $this->assertSame('2173, 2529, 1712', $hotel->articulos_desayuno);
         $this->assertTrue($hotel->bebes_desayunan);
         $this->assertSame(['CARGOCOMTC' => 'T', 'OTRO' => 'S'], $hotel->camposCartaBlanca());
         $this->assertSame('LIMITE_CARTA', $hotel->carta_blanca_limite);
 
         $auditoria = Auditoria::where('accion', 'HOTELES_CAMBIO')->latest('id')->firstOrFail();
-        $this->assertSame('2173, 2529, 1712', $auditoria->despues['articulos_desayuno'] ?? null);
         $this->assertTrue((bool) ($auditoria->despues['bebes_desayunan'] ?? false));
 
-        // La comida guarda su artículo del ICG (R6).
+        // La comida guarda su artículo del ICG (R6); desde la Fase 4.7 no se repite entre comidas.
         $comida = Producto::desayuno();
-        $this->put(route('admin.comidas.update', $comida->id), ['nombre' => $comida->nombre, 'tipo' => $comida->tipo, 'codigo_icg' => '2173',
-            'precio_venta_usd' => $comida->precio_venta_usd, 'costo_base_usd' => $comida->costo_base_usd, 'activo' => '1'])->assertSessionHasNoErrors();
-        $this->assertSame('2173', $comida->fresh()->codigo_icg);
+        $datos = ['nombre' => $comida->nombre, 'tipo' => $comida->tipo, 'precio_venta_usd' => $comida->precio_venta_usd, 'costo_base_usd' => $comida->costo_base_usd, 'activo' => '1'];
+        $this->put(route('admin.comidas.update', $comida->id), $datos + ['codigo_icg' => '2173'])->assertSessionHasErrors('codigo_icg');
+        $this->icg->agregarArticulo('1712', 'DESAYUNO AMERICANO');
+        $this->put(route('admin.comidas.update', $comida->id), $datos + ['codigo_icg' => '1712'])->assertSessionHasNoErrors();
+        $this->assertSame('1712', $comida->fresh()->codigo_icg);
+        $this->assertSame('DESAYUNO AMERICANO', $comida->fresh()->descripcion_icg);
     }
 
     public function test_p4_1_10_sin_cierre_automatico_ni_reportes_mensuales(): void

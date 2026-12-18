@@ -38,7 +38,8 @@ class AdministracionHotelTest extends TestCase
 
     private function comida(array $cambios = []): array
     {
-        return $cambios + ['codigo' => 'DES-CON', 'tipo' => Producto::DESAYUNO, 'nombre' => 'Desayuno continental', 'precio_venta_usd' => '10.00', 'costo_base_usd' => '7.50', 'activo' => 1];
+        // Fase 4.7: toda comida lleva un artículo del ICG que exista y que no tenga otra comida.
+        return $cambios + ['codigo' => 'DES-CON', 'tipo' => Producto::DESAYUNO, 'nombre' => 'Desayuno continental', 'codigo_icg' => '1712', 'precio_venta_usd' => '10.00', 'costo_base_usd' => '7.50', 'activo' => 1];
     }
 
     public function test_p1_3_01_crear_editar_y_desactivar_un_restaurante_queda_auditado(): void
@@ -78,7 +79,8 @@ class AdministracionHotelTest extends TestCase
     public function test_p1_3_02_crear_una_comida_de_cada_tipo_con_version_1(): void
     {
         foreach (Producto::TIPOS as $i => $tipo) {
-            $this->actingAs($this->admin())->post(route('admin.comidas.store'), $this->comida(['codigo' => "NUEVA-{$i}", 'tipo' => $tipo, 'precio_venta_usd' => '10,50']))
+            $this->icg->agregarArticulo("90{$i}", "COMIDA {$i}");
+            $this->actingAs($this->admin())->post(route('admin.comidas.store'), $this->comida(['codigo' => "NUEVA-{$i}", 'tipo' => $tipo, 'codigo_icg' => "90{$i}", 'precio_venta_usd' => '10,50']))
                 ->assertRedirect(route('admin.comidas.index'));
 
             $comida = Producto::where('codigo', "NUEVA-{$i}")->firstOrFail();
@@ -106,7 +108,7 @@ class AdministracionHotelTest extends TestCase
         $linea = $this->lineaDeTarjeta($comida);
 
         $this->actingAs($this->admin())->put(route('admin.comidas.update', $comida), $this->comida([
-            'codigo' => 'X', 'nombre' => $comida->nombre, 'precio_venta_usd' => '14', 'costo_base_usd' => '9',
+            'codigo' => 'X', 'nombre' => $comida->nombre, 'codigo_icg' => '2660', 'precio_venta_usd' => '14', 'costo_base_usd' => '9',
         ]))->assertRedirect(route('admin.comidas.index'));
 
         $comida->refresh();
@@ -125,7 +127,7 @@ class AdministracionHotelTest extends TestCase
         $comida = Producto::where('codigo', 'DES')->firstOrFail();
 
         $this->actingAs($this->admin())->put(route('admin.comidas.update', $comida), $this->comida([
-            'nombre' => 'Desayuno americano completo', 'precio_venta_usd' => '12', 'costo_base_usd' => '9',
+            'nombre' => 'Desayuno americano completo', 'codigo_icg' => '2660', 'precio_venta_usd' => '12', 'costo_base_usd' => '9',
         ]));
 
         $this->assertSame(1, Producto::where('codigo', 'DES')->count());

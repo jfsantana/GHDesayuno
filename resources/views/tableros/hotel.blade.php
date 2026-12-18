@@ -14,7 +14,7 @@
         @include('tableros.cifra', ['titulo' => 'Diferencia (precio - costo)', 'valor' => 'USD '.$d($resumen->dif_usd)])
     </section>
 
-    @if ($alertas['anuladas']->isNotEmpty() || $alertas['sinDerecho']->isNotEmpty() || $alertas['porConciliar']->isNotEmpty())
+    @if ($alertas['anuladas']->isNotEmpty() || $alertas['sinDerecho']->isNotEmpty() || $alertas['porConciliar']->isNotEmpty() || $alertas['sinComida']->isNotEmpty())
         <section class="space-y-2 rounded-2xl border-2 border-amber-500 bg-amber-50 p-4" aria-labelledby="alertas">
             <h2 id="alertas" class="text-lg font-extrabold text-amber-950">Alertas</h2>
             @if ($alertas['anuladas']->isNotEmpty())
@@ -30,6 +30,14 @@
                 <ul class="list-disc pl-6 text-sm font-semibold">
                     @foreach ($alertas['sinDerecho'] as $t)
                         <li>Reserva {{ $t->reserva->num_reserva }} · tarjeta <span class="font-mono">{{ $t->codigo }}</span> · avisado el {{ $t->reserva->alerta_cancelacion_en?->format('d/m/Y H:i') }}</li>
+                    @endforeach
+                </ul>
+            @endif
+            @if ($alertas['sinComida']->isNotEmpty())
+                <p class="font-bold text-amber-950">Regímenes con desayuno sin comida en Administración → Comidas: esas habitaciones no reciben ticket.</p>
+                <ul class="list-disc pl-6 text-sm font-semibold">
+                    @foreach ($alertas['sinComida'] as $s)
+                        <li>Artículo del ICG {{ $s->articulo_icg ?? 'sin código' }}{{ $s->regimen ? ' ('.$s->regimen.')' : '' }} · {{ $s->habitaciones }} habitación(es). Crea la comida con ese artículo.</li>
                     @endforeach
                 </ul>
             @endif

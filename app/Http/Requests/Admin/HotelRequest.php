@@ -11,7 +11,6 @@ class HotelRequest extends FormRequest
     public const LOGO_MAX_KB = 2048;
 
     /** 2173 o 2173, 2529: códigos numéricos de artículo del ICG. */
-    private const LISTA_CODIGOS = '/^\s*\d{1,10}(\s*,\s*\d{1,10})*\s*$/';
 
     /** CARGOCOMTC=T o CARGOCOMTC=T, OTRO=S: campo libre del ICG y valor que marca carta blanca. */
     private const LISTA_CAMPOS = '/^\s*[A-Za-z_][A-Za-z0-9_]{0,59}\s*=\s*[^,=\s]{1,20}(\s*,\s*[A-Za-z_][A-Za-z0-9_]{0,59}\s*=\s*[^,=\s]{1,20})*\s*$/';
@@ -41,7 +40,6 @@ class HotelRequest extends FormRequest
             'correo_gerente' => ['nullable', 'email', 'max:255'],
             'correo_financiero' => ['nullable', 'email', 'max:255'],
             'correos_aviso_semanal' => ['nullable', 'string', 'max:1000'],
-            'articulos_desayuno' => ['sometimes', 'required', 'string', 'max:255', 'regex:'.self::LISTA_CODIGOS],
             'bebes_desayunan' => ['nullable', 'boolean'],
             'carta_blanca_campos' => ['nullable', 'string', 'max:255', 'regex:'.self::LISTA_CAMPOS],
             'carta_blanca_limite' => ['nullable', 'string', 'max:60', 'regex:'.self::CAMPO_ICG],
@@ -85,10 +83,6 @@ class HotelRequest extends FormRequest
             $datos['correos_aviso_semanal'] = $unir(array_map('mb_strtolower', Hotel::lista($datos['correos_aviso_semanal'])));
         }
 
-        if (array_key_exists('articulos_desayuno', $datos)) {
-            $datos['articulos_desayuno'] = $unir(Hotel::lista($datos['articulos_desayuno']));
-        }
-
         if (array_key_exists('carta_blanca_campos', $datos)) {
             $datos['carta_blanca_campos'] = $unir(array_map(function (string $par) {
                 [$campo, $valor] = array_map('trim', explode('=', $par, 2));
@@ -113,7 +107,6 @@ class HotelRequest extends FormRequest
             'logo.mimes' => 'El logo debe ser una imagen JPG, PNG o WEBP.',
             'logo.max' => 'El logo no puede pesar más de 2 MB.',
             'whatsapp_numero.regex' => 'Escribe el número con código de país, solo dígitos. Ej. +58 412 0000000',
-            'articulos_desayuno.regex' => 'Escribe los códigos de artículo del ICG separados por comas. Ej. 2173, 2529',
             'carta_blanca_campos.regex' => 'Escribe campo=valor separados por comas. Ej. CARGOCOMTC=T',
             'carta_blanca_limite.regex' => 'Escribe solo el nombre del campo del ICG, sin espacios. Ej. LIMITE_CARTA',
         ];
@@ -133,7 +126,6 @@ class HotelRequest extends FormRequest
             'correo_gerente' => 'correo del gerente',
             'correo_financiero' => 'correo del administrador financiero',
             'correos_aviso_semanal' => 'otros correos del aviso semanal',
-            'articulos_desayuno' => 'artículos de desayuno adicional',
             'carta_blanca_campos' => 'campos de carta blanca',
             'carta_blanca_limite' => 'campo del límite de carta blanca',
         ];

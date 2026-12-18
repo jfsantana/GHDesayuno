@@ -181,6 +181,7 @@ Cambios acordados en la presentación al hotel. Reglas y fases en `docs/V0.1-ALC
 - [x] 4.4 Tickets manuales: cortesía, contingencia y personal interno. Cerrada el 2026-12-17, etiqueta `v0.1-fase-4.4` (`pruebas/fase-4.4/`).
 - [x] 4.5 Restaurante: búsqueda por habitación, ocupantes y carta blanca. Cerrada el 2026-12-17 sin prueba manual (pedido de Jesús), etiqueta `v0.1-fase-4.5` (`pruebas/fase-4.5/`).
 - [x] 4.6 Cierre financiero: cierre de pago por restaurante, tasa acordada, reverso, ajustes, reportes y tableros en USD. Cerrada el 2026-12-17 sin prueba manual (pedido de Jesús), etiqueta `v0.1-fase-4.6` (`pruebas/fase-4.6/`).
+- [x] 4.7 La comida sale del artículo del ICG: el artículo va en cada comida (buscador del ICG), no en el hotel; régimen y consumo con su comida; una línea por comida en el ticket; primero el régimen (docs/PROPUESTA-FASE-4.7.md). Cerrada el 2026-12-18, etiqueta `v0.1-fase-4.7` (`pruebas/fase-4.7/`).
 
 ## Pendiente de aprobación (no implementar)
 - [ ] **API con el ICG** (`docs/SPEC.md` §9). Estado: **NO APROBADA**. Jesús confirmó (2026-12-15, DECISIONES §2.16) que existirá como segunda vía de emisión, disparada desde el ICG. Falta aprobar su alcance y su costo; si se aprueba, entra como fase 2.5 con sus propias pruebas.

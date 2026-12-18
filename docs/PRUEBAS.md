@@ -299,6 +299,28 @@ Cada fase de desarrollo de `docs/PLAN.md` se cierra cuando **todos** sus casos p
   - P2.5: los casos usan un check-in un día antes;
   - P3.3 y P4.1: las entregas usan un check-in un día antes.
 
+## P4.7 · La comida sale del artículo del ICG (rama `v0.1`, docs/PROPUESTA-FASE-4.7.md)
+
+| ID | Tipo | Caso | Resultado esperado | Estado |
+|---|---|---|---|---|
+| P4.7-01 | A | Comida de cada desayuno | Régimen 2660 → Desayuno, consumo 2173 → Desayuno adicional; el ticket tiene una línea por comida | OK |
+| P4.7-02 | A | Orden en la caja | Primero el régimen, después el adicional, cada uno con el costo de su comida | OK |
+| P4.7-03 | A | Adicional de otro día | El adicional sin usar se gasta después del régimen del día | OK |
+| P4.7-04 | A | Artículo sin comida | No da desayunos ni ticket; un régimen con desayuno sin comida avisa en el tablero | OK |
+| P4.7-05 | A | Contingencia | Va a la comida de su artículo; al rechazarla se libera cada línea | OK |
+| P4.7-06 | A | Buscador de artículos | Lista artículos del ICG (regímenes primero); con el ICG caído avisa; solo el administrador | OK |
+| P4.7-07 | A | Artículo de la comida | Obligatorio, existente en el ICG y sin otra comida; guarda la descripción del ICG | OK |
+| P4.7-08 | A | ICG caído | No se crea la comida ni se cambia el artículo; el nombre y el precio sí | OK |
+| P4.7-09 | A | Admin → Hotel | Ya no tiene "Artículos de desayuno adicional" | OK |
+| P4.7-10 | M | Instalar `sp_gh_articulos` en la réplica (`01_procedimientos.sql` y `02_firma.sql`) | El buscador de Comidas trae los artículos reales | OK (instalado por Claude y visto por Jesús, 2026-12-18) |
+| P4.7-11 | M | Releer una reserva con régimen DI y un adicional | El ticket tiene las dos comidas; en la caja, primero el régimen; costos en Indicadores | Sin resultado informado: Jesús pidió cerrar el 2026-12-18 |
+
+**Pruebas anteriores que cambian:**
+- P1.1-01: el seeder deja dos desayunos, uno por artículo (2660 y 2173).
+- P1.3: las comidas llevan artículo del ICG.
+- P4.1-08 y P4.1-09: el hotel ya no tiene artículos de desayuno; la comida no repite un artículo.
+- P4.2-06: el artículo 1712 cuenta cuando una comida lo tiene.
+
 ## P4.6 · Cierre financiero (rama `v0.1`, docs/PROPUESTA-FASE-4.6.md)
 Sin prueba manual, por pedido de Jesús (solo 4.5 y 4.6).
 

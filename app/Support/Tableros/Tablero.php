@@ -171,6 +171,10 @@ class Tablero
                 ->whereHas('reserva', fn ($q) => $q->whereNotNull('alerta_cancelacion_en'))->orderBy('id')->get(),
             // Contingencias cuya habitación ya tiene ticket y recepción aún no concilia (R29).
             'porConciliar' => Conciliacion::pendientes(),
+            // Regímenes con desayuno cuyo artículo del ICG no es de ninguna comida (Fase 4.7): no dan desayunos.
+            'sinComida' => DB::table('derechos')->where('sin_comida', true)->whereDate('hasta', '>=', now()->toDateString())
+                ->selectRaw('articulo_icg, regimen, COUNT(DISTINCT reserva_habitacion_id) AS habitaciones')
+                ->groupBy('articulo_icg', 'regimen')->orderBy('articulo_icg')->get(),
         ];
     }
 

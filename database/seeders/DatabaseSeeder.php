@@ -71,13 +71,15 @@ class DatabaseSeeder extends Seeder
         ])->map(fn (array $datos) => $hotel->restaurantes()->firstOrCreate(['nombre' => $datos['nombre']], $datos + ['activo' => true]));
 
         $comidas = [
-            // Hoy el hotel solo ofrece desayuno (DECISIONES §2.16 y §2.17).
-            ['DES', Producto::DESAYUNO, 'Desayuno', 12.00, 9.00],
+            // Hoy el hotel solo ofrece desayuno. Una comida por artículo del ICG (Fase 4.7): el régimen y el consumo.
+            ['DES', Producto::DESAYUNO, 'Desayuno', 12.00, 9.00, '2660', 'Desayuno Inc'],
+            ['DES-AD', Producto::DESAYUNO, 'Desayuno adicional', 12.00, 9.00, '2173', 'DESAYUNO'],
         ];
 
-        foreach ($comidas as [$codigo, $tipo, $nombre, $precio, $costo]) {
+        foreach ($comidas as [$codigo, $tipo, $nombre, $precio, $costo, $articulo, $descripcion]) {
             $hotel->productos()->firstOrCreate(['codigo' => $codigo, 'version' => 1], [
                 'tipo' => $tipo, 'nombre' => $nombre, 'precio_venta_usd' => $precio, 'costo_base_usd' => $costo, 'activo' => true,
+                'codigo_icg' => $articulo, 'descripcion_icg' => $descripcion,
             ]);
         }
 

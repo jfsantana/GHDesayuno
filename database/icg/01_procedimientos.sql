@@ -326,3 +326,31 @@ BEGIN
     SELECT telefono_antes, correo_antes FROM @antes;
 END;
 GO
+
+/*
+ * Artículos del ICG para elegir el de cada comida (V0.1 Fase 4.7). Solo código y descripción:
+ * no lee datos de huéspedes. Los regímenes (ARTICULOSREGIMENES) vienen marcados, con si incluyen desayuno.
+ * @codigo: un artículo exacto (para comprobarlo al guardar); si es NULL, busca @buscar en código o descripción.
+ */
+CREATE OR ALTER PROCEDURE dbo.sp_gh_articulos
+    @buscar NVARCHAR(60), @codigo INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    DECLARE @patron NVARCHAR(70) = N'%' + REPLACE(REPLACE(REPLACE(LTRIM(RTRIM(ISNULL(@buscar, N''))), N'[', N'[[]'), N'%', N'[%]'), N'_', N'[_]') + N'%';
+
+    SELECT TOP (30)
+           a.CODARTICULO AS codigo,
+           a.DESCRIPCION AS descripcion,
+           CAST(CASE WHEN r.CODARTICULO IS NULL THEN 0 ELSE 1 END AS BIT) AS es_regimen,
+           CAST(ISNULL(r.DESAYUNO, 0) AS BIT) AS con_desayuno
+    FROM [$(ICG_BASE)].dbo.ARTICULOS a
+    LEFT JOIN [$(ICG_BASE)].dbo.ARTICULOSREGIMENES r ON r.CODARTICULO = a.CODARTICULO
+    WHERE (@codigo IS NOT NULL AND a.CODARTICULO = @codigo)
+       -- Sin distinguir mayúsculas ni acentos: la base del ICG sí los distingue ("desayuno" no encontraba "DESAYUNO").
+       OR (@codigo IS NULL AND (CAST(a.CODARTICULO AS NVARCHAR(20)) LIKE @patron
+           OR a.DESCRIPCION COLLATE Latin1_General_CI_AI LIKE @patron COLLATE Latin1_General_CI_AI))
+    ORDER BY CASE WHEN r.CODARTICULO IS NULL THEN 1 ELSE 0 END, a.DESCRIPCION, a.CODARTICULO;
+END;
+GO

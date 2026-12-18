@@ -115,14 +115,15 @@ final class Sincronizador
             }
 
             $noches = $this->icg->noches($numero);
-            $adicionales = $this->icg->adicionales($numero, $hotel?->articulosDesayuno() ?? []);
+            // Los artículos de las comidas del hotel (Fase 4.7): régimen o consumo, cada uno de una comida.
+            $productos = Producto::articulosIcg($hotel);
+            $adicionales = $this->icg->adicionales($numero, array_map('strval', array_keys($productos)));
         } catch (IcgNoDisponible $e) {
             $this->marcarPendiente($numero, $e);
 
             throw $e;
         }
 
-        $productos = Producto::whereNotNull('codigo_icg')->pluck('id', 'codigo_icg')->mapWithKeys(fn ($id, $codigo) => [(string) $codigo => $id])->all();
         $habitaciones = $this->calculo->calcular($reserva, $noches, $adicionales, (bool) $hotel?->bebes_desayunan, $productos);
 
         $ref = DB::transaction(function () use ($reserva, $habitaciones) {

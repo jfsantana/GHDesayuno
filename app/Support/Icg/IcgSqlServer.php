@@ -130,6 +130,7 @@ class IcgSqlServer implements IcgGateway
             adultos: (int) $f->adultos,
             ninos: (int) $f->ninos,
             bebes: (int) $f->bebes,
+            codRegimen: $f->cod_regimen === null ? null : (string) $f->cod_regimen,
         ), $this->ejecutar('EXEC dbo.sp_gh_noches ?, ?, ?', [...$this->hotel(), $id]));
     }
 
@@ -235,6 +236,27 @@ class IcgSqlServer implements IcgGateway
     private function hotel(): array
     {
         return [(int) config('desayunos.icg.id_hotel'), (string) config('desayunos.icg.serie')];
+    }
+
+    public function articulos(string $buscar): array
+    {
+        return array_map(fn ($f) => $this->articuloDe($f), $this->ejecutar('EXEC dbo.sp_gh_articulos ?, NULL', [mb_substr(trim($buscar), 0, 60)]));
+    }
+
+    public function articulo(string $codigo): ?ArticuloIcg
+    {
+        if (! preg_match('/^\d{1,9}$/', $codigo)) {
+            return null;
+        }
+
+        $fila = $this->ejecutar('EXEC dbo.sp_gh_articulos NULL, ?', [(int) $codigo])[0] ?? null;
+
+        return $fila ? $this->articuloDe($fila) : null;
+    }
+
+    private function articuloDe(object $f): ArticuloIcg
+    {
+        return new ArticuloIcg((string) $f->codigo, $this->texto($f->descripcion), (bool) $f->es_regimen, (bool) $f->con_desayuno);
     }
 
     private function ejecutar(string $sql, array $parametros): array

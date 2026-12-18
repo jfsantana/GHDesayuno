@@ -168,3 +168,57 @@ document.querySelectorAll('form').forEach((formulario) => {
         formulario.addEventListener('change', () => aplicarCondiciones(formulario));
     }
 });
+
+// Artículo del ICG de una comida (Fase 4.7): busca en el ICG mientras se escribe y llena la lista para elegir.
+document.querySelectorAll('[data-articulo-icg]').forEach((caja) => {
+    const campo = caja.querySelector('input');
+    const lista = caja.querySelector('datalist');
+    const elegido = caja.querySelector('[data-articulo-elegido]');
+    const encontrados = new Map();
+    let espera;
+
+    const mostrar = () => {
+        const articulo = encontrados.get(campo.value.trim());
+
+        if (articulo) {
+            elegido.textContent = `En el ICG: ${articulo.etiqueta}`;
+        }
+    };
+
+    campo.addEventListener('input', () => {
+        mostrar();
+        window.clearTimeout(espera);
+        const texto = campo.value.trim();
+
+        if (texto.length < 2 || encontrados.has(texto)) {
+            return;
+        }
+
+        espera = window.setTimeout(async () => {
+            try {
+                const respuesta = await fetch(`${caja.dataset.url}?buscar=${encodeURIComponent(texto)}`, { headers: { Accept: 'application/json' } });
+                const datos = await respuesta.json();
+
+                if (!respuesta.ok) {
+                    elegido.textContent = datos.mensaje ?? 'No se pudo buscar en el ICG.';
+
+                    return;
+                }
+
+                lista.replaceChildren(...datos.articulos.map((articulo) => {
+                    encontrados.set(articulo.codigo, articulo);
+                    const opcion = document.createElement('option');
+                    opcion.value = articulo.codigo;
+                    opcion.label = articulo.etiqueta;
+
+                    return opcion;
+                }));
+
+                elegido.textContent = datos.articulos.length === 0 ? 'Ningún artículo del ICG coincide.' : '';
+                mostrar();
+            } catch {
+                elegido.textContent = 'No se pudo buscar en el ICG.';
+            }
+        }, 300);
+    });
+});

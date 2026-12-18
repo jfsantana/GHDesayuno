@@ -140,14 +140,14 @@ class DesayunosPorHabitacionTest extends TestCase
         $this->assertSame(['2026-12-10' => 1, '2026-12-11' => 1, '2026-12-12' => 1, '2026-12-13' => 1], $this->totales());
         $this->assertSame('2026-12-10', Derecho::where('cargado_el', '2026-12-08')->sole()->desde->toDateString());
 
-        $comida = Producto::firstOrFail();
-        $comida->update(['codigo_icg' => '1712']);
-        Hotel::actual()->update(['articulos_desayuno' => '2173, 1712']);
+        // Fase 4.7: el 1712 cuenta cuando una comida lo tiene; cada cargo queda con la comida de su artículo.
+        $comida = Hotel::actual()->productos()->create(['tipo' => Producto::DESAYUNO, 'codigo' => 'DES-AME', 'codigo_icg' => '1712', 'nombre' => 'Desayuno americano',
+            'precio_venta_usd' => 12, 'costo_base_usd' => 9, 'version' => 1, 'activo' => true]);
         $this->sincronizador()->releer('5001');
 
         $this->assertSame(['2026-12-10' => 1, '2026-12-11' => 2, '2026-12-12' => 2, '2026-12-13' => 2], $this->totales());
         $this->assertSame($comida->id, Derecho::where('articulo_icg', '1712')->sole()->producto_id);
-        $this->assertNull(Derecho::where('articulo_icg', '2173')->sole()->producto_id);
+        $this->assertSame(Producto::where('codigo', 'DES-AD')->value('id'), Derecho::where('articulo_icg', '2173')->sole()->producto_id);
     }
 
     public function test_p4_2_07_extension_cambio_de_personas_y_anulaciones_se_recalculan_al_releer(): void

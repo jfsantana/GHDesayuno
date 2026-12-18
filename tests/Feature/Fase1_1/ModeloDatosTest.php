@@ -61,8 +61,8 @@ class ModeloDatosTest extends TestCase
         $this->assertSame(User::ADMIN_ALL, User::where('usuario', 'jsantana')->value('rol'));
         $this->assertSame(3, $this->hotel()->restaurantes()->count());
 
-        // Hoy el hotel solo ofrece desayuno (DECISIONES §2.17): el seeder deja uno solo.
-        $this->assertSame(1, $this->hotel()->productos()->where('tipo', Producto::DESAYUNO)->count());
+        // Hoy el hotel solo ofrece desayuno: una comida por artículo del ICG, régimen y consumo (Fase 4.7).
+        $this->assertSame(['2660', '2173'], $this->hotel()->productos()->where('tipo', Producto::DESAYUNO)->orderBy('id')->pluck('codigo_icg')->all());
         $this->assertSame('DES', Producto::desayuno()?->codigo);
     }
 

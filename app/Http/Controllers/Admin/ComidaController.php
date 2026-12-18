@@ -6,6 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\ComidaRequest;
 use App\Models\Hotel;
 use App\Models\Producto;
+use App\Support\Icg\IcgGateway;
+use App\Support\Icg\IcgNoDisponible;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -42,6 +45,22 @@ class ComidaController extends Controller
         return view('admin.comidas.index', ['comidas' => $comidas, 'filtros' => $filtros]);
     }
 
+    /** Buscador del artículo del ICG (Fase 4.7). Con el ICG caído responde 503 y el formulario lo avisa. */
+    public function articulos(Request $request, IcgGateway $icg): JsonResponse
+    {
+        $buscar = (string) $request->validate(['buscar' => ['nullable', 'string', 'max:60']])['buscar'];
+
+        if (mb_strlen(trim($buscar)) < 2) {
+            return response()->json(['articulos' => []]);
+        }
+
+        try {
+            return response()->json(['articulos' => array_map(fn ($a) => $a->aArreglo(), $icg->articulos($buscar))]);
+        } catch (IcgNoDisponible) {
+            return response()->json(['mensaje' => 'El ICG no responde: no se pueden buscar artículos ahora.'], 503);
+        }
+    }
+
     public function create(): View
     {
         return view('admin.comidas.formulario', ['comida' => new Producto(['tipo' => Producto::DESAYUNO, 'activo' => true])]);
@@ -73,7 +92,7 @@ class ComidaController extends Controller
                 return $vigente;
             }
 
-            $nueva = $vigente->replicate(['cerrado_en', 'codigo_abierto']);
+            $nueva = $vigente->replicate(['cerrado_en', 'codigo_abierto', 'icg_abierto']);
             $nueva->version = $vigente->getOriginal('version') + 1;
 
             $vigente->refresh()->update(['cerrado_en' => now()]);

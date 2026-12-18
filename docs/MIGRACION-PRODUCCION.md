@@ -288,8 +288,8 @@ Completo **semanal** y diferencial **diario** (PLAN 3.4). Se guardan **fuera del
 ## Parte 10 · Puesta en marcha y comprobaciones
 
 Con el usuario de soporte:
-- [ ] **Admin → Hotel:** correos del gerente y del administrador financiero, y otros correos del aviso semanal (sin ninguno, el aviso de los lunes no sale); horario del desayuno, logo, plantilla de WhatsApp; artículos de desayuno adicional, bebés y campos de carta blanca.
-- [ ] **Restaurantes, comidas y costos reales**, y **usuarios** de cada rol (recepción, cajeros, administrativo de cada restaurante, gerente, administrador financiero, administrador del hotel).
+- [ ] **Admin → Hotel:** correos del gerente y del administrador financiero, y otros correos del aviso semanal (sin ninguno, el aviso de los lunes no sale); horario del desayuno, logo, plantilla de WhatsApp; bebés y campos de carta blanca.
+- [ ] **Restaurantes, comidas y costos reales**. Cada comida con su **artículo del ICG** elegido en el buscador (Fase 4.7): el del régimen con desayuno (en el piloto 2660 Desayuno Inc) y el de cada consumo de desayuno (2173 DESAYUNO). La migración los deja así: comprobarlo, porque un régimen sin comida no da desayunos. Luego, y **usuarios** de cada rol (recepción, cajeros, administrativo de cada restaurante, gerente, administrador financiero, administrador del hotel).
 - [ ] `php artisan icg:probar` y `php artisan icg:reserva <número>` responden (P3.4-02).
 - [ ] Emitir una tarjeta de prueba a un **contacto autorizado por el hotel** y comprobar que el correo y el WhatsApp llegan (P3.4-03). Después anularla.
 - [ ] Entregar en el puesto del restaurante con la cámara y ver la entrega en Indicadores.

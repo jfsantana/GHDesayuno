@@ -9,8 +9,10 @@ use App\Models\EscaneoRechazado;
 use App\Models\Hotel;
 use App\Models\Periodo;
 use App\Models\Tarjeta;
+use App\Models\TarjetaLinea;
 use App\Models\User;
 use App\Support\Auditoria\Auditor;
+use App\Support\Tarjetas\ComidasDeEntrega;
 use App\Support\Tarjetas\CupoHabitacion;
 use App\Support\Tarjetas\NoSePuedeEmitir;
 use Carbon\CarbonImmutable;
@@ -67,7 +69,9 @@ class Contingencias
             $c->update(['estado' => Contingencia::RECHAZADO, 'decidido_por' => $usuario->id, 'decidido_en' => now()]);
             $c->consumos()->update(['estado_aprobacion' => Consumo::RECHAZADO, 'aprobado_por' => $usuario->id, 'aprobado_en' => now()]);
             // Esos desayunos vuelven a quedar disponibles ese día.
-            Tarjeta::findOrFail($c->tarjeta_id)->lineas()->firstOrFail()->decrement('consumidos', $c->cantidad);
+            foreach ($c->consumos()->get()->countBy('tarjeta_linea_id') as $lineaId => $n) {
+                TarjetaLinea::whereKey($lineaId)->decrement('consumidos', $n);
+            }
 
             Auditor::registrar('CONTINGENCIA_RECHAZADA', $c, despues: ['cantidad' => $c->cantidad, 'entregado_en' => $c->entregado_en->format('Y-m-d H:i')], usuarioId: $usuario->id);
         });
@@ -107,26 +111,26 @@ class Contingencias
                 return $this->registrarRechazo($rechazo[0], $rechazo[1], $codigo, $tarjeta, $momento, $cantidad, $usuario);
             }
 
-            $linea = $tarjeta->lineas->firstOrFail();
+            // La comida de cada desayuno sale de su artículo del ICG, como en la caja (Fase 4.7).
+            $lineas = ComidasDeEntrega::lineas($tarjeta, $momento->startOfDay(), $cantidad);
             $restaurante = $usuario->restaurante;
-            $costo = $restaurante->costoDe($linea->producto);
             $periodo = Periodo::deLaFecha(Hotel::actual(), $momento);
             $contingencia = Contingencia::create([
                 'tarjeta_id' => $tarjeta->id, 'restaurante_id' => $restaurante->id, 'entregado_en' => $momento,
                 'cantidad' => $cantidad, 'estado' => Contingencia::PENDIENTE, 'cargado_por' => $usuario->id,
             ]);
 
-            for ($i = 0; $i < $cantidad; $i++) {
+            foreach ($lineas as $linea) {
                 Consumo::create([
                     'tarjeta_linea_id' => $linea->id, 'periodo_id' => $periodo->id, 'restaurante_id' => $restaurante->id,
-                    'producto_id' => $linea->producto_id, 'precio_venta_usd' => $linea->precio_venta_usd, 'costo_usd' => $costo,
+                    'producto_id' => $linea->producto_id, 'precio_venta_usd' => $linea->precio_venta_usd, 'costo_usd' => $restaurante->costoDe($linea->producto),
                     'escaneado_por' => null,
                     'entregado_en' => $momento, 'escaneado_en' => now(), 'operacion' => (string) Str::uuid(), 'contingencia_id' => $contingencia->id,
                     'origen' => Consumo::CONTINGENCIA, 'estado_aprobacion' => Consumo::PENDIENTE, 'cargado_por' => $usuario->id,
                 ]);
+                $linea->increment('consumidos');
             }
 
-            $linea->increment('consumidos', $cantidad);
             Auditor::registrar('CONTINGENCIA_CARGADA', $contingencia, despues: ['codigo' => $tarjeta->codigo, 'cantidad' => $cantidad, 'entregado_en' => $momento->format('Y-m-d H:i')], usuarioId: $usuario->id);
 
             return ['aceptada' => true, 'motivo' => null, 'mensaje' => "Aceptada: {$cantidad} desayuno(s), pendiente(s) de aprobación."];

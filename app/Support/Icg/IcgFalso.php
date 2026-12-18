@@ -12,6 +12,9 @@ class IcgFalso implements IcgGateway
     /** @var array<string, ReservaIcg> */
     private array $reservas = [];
 
+    /** @var array<string, ArticuloIcg> Artículos del ICG (Fase 4.7): los del hotel piloto, inventados. */
+    private array $articulos = [];
+
     /** @var array<string, ContactoIcg> */
     private array $contactos = [];
 
@@ -145,12 +148,16 @@ class IcgFalso implements IcgGateway
         int $adultos = 2,
         int $ninos = 0,
         int $bebes = 0,
+        ?string $codRegimen = null,
     ): void {
+        // Como en el ICG del piloto: DI = 2660 (Desayuno Inc), cualquier otro = 1 (solo alojamiento).
+        $codRegimen ??= $regimen === 'DI' ? '2660' : '1';
+
         $dia = CarbonImmutable::parse($entrada)->startOfDay();
         $fin = CarbonImmutable::parse($salida)->startOfDay();
 
         for (; $dia->lte($fin); $dia = $dia->addDay()) {
-            $this->noches[$numero][] = new NocheIcg($linea, $dia, $regimen, $conDesayuno, $adultos, $ninos, $bebes);
+            $this->noches[$numero][] = new NocheIcg($linea, $dia, $regimen, $conDesayuno, $adultos, $ninos, $bebes, $codRegimen);
         }
 
         $this->modificar($numero);
@@ -338,6 +345,38 @@ class IcgFalso implements IcgGateway
         $this->cola = array_values(array_slice($this->cola, $maximo));
 
         return $tomadas;
+    }
+
+    public function agregarArticulo(string $codigo, ?string $descripcion, bool $esRegimen = false, bool $conDesayuno = false): void
+    {
+        $this->articulos[$codigo] = new ArticuloIcg($codigo, $descripcion, $esRegimen, $conDesayuno);
+    }
+
+    public function articulos(string $buscar): array
+    {
+        $this->verificar();
+        $texto = mb_strtolower(trim($buscar));
+
+        return collect($this->catalogo())
+            ->filter(fn (ArticuloIcg $a) => $texto === '' || str_contains($a->codigo, $texto) || str_contains(mb_strtolower((string) $a->descripcion), $texto))
+            ->sortBy(fn (ArticuloIcg $a) => [$a->esRegimen ? 0 : 1, $a->descripcion])->take(30)->values()->all();
+    }
+
+    public function articulo(string $codigo): ?ArticuloIcg
+    {
+        $this->verificar();
+
+        return $this->catalogo()[$codigo] ?? null;
+    }
+
+    /** @return array<string, ArticuloIcg> */
+    private function catalogo(): array
+    {
+        return $this->articulos + [
+            '2660' => new ArticuloIcg('2660', 'Desayuno Inc', true, true),
+            '1' => new ArticuloIcg('1', 'S A', true, false),
+            '2173' => new ArticuloIcg('2173', 'DESAYUNO'),
+        ];
     }
 
     public function responde(): bool

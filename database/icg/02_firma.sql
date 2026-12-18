@@ -20,7 +20,7 @@ DECLARE @proc SYSNAME;
 DECLARE @procs TABLE (nombre SYSNAME);
 INSERT @procs VALUES (N'sp_gh_reserva'), (N'sp_gh_contacto'), (N'sp_gh_estados'), (N'sp_gh_actualizar_contacto'), (N'sp_gh_tasa'),
     (N'sp_gh_noches'), (N'sp_gh_adicionales'), (N'sp_gh_ocupantes'), (N'sp_gh_campos_libres'), (N'sp_gh_modificadas'), (N'sp_gh_cola_tomar'),
-    (N'sp_gh_actualizar_ocupante');
+    (N'sp_gh_actualizar_ocupante'), (N'sp_gh_articulos');
 
 -- 1. Retira firmas y certificado anteriores en la base puente.
 DECLARE c CURSOR LOCAL FAST_FORWARD FOR SELECT nombre FROM @procs;
@@ -78,6 +78,8 @@ GRANT SELECT ON dbo.COTIZACIONES (FECHA, CODMONEDA, COTIZACION) TO gh_desayunos_
 GRANT SELECT ON dbo.HRESERVASLIN (IDHOTEL, SERIE, IDRESERVA, IDLINEA, DESDE, CODREGIMEN, REGIMEN, PAX, PAXNEN, PAXBEBE, FECHAANULACION) TO gh_desayunos_firma;
 GRANT SELECT ON dbo.HRESERVASCARGOS (IDHOTEL, SERIE, IDRESERVA, IDLINEA, IDLIN, DESDE, TIPOARTICULO, CODARTICULO, DESCRIPCION, UNIDADES) TO gh_desayunos_firma;
 GRANT SELECT ON dbo.ARTICULOSREGIMENES (CODARTICULO, DESAYUNO) TO gh_desayunos_firma;
+-- V0.1 Fase 4.7: el artículo de cada comida se elige de los del ICG (solo código y descripción).
+GRANT SELECT ON dbo.ARTICULOS (CODARTICULO, DESCRIPCION) TO gh_desayunos_firma;
 GRANT SELECT ON dbo.RESERVACAMPOSLIBRES TO gh_desayunos_firma;
 -- La cola del aviso inmediato (04_cola.sql), si ya está instalada.
 IF OBJECT_ID(N''dbo.GH_DESAYUNOS_COLA'', N''U'') IS NOT NULL GRANT SELECT, DELETE ON dbo.GH_DESAYUNOS_COLA TO gh_desayunos_firma;
@@ -102,6 +104,7 @@ GRANT EXECUTE ON dbo.sp_gh_campos_libres TO gh_desayunos_lectura;
 GRANT EXECUTE ON dbo.sp_gh_modificadas TO gh_desayunos_lectura;
 GRANT EXECUTE ON dbo.sp_gh_cola_tomar TO gh_desayunos_lectura;
 GRANT EXECUTE ON dbo.sp_gh_actualizar_ocupante TO gh_desayunos_lectura;
+GRANT EXECUTE ON dbo.sp_gh_articulos TO gh_desayunos_lectura;
 GO
 
 PRINT N'Procedimientos firmados y permisos aplicados.';

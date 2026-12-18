@@ -5,7 +5,7 @@
 SET NOCOUNT ON;
 USE [$(PUENTE)];
 DROP PROCEDURE IF EXISTS dbo.sp_gh_reserva, dbo.sp_gh_contacto, dbo.sp_gh_estados, dbo.sp_gh_actualizar_contacto, dbo.sp_gh_tasa,
-    dbo.sp_gh_noches, dbo.sp_gh_adicionales, dbo.sp_gh_ocupantes, dbo.sp_gh_campos_libres, dbo.sp_gh_modificadas, dbo.sp_gh_cola_tomar, dbo.sp_gh_actualizar_ocupante;
+    dbo.sp_gh_noches, dbo.sp_gh_adicionales, dbo.sp_gh_ocupantes, dbo.sp_gh_campos_libres, dbo.sp_gh_modificadas, dbo.sp_gh_cola_tomar, dbo.sp_gh_actualizar_ocupante, dbo.sp_gh_articulos;
 IF EXISTS (SELECT 1 FROM sys.certificates WHERE name = N'gh_desayunos_firma') DROP CERTIFICATE gh_desayunos_firma;
 GO
 USE [$(ICG_BASE)];

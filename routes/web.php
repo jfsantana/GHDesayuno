@@ -74,6 +74,7 @@ Route::middleware('auth')->group(function () {
         Route::resource('restaurantes', RestauranteController::class)->except(['show', 'destroy']);
         Route::get('/restaurantes/{restaurante}/costos', [RestauranteController::class, 'costos'])->name('restaurantes.costos');
         Route::put('/restaurantes/{restaurante}/costos', [RestauranteController::class, 'guardarCostos'])->name('restaurantes.costos.guardar');
+        Route::get('/comidas/articulos-icg', [ComidaController::class, 'articulos'])->middleware('throttle:60,1')->name('comidas.articulos');
         Route::resource('comidas', ComidaController::class)->except(['show', 'destroy']);
         Route::resource('usuarios', UsuarioController::class)->except(['show', 'destroy']);
         Route::get('/anulaciones', [AnulacionController::class, 'index'])->name('anulaciones.index');
