@@ -9,12 +9,14 @@ use App\Http\Controllers\Admin\HotelController;
 use App\Http\Controllers\Admin\PanelController;
 use App\Http\Controllers\Admin\PeriodoController;
 use App\Http\Controllers\Admin\RestauranteController;
+use App\Http\Controllers\Admin\TipoComidaController;
 use App\Http\Controllers\Admin\UsuarioController;
 use App\Http\Controllers\Auth\SesionController;
 use App\Http\Controllers\Caja\EscanerController;
 use App\Http\Controllers\ConsultaTarjetaController;
 use App\Http\Controllers\Pagos\CierrePagoController;
 use App\Http\Controllers\Restaurante\ContingenciaController;
+use App\Http\Controllers\Restaurante\CorreccionController;
 use App\Http\Controllers\Tableros\TableroHotelController;
 use App\Http\Controllers\Tableros\TableroRestauranteController;
 use App\Http\Controllers\Tarjetas\BeneficiarioController;
@@ -76,6 +78,8 @@ Route::middleware('auth')->group(function () {
         Route::put('/restaurantes/{restaurante}/costos', [RestauranteController::class, 'guardarCostos'])->name('restaurantes.costos.guardar');
         Route::get('/comidas/articulos-icg', [ComidaController::class, 'articulos'])->middleware('throttle:60,1')->name('comidas.articulos');
         Route::resource('comidas', ComidaController::class)->except(['show', 'destroy']);
+        // Tipos de comida con su horario (Fase 4.8).
+        Route::resource('tipos-comida', TipoComidaController::class)->except(['show', 'destroy'])->parameters(['tipos-comida' => 'tipo']);
         Route::resource('usuarios', UsuarioController::class)->except(['show', 'destroy']);
         Route::get('/anulaciones', [AnulacionController::class, 'index'])->name('anulaciones.index');
         Route::post('/anulaciones/{tarjeta}/aprobar', [AnulacionController::class, 'aprobar'])->name('anulaciones.aprobar');
@@ -131,6 +135,9 @@ Route::middleware('auth')->group(function () {
         Route::get('/contingencia', [ContingenciaController::class, 'index'])->name('contingencia.index');
         Route::get('/contingencia/planilla', [ContingenciaController::class, 'planilla'])->name('contingencia.planilla');
         Route::post('/contingencia', [ContingenciaController::class, 'store'])->middleware('throttle:20,1')->name('contingencia.store');
+        // Corrección de entregas hechas por error (Fase 4.8).
+        Route::get('/correcciones', [CorreccionController::class, 'index'])->name('correcciones.index');
+        Route::post('/correcciones/{consumo}', [CorreccionController::class, 'store'])->middleware('throttle:30,1')->name('correcciones.store');
         // Sus cierres pagados y el reporte (V0.1 R39).
         Route::get('/cierres', [CierrePagoController::class, 'index'])->name('cierres.index');
         Route::get('/cierres/{cierre}/pdf', [CierrePagoController::class, 'descargar'])->name('cierres.descargar');

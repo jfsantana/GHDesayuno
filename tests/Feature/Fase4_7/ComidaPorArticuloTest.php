@@ -9,6 +9,7 @@ use App\Models\Hotel;
 use App\Models\Periodo;
 use App\Models\Producto;
 use App\Models\Tarjeta;
+use App\Models\TipoComida;
 use App\Models\User;
 use App\Support\Derechos\Sincronizador;
 use App\Support\Entregas\Entrega;
@@ -31,6 +32,8 @@ class ComidaPorArticuloTest extends TestCase
         $this->travelTo('2026-12-11 08:00:00');
         // Otro costo para el adicional, para ver a qué comida fue cada desayuno.
         Producto::where('codigo', 'DES-AD')->update(['costo_base_usd' => 8.00]);
+        // Fase 4.8: la comida de cena necesita el horario de la cena.
+        TipoComida::de('CENA')->update(['activo' => true]);
     }
 
     private function usuario(string $usuario): User
@@ -109,7 +112,7 @@ class ComidaPorArticuloTest extends TestCase
         $alerta = (new Tablero(Periodo::actual(Hotel::actual())))->alertas()['sinComida']->sole();
         $this->assertSame('2660', $alerta->articulo_icg);
         $this->actingAs($this->usuario('gerente'))->get(route('gerente.indicadores'))->assertOk()
-            ->assertSee('Regímenes con desayuno sin comida')->assertSee('Artículo del ICG 2660');
+            ->assertSee('Regímenes sin su comida')->assertSee('artículo del ICG 2660');
     }
 
     public function test_p4_7_05_la_contingencia_tambien_va_a_la_comida_de_su_articulo_y_al_rechazar_libera_cada_linea(): void
@@ -152,7 +155,8 @@ class ComidaPorArticuloTest extends TestCase
         $admin->post(route('admin.comidas.store'), $datos)->assertSessionHasErrors(['codigo_icg' => 'Elige el artículo del ICG de esta comida.']);
         $admin->post(route('admin.comidas.store'), $datos + ['codigo_icg' => '4444'])->assertSessionHasErrors('codigo_icg');
         $admin->post(route('admin.comidas.store'), $datos + ['codigo_icg' => '2173'])
-            ->assertSessionHasErrors(['codigo_icg' => 'El artículo 2173 ya es de la comida "Desayuno adicional": cada artículo del ICG va en una sola comida.']);
+            // Fase 4.8: 2173 es de consumo y ya está en una comida (de otro tipo): no puede ir en una cena.
+            ->assertSessionHasErrors(['codigo_icg' => 'El artículo 2173 ya es de la comida "Desayuno adicional": un artículo de consumo va en una sola comida.']);
 
         $this->icg->agregarArticulo('3001', 'CENA BUFFET');
         $admin->post(route('admin.comidas.store'), $datos + ['codigo_icg' => '3001'])->assertSessionHasNoErrors();

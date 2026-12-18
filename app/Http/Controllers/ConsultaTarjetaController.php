@@ -28,6 +28,7 @@ class ConsultaTarjetaController extends Controller
             'tarjeta' => $tarjeta,
             'hotel' => Hotel::actual(),
             'estado' => EstadoDelDia::de($tarjeta, CarbonImmutable::today()),
+            'estados' => EstadoDelDia::porTipo($tarjeta, CarbonImmutable::today()),
             'dias' => $hab?->dias() ?? [],
         ]);
     }

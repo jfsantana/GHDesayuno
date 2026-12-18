@@ -51,12 +51,9 @@ class HotelController extends Controller
 
     public function probarIcg(): RedirectResponse
     {
-        $responde = Conexiones::probarIcg();
-        Auditor::registrar('ICG_PRUEBA', 'hoteles', Hotel::actual()?->id, despues: ['responde' => $responde]);
+        $diagnostico = Conexiones::diagnosticoIcg();
+        Auditor::registrar('ICG_PRUEBA', 'hoteles', Hotel::actual()?->id, despues: ['responde' => $diagnostico['ok'], 'faltan' => $diagnostico['faltan']]);
 
-        return redirect()->route('admin.hotel.edit')->with(
-            $responde ? 'exito' : 'aviso',
-            $responde ? 'El ICG responde.' : 'El ICG no responde. Avisa a soporte.',
-        );
+        return redirect()->route('admin.hotel.edit')->with($diagnostico['ok'] ? 'exito' : 'aviso', $diagnostico['mensaje']);
     }
 }

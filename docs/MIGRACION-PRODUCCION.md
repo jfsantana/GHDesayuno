@@ -1,15 +1,49 @@
-# Paso a paso: migración a producción (GHINN)
+# Paso a paso: instalación en QAS y en producción (GHINN)
 
-Guía para pasar **Desayunos** al servidor de producción de un hotel, **a mano**.
-- Primero se ensaya completo en el equipo local, con la réplica del ICG (Parte 1).
-- Después se repite igual en el servidor del hotel (Partes 2 a 9).
+Guía para instalar **Desayunos** **a mano**, en este orden:
+1. Ensayo completo en el equipo local, con la réplica del ICG (Parte 1).
+2. **QAS:** el servidor de pruebas del hotel, con su ICG, su SQL Server y Wampserver en el mismo equipo. Se siguen las Partes 2 a 10 con los cambios de la **Parte 0**.
+3. **Producción:** las Partes 2 a 10 tal cual.
+
+Actualizada el 2026-12-18 (Fase 4.8) para la v0.1: los tickets nacen solos desde el ICG, cada comida tiene su artículo del ICG y la tasa solo se escribe al cerrar un pago.
 
 **Reglas que no cambian:**
 - Ninguna clave va en este documento, en git ni en el chat: solo en el `.env` del servidor.
 - En el equipo local **nunca** se pone `APP_ENV=production` ni se crea la tarea programada. Con la réplica (datos reales de huéspedes), `production` quitaría el desvío de envíos y saldrían correos y WhatsApp a huéspedes reales.
-- La tasa del dólar nunca se carga a mano: sale de `COTIZACIONES` del ICG.
+- La tasa solo aparece en el **cierre de pago**: el administrador financiero escribe la tasa acordada, con la cotización de `COTIZACIONES` del ICG como referencia.
+- En la v0.1 **recepción no emite tickets**: nacen solos al leer el ICG (régimen con desayuno o consumo cargado) y solo si existe la comida con ese artículo del ICG.
 
 Marca cada casilla al hacerla. Si un paso falla, no sigas: anota el error y revisamos.
+
+---
+
+## Parte 0 · QAS: qué cambia frente a producción
+
+QAS se instala con las mismas Partes 2 a 10. Solo cambia esto:
+
+| Tema | QAS | Producción |
+|---|---|---|
+| `APP_ENV` | **`qas`** | `production` |
+| Procesos automáticos (tarea programada, Parte 8) | **Sí corren** (desde la 4.8) | Sí |
+| Correos y WhatsApp | **Desviados**: fuera de `production` todo va a `MAIL_DESVIO_PRUEBAS` y `WHATSAPP_DESVIO_PRUEBAS`. Llenarlos con tu buzón y tu número. Vacíos, el correo queda en el log y el WhatsApp no sale | A los huéspedes; desvíos **vacíos** |
+| Sembrado (`db:seed`) | Como producción: hotel, periodo y usuario de soporte, sin datos inventados. `ADMIN_PASSWORD` de 12 caracteres o más | Igual |
+| ICG | El ICG de QAS, **en el mismo servidor**: `ICG_DB_HOST` es la instancia local (por ejemplo `localhost\<instancia>` o `(local)`). En los `sqlcmd`, `ICG_BASE` es el nombre de la base del ICG de QAS | El ICG del hotel |
+| Objetos que piden autorización del cliente (`03`, `04` y el permiso de contacto de `02`) | Se instalan para probarlos, con el aviso al cliente | Con su autorización |
+| Primera carga (`icg:sincronizar`) | Correrla con `MAIL_MAILER=array` para no llenar tu buzón con un correo por habitación. Después, probar el reenvío desde recepción | Ver Parte 5 |
+| Nombre y certificado (Parte 7) | Un nombre propio, por ejemplo `desayunos-qas.<dominio del hotel>`, con su certificado | El nombre real |
+| Respaldos (Parte 9) | Opcionales, pero conviene hacer ahí la **prueba de restauración** (P3.4-07) | Obligatorios |
+| Versión al pie | `v0.1-fase-X.Y` instalada | Igual |
+
+**Recorrido de aceptación en QAS** (con los manuales de `docs/manuales`):
+1. **Admin → Hotel:** "Probar" dice "El ICG responde y tiene sus 13 procedimientos".
+2. **Admin → Comidas:** el buscador trae los artículos del ICG de QAS. Crear las comidas del régimen con desayuno y de cada consumo de desayuno.
+3. `php artisan icg:sincronizar` y, en Indicadores, ninguna alerta de "régimen sin comida".
+4. **Recepción:** buscar el ticket de una habitación en casa, reenviarlo (llega a tu buzón), imprimirlo y crear un ticket de cortesía.
+5. **Caja (en tablet o teléfono, con cámara):** entregar con el QR; primero se gasta el régimen y después el adicional.
+6. **Restaurante:** tablero y una planilla de contingencia cargada; el administrador la aprueba.
+7. **Financiero:** un cierre de pago con tasa acordada, el PDF y el correo (desviado); el gerente lo revierte.
+8. **Gerente:** Indicadores y su PDF, y el aviso semanal (`php artisan avisos:semanal`, desviado).
+9. Dejar la tarea programada un día y revisar `storage\logs`.
 
 ---
 
@@ -34,14 +68,15 @@ Objetivo: comprobar que la versión que se va a instalar funciona contra la rép
   - el campo `LIMITE_CARTA`, que vuelve a crear `03_carta_blanca.sql`;
   - la cola y el disparador, que vuelve a crear `04_cola.sql`. Después de `04` hay que volver a correr `02`, que le da a la firma el acceso a la cola.
 - [ ] Primera carga de los desayunos por habitación: `php artisan icg:sincronizar`.
-- [ ] Comprobar la conexión y una reserva:
+- [ ] Comprobar la conexión, los procedimientos y una reserva:
   ```
   php artisan icg:probar
   php artisan icg:reserva <número de una reserva en casa>
   ```
+  `icg:probar` revisa que estén los 13 procedimientos. Si falta alguno, o su permiso, dice cuál y qué script correr.
 
 ### 1.2 Configuración de ensayo
-- [ ] En el `.env` local, **`ICG_REGIMEN_DESAYUNO=DI`** (tarea 1 de ESTADO §6). Si la réplica no tiene habitaciones DI ocupadas, las emisiones dirán "sin desayuno": es lo correcto. Para probar emisiones se puede volver a `SA` y regresar a `DI` al terminar.
+- [ ] En **Admin → Comidas**, cada régimen con desayuno y cada consumo de desayuno del ICG tienen su comida (Fase 4.7). `ICG_REGIMEN_DESAYUNO` ya no se usa: si está en el `.env`, se puede borrar.
 - [ ] `APP_ENV=local`, `APP_DEBUG=false` (para ver las páginas de error como las verá el hotel).
 - [ ] `MAIL_DESVIO_PRUEBAS` y `WHATSAPP_DESVIO_PRUEBAS` **llenos** con tu buzón y tu número.
 - [ ] `php artisan optimize:clear`
@@ -64,16 +99,17 @@ Se instala una segunda copia, desde el paquete, en una base vacía, para probar 
 - [ ] Crear la base `ghdesayuno_ensayo` y seguir las Partes 4 y 6 con ella, **con `APP_ENV=local`** y los desvíos llenos.
   - En `local` el sembrado crea además restaurantes y usuarios de prueba: es lo esperado en el ensayo.
 - [ ] Abrir el ensayo con `php artisan serve --port=8081` (sin vhost) y entrar con el usuario de soporte.
-- [ ] Recorrido mínimo: Admin → Hotel; emitir una tarjeta con una reserva de la réplica, **sin marcar "Guardar en ICG"**; entregar un desayuno en el puesto del restaurante; ver Indicadores.
+- [ ] Recorrido mínimo: Admin → Hotel → "Probar"; Admin → Comidas con su artículo del ICG; `icg:sincronizar`; buscar el ticket de una habitación en recepción (al corregir un contacto, **sin marcar "Guardar en el ICG"**); entregar en la caja; ver Indicadores.
 - [ ] Correr a mano, una vez, los procesos que en producción son automáticos, y revisar que no den error:
   ```
   php artisan envios:procesar
-  php artisan tarjetas:revisar-icg
+  php artisan tarjetas:vencer
+  php artisan icg:cola
   php artisan avisos:semanal
   ```
 - [ ] Al terminar: borrar `C:\wamp64\www\GHDesayuno-ensayo` y la base `ghdesayuno_ensayo`, y devolver el `.env` local a como estaba.
 
-Si todo esto pasa, la versión está lista. Ponle su etiqueta (por ejemplo `v1.0.0`) y súbela.
+Si todo esto pasa, la versión está lista. Ponle su etiqueta (por ejemplo `v0.1-fase-4.8` o `v1.0.0`) y súbela.
 
 ---
 
@@ -91,6 +127,10 @@ El servidor no necesita Git, Composer ni Node: el paquete lleva todo.
   npm ci
   npm run build
   ```
+- [ ] Escribir la versión que se verá al pie del portal (el servidor no tiene git):
+  ```
+  Set-Content -Path VERSION -Value '<etiqueta>' -Encoding ascii -NoNewline
+  ```
 - [ ] Borrar del paquete lo que no va al servidor: `node_modules`, `tests`, `pruebas`, `.env.example` puede quedar.
 - [ ] Comprimir la carpeta como `ghdesayuno-<etiqueta>.zip` y copiarla al servidor.
 - [ ] Revisar que el zip **no** tenga `.env`, `CLAUDE.local.md` ni nada de `storage/logs`.
@@ -107,6 +147,7 @@ El servidor no necesita Git, Composer ni Node: el paquete lleva todo.
 - [ ] `memory_limit` de al menos `512M` en el `php.ini` de Apache (los PDF de reportes).
 - [ ] El servidor llega al SQL Server del ICG (puerto 1433 o el que use la instancia).
 - [ ] Hora y zona horaria de Windows correctas (`America/Caracas`): los periodos y el horario del desayuno dependen de eso.
+- [ ] Git **no** hace falta en el servidor: la versión sale del archivo `VERSION` del paquete.
 
 ---
 
@@ -148,7 +189,7 @@ Aprobado por el cliente el 2026-12-15 (tarea 7 de §6). Lo corre alguien con per
   USE GH_DESAYUNO_ICG;
   CREATE USER gh_desayunos_lectura FOR LOGIN gh_desayunos_lectura;
   ```
-- [ ] Procedimientos y firma (desde la carpeta del paquete, que trae `database\icg`):
+- [ ] Procedimientos y firma (desde la carpeta del paquete, que trae `database\icg`). Son 13, entre ellos `sp_gh_articulos`, el del buscador de Comidas (Fase 4.7). **Cada vez que se corre `01`, hay que volver a correr `02`**: sin la firma, la aplicación no puede ejecutarlos.
   ```
   sqlcmd -S <instancia ICG> -E -v ICG_BASE=GESTION_RECREO PUENTE=GH_DESAYUNO_ICG -i database\icg\01_procedimientos.sql
   sqlcmd -S <instancia ICG> -E -v ICG_BASE=GESTION_RECREO PUENTE=GH_DESAYUNO_ICG -i database\icg\02_firma.sql
@@ -188,7 +229,7 @@ Aprobado por el cliente el 2026-12-15 (tarea 7 de §6). Lo corre alguien con per
 ### 6.2 `.env` de producción
 | Variable | Valor |
 |---|---|
-| `APP_ENV` | `production` |
+| `APP_ENV` | `production` (en QAS, `qas`: ver Parte 0) |
 | `APP_DEBUG` | `false` |
 | `APP_URL` | la dirección real, con `https://` (tarea 8). El QR y el botón del correo usan `APP_URL/t/{token}` |
 | `APP_TIMEZONE` | `America/Caracas` |
@@ -197,14 +238,13 @@ Aprobado por el cliente el 2026-12-15 (tarea 7 de §6). Lo corre alguien con per
 | `DB_USERNAME` / `DB_PASSWORD` | `ghdesayuno_app` y su clave |
 | `SESSION_SECURE_COOKIE` | `true` |
 | `MAIL_*` | cuenta que envía, con una **clave de aplicación nueva** (tarea 3) |
-| `MAIL_DESVIO_PRUEBAS` / `WHATSAPP_DESVIO_PRUEBAS` | **vacíos** (tarea 4) |
+| `MAIL_DESVIO_PRUEBAS` / `WHATSAPP_DESVIO_PRUEBAS` | **vacíos** en producción (tarea 4); en QAS, tu buzón y tu número |
 | `ADMIN_USUARIO` / `ADMIN_PASSWORD` | usuario de soporte y una clave de **12 caracteres o más**, distinta a la de desarrollo. Se borra del `.env` después del paso 6.3 |
 | `ICG_DB_HOST`, `ICG_DB_PORT` | servidor e instancia del ICG |
 | `ICG_DB_DATABASE` / `ICG_DB_USERNAME` / `ICG_DB_PASSWORD` | `GH_DESAYUNO_ICG`, `gh_desayunos_lectura` y su clave |
 | `ICG_DB_ENCRYPT` / `ICG_DB_TRUST_SERVER_CERTIFICATE` | `yes`; `true` solo si el SQL Server usa un certificado propio |
 | `ICG_ID_HOTEL` / `ICG_SERIE` | `1` y `AFAA` en GHINN |
 | `ICG_MONEDA_DOLAR` | `2` en GHINN |
-| `ICG_REGIMEN_DESAYUNO` | **no ponerla** (vale `DI`) |
 | `WHATSAPP_API_URL` / `WHATSAPP_TOKEN` | del proveedor, cuando esté definido (tarea 5) |
 
 ### 6.3 Clave, migración y datos iniciales
@@ -218,7 +258,7 @@ php artisan db:seed --force
 Remove-Item Env:DB_USERNAME, Env:DB_PASSWORD
 php artisan storage:link
 ```
-- `db:seed` en `production` crea solo el hotel GHINN, el periodo actual y el usuario de soporte. No crea restaurantes, comidas ni usuarios de prueba.
+- `db:seed` en `production` y en `qas` crea solo el hotel GHINN, el periodo actual y el usuario de soporte. No crea restaurantes, comidas ni usuarios de prueba.
 - [ ] Borrar `ADMIN_PASSWORD` del `.env`.
 
 ### 6.4 Permisos de la cuenta de la aplicación
@@ -252,9 +292,9 @@ La cámara de los puestos de recepción y restaurante solo funciona con HTTPS v�
 
 ---
 
-## Parte 8 · Tarea programada (solo en producción)
+## Parte 8 · Tarea programada (producción y QAS; nunca en el equipo local)
 
-Tarea 2 de §6. Corre `schedule:run` cada minuto. Con `APP_ENV=production` hace lo siguiente:
+Tarea 2 de §6. Corre `schedule:run` cada minuto. Con `APP_ENV=production` o `qas` hace lo siguiente:
 - procesa los envíos, cada minuto;
 - vence los tickets de las habitaciones que hicieron check-out, cada 15 minutos (`tarjetas:vencer`, desde la 4.3); desde la 4.4 también vence los manuales y concilia las contingencias pendientes;
 - relee los desayunos por habitación, cada 2 minutos, y con eso crea, reenvía o anula los tickets;
@@ -265,7 +305,7 @@ En PowerShell como administrador, con la ruta real del `php.exe` de la consola:
 ```
 schtasks /Create /TN "GHDesayuno schedule" /SC MINUTE /MO 1 /RU SYSTEM /TR "C:\wamp64\bin\php\php8.3.14\php.exe C:\wamp64\www\GHDesayuno\artisan schedule:run"
 ```
-- [ ] A los 2 minutos: `php artisan schedule:list` muestra los tres procesos y `storage\logs` no tiene errores (P2.2-07).
+- [ ] A los 2 minutos: `php artisan schedule:list` muestra los cinco procesos y `storage\logs` no tiene errores (P2.2-07).
 
 ---
 
@@ -288,12 +328,17 @@ Completo **semanal** y diferencial **diario** (PLAN 3.4). Se guardan **fuera del
 ## Parte 10 · Puesta en marcha y comprobaciones
 
 Con el usuario de soporte:
-- [ ] **Admin → Hotel:** correos del gerente y del administrador financiero, y otros correos del aviso semanal (sin ninguno, el aviso de los lunes no sale); horario del desayuno, logo, plantilla de WhatsApp; bebés y campos de carta blanca.
-- [ ] **Restaurantes, comidas y costos reales**. Cada comida con su **artículo del ICG** elegido en el buscador (Fase 4.7): el del régimen con desayuno (en el piloto 2660 Desayuno Inc) y el de cada consumo de desayuno (2173 DESAYUNO). La migración los deja así: comprobarlo, porque un régimen sin comida no da desayunos. Luego, y **usuarios** de cada rol (recepción, cajeros, administrativo de cada restaurante, gerente, administrador financiero, administrador del hotel).
+- [ ] **Admin → Hotel:** correos del gerente y del administrador financiero, y otros correos del aviso semanal (sin ninguno, el aviso de los lunes no sale); logo, plantilla de WhatsApp; bebés y campos de carta blanca. **"Probar"** debe decir "El ICG responde y tiene sus 13 procedimientos".
+- [ ] **Tipos de comida** (Fase 4.8): el horario de cada uno. Activar el almuerzo y la cena solo si el hotel los da.
+- [ ] **Restaurantes** (con el correo al que llegan sus cierres de pago), **comidas** y **costos** reales.
+  - Cada comida lleva su **tipo** y su **artículo del ICG**, elegido en el buscador (Fase 4.7): una para el régimen con desayuno (en el piloto, 2660 Desayuno Inc) y una para cada consumo de desayuno (2173 DESAYUNO). Un régimen con almuerzo o cena lleva además una comida de cada uno de esos tipos.
+  - En una base nueva no hay comidas: **sin ellas no nace ningún ticket**.
+- [ ] **Usuarios** de cada rol: recepción, cajeros y administrativo de cada restaurante (con su restaurante), gerente, administrador financiero y administrador del hotel.
+- [ ] Primera carga (Parte 5) y, en Indicadores, ninguna alerta de "régimen sin comida".
 - [ ] `php artisan icg:probar` y `php artisan icg:reserva <número>` responden (P3.4-02).
-- [ ] Emitir una tarjeta de prueba a un **contacto autorizado por el hotel** y comprobar que el correo y el WhatsApp llegan (P3.4-03). Después anularla.
+- [ ] Reenviar desde recepción el ticket de una habitación a un **contacto autorizado por el hotel** y comprobar que el correo y el WhatsApp llegan (P3.4-03).
 - [ ] Entregar en el puesto del restaurante con la cámara y ver la entrega en Indicadores.
-- [ ] La versión al pie del portal coincide con la etiqueta instalada (P3.4-06). **Pendiente de programar en la 3.4**: hoy el pie no muestra la versión.
+- [ ] La versión al pie del portal ("Desayunos GH · <etiqueta>") coincide con la etiqueta instalada (P3.4-06).
 - [ ] Capacitación por rol con su manual (P3.4-05) y revisión de los indicadores con el hotel (P3.3-05).
 
 ---

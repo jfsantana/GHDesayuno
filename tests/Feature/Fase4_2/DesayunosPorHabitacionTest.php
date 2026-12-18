@@ -284,9 +284,9 @@ class DesayunosPorHabitacionTest extends TestCase
         $cola = $eventos->first(fn ($e) => str_contains($e->command ?? '', 'icg:cola'));
         $revision = $eventos->first(fn ($e) => str_contains($e->command ?? '', 'icg:sincronizar'));
         $this->assertSame(10, $cola->repeatSeconds);
-        $this->assertSame(['production'], $cola->environments);
+        $this->assertSame(['production', 'qas'], $cola->environments);
         $this->assertSame('*/2 * * * *', $revision->expression);
-        $this->assertSame(['production'], $revision->environments);
+        $this->assertSame(['production', 'qas'], $revision->environments);
     }
 
     public function test_p4_2_11_pantalla_de_consulta_para_el_administrador(): void

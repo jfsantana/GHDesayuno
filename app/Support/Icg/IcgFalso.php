@@ -23,6 +23,8 @@ class IcgFalso implements IcgGateway
 
     private bool $caido = false;
 
+    private ?string $faltante = null;
+
     /** @var array<string, list<NocheIcg>> */
     private array $noches = [];
 
@@ -149,15 +151,25 @@ class IcgFalso implements IcgGateway
         int $ninos = 0,
         int $bebes = 0,
         ?string $codRegimen = null,
+        bool $conAlmuerzo = false,
+        bool $conCena = false,
     ): void {
         // Como en el ICG del piloto: DI = 2660 (Desayuno Inc), cualquier otro = 1 (solo alojamiento).
-        $codRegimen ??= $regimen === 'DI' ? '2660' : '1';
+        // Para probar la 4.8: PC = 2700 (pensión completa) y MP = 2701 (media pensión: desayuno y cena).
+        $codRegimen ??= match ($regimen) {
+            'DI' => '2660',
+            'PC' => '2700',
+            'MP' => '2701',
+            default => '1',
+        };
+        $conAlmuerzo = $conAlmuerzo || $regimen === 'PC';
+        $conCena = $conCena || in_array($regimen, ['PC', 'MP'], true);
 
         $dia = CarbonImmutable::parse($entrada)->startOfDay();
         $fin = CarbonImmutable::parse($salida)->startOfDay();
 
         for (; $dia->lte($fin); $dia = $dia->addDay()) {
-            $this->noches[$numero][] = new NocheIcg($linea, $dia, $regimen, $conDesayuno, $adultos, $ninos, $bebes, $codRegimen);
+            $this->noches[$numero][] = new NocheIcg($linea, $dia, $regimen, $conDesayuno, $adultos, $ninos, $bebes, $codRegimen, $conAlmuerzo, $conCena);
         }
 
         $this->modificar($numero);
@@ -216,6 +228,12 @@ class IcgFalso implements IcgGateway
     public function agregarTasa(string $fecha, string $tasa): void
     {
         $this->tasas[$fecha] = $tasa;
+    }
+
+    /** A partir de aquí toda llamada falla como si en la base puente faltara ese procedimiento (SQL Server 2812). */
+    public function simularFaltaProcedimiento(?string $procedimiento = 'sp_gh_articulos'): void
+    {
+        $this->faltante = $procedimiento;
     }
 
     /** A partir de aquí toda llamada falla como si el ICG no respondiera. */
@@ -347,9 +365,9 @@ class IcgFalso implements IcgGateway
         return $tomadas;
     }
 
-    public function agregarArticulo(string $codigo, ?string $descripcion, bool $esRegimen = false, bool $conDesayuno = false): void
+    public function agregarArticulo(string $codigo, ?string $descripcion, bool $esRegimen = false, bool $conDesayuno = false, bool $conAlmuerzo = false, bool $conCena = false): void
     {
-        $this->articulos[$codigo] = new ArticuloIcg($codigo, $descripcion, $esRegimen, $conDesayuno);
+        $this->articulos[$codigo] = new ArticuloIcg($codigo, $descripcion, $esRegimen, $conDesayuno, $conAlmuerzo, $conCena);
     }
 
     public function articulos(string $buscar): array
@@ -376,6 +394,10 @@ class IcgFalso implements IcgGateway
             '2660' => new ArticuloIcg('2660', 'Desayuno Inc', true, true),
             '1' => new ArticuloIcg('1', 'S A', true, false),
             '2173' => new ArticuloIcg('2173', 'DESAYUNO'),
+            '2700' => new ArticuloIcg('2700', 'Pension Completa', true, true, true, true),
+            '2701' => new ArticuloIcg('2701', 'Media Pension', true, true, false, true),
+            '1969' => new ArticuloIcg('1969', 'CENAS'),
+            '1980' => new ArticuloIcg('1980', 'ALMUERZO'),
         ];
     }
 
@@ -386,6 +408,10 @@ class IcgFalso implements IcgGateway
 
     private function verificar(?string $numero = null): void
     {
+        if ($this->faltante !== null) {
+            throw IcgNoDisponible::por(new \PDOException("Could not find stored procedure 'dbo.{$this->faltante}'."));
+        }
+
         if ($this->caido || ($numero !== null && isset($this->fallan[$numero]))) {
             throw IcgNoDisponible::por();
         }

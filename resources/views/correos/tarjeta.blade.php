@@ -21,20 +21,22 @@
     </td></tr>
     <tr><td style="padding:8px 24px 16px;font-size:15px;line-height:1.6;">
         <p style="margin:0;"><strong>Vigencia:</strong> {{ $datos['vigencia'] }}</p>
-        @if ($datos['por_dia'] > 0)
-            <p style="margin:0;"><strong>Desayunos por día:</strong> {{ $datos['por_dia'] }}</p>
-        @endif
-        @if ($datos['horario'])
-            <p style="margin:0;"><strong>Horario del desayuno:</strong> {{ $datos['horario'] }}</p>
-        @endif
-        @if ($datos['adicionales'] > 0)
-            <p style="margin:0;"><strong>Desayunos adicionales:</strong> {{ $datos['adicionales'] }}, para usar hasta la salida</p>
-        @endif
-        @if (($datos['total'] ?? 0) > 0)
-            <p style="margin:0;"><strong>Desayunos:</strong> {{ $datos['total'] }} en total, para usar cualquier día de la vigencia</p>
-        @endif
-        @if ($datos['por_dia'] > 0)
-            <p style="margin:8px 0 0;color:#57534e;">El desayuno incluido no tomado en el día no se acumula.</p>
+        @foreach ($datos['comidas'] ?? [] as $c)
+            @if ($c['por_dia'] > 0)
+                <p style="margin:0;"><strong>{{ $c['plural'] }} por día:</strong> {{ $c['por_dia'] }}</p>
+            @endif
+            @if ($c['horario'])
+                <p style="margin:0;"><strong>Horario {{ $c['del'] }}:</strong> {{ $c['horario'] }}</p>
+            @endif
+            @if ($c['adicionales'] > 0)
+                <p style="margin:0;"><strong>{{ $c['plural'] }} adicionales:</strong> {{ $c['adicionales'] }}, para usar hasta la salida</p>
+            @endif
+            @if ($c['total'] > 0)
+                <p style="margin:0;"><strong>{{ $c['plural'] }}:</strong> {{ $c['total'] }} en total, para usar cualquier día de la vigencia</p>
+            @endif
+        @endforeach
+        @if (collect($datos['comidas'] ?? [])->sum('por_dia') > 0)
+            <p style="margin:8px 0 0;color:#57534e;">{{ \App\Support\Envios\MensajeTarjeta::noSeAcumula($datos) }}</p>
         @endif
         @if ($datos['mensaje'])
             <p style="margin:12px 0 0;">{!! nl2br(e($datos['mensaje'])) !!}</p>

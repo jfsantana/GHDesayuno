@@ -16,6 +16,13 @@ use Throwable;
 class IcgSqlServer implements IcgGateway
 {
     /** Error 50001 de sp_gh_actualizar_contacto: la reserva no existe. */
+    /** Los que instala database/icg/01_procedimientos.sql y firma 02_firma.sql (mismo orden que @procs). */
+    public const PROCEDIMIENTOS = [
+        'sp_gh_reserva', 'sp_gh_contacto', 'sp_gh_estados', 'sp_gh_actualizar_contacto', 'sp_gh_tasa',
+        'sp_gh_noches', 'sp_gh_adicionales', 'sp_gh_ocupantes', 'sp_gh_campos_libres', 'sp_gh_modificadas', 'sp_gh_cola_tomar',
+        'sp_gh_actualizar_ocupante', 'sp_gh_articulos',
+    ];
+
     private const RESERVA_INEXISTENTE = 50001;
 
     /** Error 50002 de sp_gh_actualizar_ocupante: el ocupante no existe. */
@@ -131,6 +138,8 @@ class IcgSqlServer implements IcgGateway
             ninos: (int) $f->ninos,
             bebes: (int) $f->bebes,
             codRegimen: $f->cod_regimen === null ? null : (string) $f->cod_regimen,
+            conAlmuerzo: (bool) ($f->con_almuerzo ?? false),
+            conCena: (bool) ($f->con_cena ?? false),
         ), $this->ejecutar('EXEC dbo.sp_gh_noches ?, ?, ?', [...$this->hotel(), $id]));
     }
 
@@ -256,7 +265,7 @@ class IcgSqlServer implements IcgGateway
 
     private function articuloDe(object $f): ArticuloIcg
     {
-        return new ArticuloIcg((string) $f->codigo, $this->texto($f->descripcion), (bool) $f->es_regimen, (bool) $f->con_desayuno);
+        return new ArticuloIcg((string) $f->codigo, $this->texto($f->descripcion), (bool) $f->es_regimen, (bool) $f->con_desayuno, (bool) ($f->con_almuerzo ?? false), (bool) ($f->con_cena ?? false));
     }
 
     private function ejecutar(string $sql, array $parametros): array

@@ -37,11 +37,34 @@
     <img src="{{ $qr }}" alt="Código QR del ticket {{ $tarjeta->codigo }}">
     <p class="centro codigo">{{ $tarjeta->codigo }}</p>
     <p class="centro">Del {{ $tarjeta->valido_desde->format('d/m/Y') }} al {{ $tarjeta->valido_hasta->format('d/m/Y') }}</p>
+    @php
+        // Fase 4.8: los tipos de comida del ticket, cada uno con su horario.
+        $tiposTicket = \App\Support\Tarjetas\CupoHabitacion::tiposDe($tarjeta);
+        $soloDesayuno = $tiposTicket === [\App\Models\Producto::DESAYUNO];
+    @endphp
     @if ($hotel)
-        <p class="centro">Desayuno {{ $hotel->horarioDesayuno() }}</p>
+        @foreach ($tiposTicket as $t)
+            @if ($hotel->textoHorario($t))
+                <p class="centro">{{ \App\Models\Producto::etiquetaTipo($t) }} {{ $hotel->textoHorario($t) }}</p>
+            @endif
+        @endforeach
     @endif
 
-    @if ($dias !== [])
+    @if ($dias !== [] && ! $soloDesayuno)
+        <table>
+            <thead><tr><th>Día</th>@foreach ($tiposTicket as $t)<th class="n">{{ \App\Models\Producto::etiquetaTipo($t) }}</th>@endforeach</tr></thead>
+            <tbody>
+                @foreach ($dias as $d)
+                    <tr>
+                        <td>{{ $d['dia']->translatedFormat('D d/m') }}</td>
+                        @foreach ($tiposTicket as $t)
+                            <td class="n">{{ isset($d['tipos'][$t]) ? $d['tipos'][$t]['regimen'] + $d['tipos'][$t]['adicionales'] : '' }}</td>
+                        @endforeach
+                    </tr>
+                @endforeach
+            </tbody>
+        </table>
+    @elseif ($dias !== [])
         <table>
             <thead><tr><th>Día</th><th class="n">Incluidos</th><th class="n">Adicionales</th></tr></thead>
             <tbody>
@@ -57,10 +80,10 @@
     @endif
 
     @if ($tarjeta->esManual())
-        <p class="centro grande">{{ $tarjeta->cantidad }} {{ $tarjeta->cantidad === 1 ? 'desayuno' : 'desayunos' }} {{ $tarjeta->modo_cantidad === \App\Models\Tarjeta::POR_DIA ? 'por día' : 'en total' }}</p>
+        <p class="centro grande">{{ \App\Models\Producto::nombreTipo(\App\Support\Tarjetas\CupoHabitacion::tipoManual($tarjeta), (int) $tarjeta->cantidad) }} {{ $tarjeta->modo_cantidad === \App\Models\Tarjeta::POR_DIA ? 'por día' : 'en total' }}</p>
         <p class="nota">Presente este ticket en el restaurante.<br>{{ $tarjeta->modo_cantidad === \App\Models\Tarjeta::POR_DIA ? 'Lo no tomado en el día no se acumula.' : 'Puede usarlos cualquier día de la vigencia.' }}</p>
     @else
-        <p class="nota">Presente este ticket en el restaurante.<br>El desayuno incluido no tomado en el día no se acumula; los adicionales valen hasta la salida.</p>
+        <p class="nota">Presente este ticket en el restaurante.<br>{{ $soloDesayuno ? 'El desayuno incluido' : 'Lo incluido' }} no tomado en su día no se acumula; los adicionales valen hasta la salida.</p>
     @endif
     <div class="acciones"><button type="button" onclick="window.print()">Imprimir</button></div>
     <script>window.addEventListener('load', () => window.print());</script>

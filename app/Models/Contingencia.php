@@ -17,7 +17,7 @@ class Contingencia extends Model
 
     protected $table = 'contingencias';
 
-    protected $fillable = ['tarjeta_id', 'restaurante_id', 'entregado_en', 'cantidad', 'estado', 'cargado_por', 'decidido_por', 'decidido_en'];
+    protected $fillable = ['tarjeta_id', 'restaurante_id', 'entregado_en', 'cantidad', 'tipo', 'estado', 'cargado_por', 'decidido_por', 'decidido_en'];
 
     protected $casts = ['entregado_en' => 'datetime', 'decidido_en' => 'datetime', 'cantidad' => 'integer'];
 

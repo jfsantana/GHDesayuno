@@ -49,7 +49,19 @@ class ReservaHabitacion extends Model
             $vigentes = $this->derechos->filter(fn (Derecho $d) => $d->desde && $d->desde->lte($dia) && $d->hasta->gte($dia));
             $regimen = (int) $vigentes->where('origen', Derecho::REGIMEN)->sum('cantidad');
             $adicionales = (int) $vigentes->where('origen', Derecho::ADICIONAL)->sum('cantidad');
-            $dias[] = ['dia' => $dia, 'regimen' => $regimen, 'adicionales' => $adicionales, 'total' => $regimen + $adicionales];
+            // Fase 4.8: también por tipo de comida, para mostrar "2 D · 2 C" al huésped.
+            $tipos = [];
+
+            foreach (Producto::tipos() as $tipo) {
+                $delTipo = $vigentes->where('tipo', $tipo);
+                $n = (int) $delTipo->sum('cantidad');
+
+                if ($n > 0) {
+                    $tipos[$tipo] = ['regimen' => (int) $delTipo->where('origen', Derecho::REGIMEN)->sum('cantidad'), 'adicionales' => (int) $delTipo->where('origen', Derecho::ADICIONAL)->sum('cantidad')];
+                }
+            }
+
+            $dias[] = ['dia' => $dia, 'regimen' => $regimen, 'adicionales' => $adicionales, 'total' => $regimen + $adicionales, 'tipos' => $tipos];
         }
 
         return $dias;

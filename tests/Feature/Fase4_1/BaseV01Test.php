@@ -196,7 +196,7 @@ class BaseV01Test extends TestCase
         // Programado los lunes a las 07:00, solo en production.
         $evento = collect(app(Schedule::class)->events())->first(fn ($e) => str_contains($e->command ?? '', 'avisos:semanal'));
         $this->assertSame('0 7 * * 1', $evento->expression);
-        $this->assertSame(['production'], $evento->environments);
+        $this->assertSame(['production', 'qas'], $evento->environments);
     }
 
     public function test_p4_1_08_correos_adicionales_con_uno_mal_escrito(): void

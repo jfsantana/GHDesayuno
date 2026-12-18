@@ -59,6 +59,7 @@ class TicketManualController extends Controller
             'tipos' => $tipos,
             'beneficiarios' => Beneficiario::activos()->orderBy('nombre')->get(),
             'hoy' => CarbonImmutable::today()->toDateString(),
+            'comidas' => TicketsManuales::comidas(),
         ]);
     }
 
@@ -70,6 +71,8 @@ class TicketManualController extends Controller
             'tipo' => ['required', Rule::in(TicketsManuales::tiposDe($usuario))],
             'beneficiario_id' => ['nullable', 'required_without:nuevo', 'integer'],
             'nuevo' => ['nullable', 'boolean'],
+            // Fase 4.8: la comida del ticket (por defecto, el desayuno).
+            'producto_id' => ['nullable', 'integer', Rule::in(TicketsManuales::comidas()->pluck('id')->all())],
             'modo_cantidad' => ['required', Rule::in([Tarjeta::POR_DIA, Tarjeta::TOTAL])],
             'cantidad' => ['required', 'integer', 'min:1', 'max:999'],
             'desde' => ['required', 'date_format:Y-m-d', 'after_or_equal:'.$hoy],
@@ -84,6 +87,7 @@ class TicketManualController extends Controller
             'guardar_contacto' => ['nullable', 'boolean'],
         ], [
             'tipo.in' => 'Tu rol no puede crear ese tipo de ticket.',
+            'producto_id.in' => 'Elige una comida a la venta.',
             'beneficiario_id.required_without' => 'Elige un beneficiario o crea uno nuevo.',
             'desde.after_or_equal' => 'La vigencia no puede empezar en un día pasado.',
             'hasta.after_or_equal' => 'El último día no puede ser antes del primero.',
@@ -103,6 +107,7 @@ class TicketManualController extends Controller
 
                 return $manuales->crear([
                     'tipo' => $datos['tipo'], 'beneficiario' => $beneficiario, 'modo_cantidad' => $datos['modo_cantidad'],
+                    'producto_id' => isset($datos['producto_id']) ? (int) $datos['producto_id'] : null,
                     'cantidad' => (int) $datos['cantidad'], 'desde' => $datos['desde'], 'hasta' => $datos['hasta'],
                     'habitacion' => isset($datos['habitacion']) ? (int) $datos['habitacion'] : null, 'num_reserva' => $datos['num_reserva'] ?? null,
                     'observacion' => $datos['observacion'] ?? null, 'canales' => array_values(array_intersect($canales, Envio::CANALES)),

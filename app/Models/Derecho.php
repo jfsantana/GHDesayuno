@@ -19,7 +19,7 @@ class Derecho extends Model
     public const ADICIONAL = 'adicional';
 
     protected $fillable = [
-        'reserva_habitacion_id', 'origen', 'noche', 'regimen', 'adultos', 'ninos', 'bebes',
+        'reserva_habitacion_id', 'origen', 'tipo', 'noche', 'regimen', 'adultos', 'ninos', 'bebes',
         'cargado_el', 'articulo_icg', 'descripcion', 'producto_id', 'cantidad', 'desde', 'hasta', 'sin_comida',
     ];
 

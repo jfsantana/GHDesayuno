@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\ReservaRef;
 use App\Support\Auditoria\Auditor;
 use App\Support\Derechos\Sincronizador;
+use App\Support\Icg\IcgIncompleto;
 use App\Support\Icg\IcgNoDisponible;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Http\RedirectResponse;
@@ -48,6 +49,8 @@ class DesayunoHabitacionController extends Controller
 
         try {
             $ref = $sincronizador->releer($numero);
+        } catch (IcgIncompleto $e) {
+            return $volver->with('aviso', $e->getMessage().' La reserva queda pendiente.');
         } catch (IcgNoDisponible) {
             return $volver->with('aviso', 'El ICG no respondió. La reserva queda pendiente y se vuelve a intentar sola en unos minutos.');
         } catch (LockTimeoutException) {

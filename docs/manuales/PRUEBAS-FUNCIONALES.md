@@ -45,7 +45,7 @@ Guía para que Jesús (y después el hotel) apruebe el sistema **usándolo como 
 ### 2.1 Configuración
 | # | Qué hacer | Resultado esperado | Resultado | Observación |
 |---|---|---|---|---|
-| 2.1 | **Hotel:** cambiar el nombre del remitente, el mensaje al huésped, el horario del desayuno, el correo del gerente y el logo; guardar (P1.3-06, P1.4-18) | Se guarda y queda en Auditoría. Si el cierre es antes que el inicio, lo rechaza con mensaje en español | | |
+| 2.1 | **Hotel:** cambiar el nombre del remitente, el mensaje al huésped, el correo del gerente y el logo; en **Tipos de comida**, el horario del desayuno; guardar (P1.3-06, P1.4-18) | Se guarda y queda en Auditoría. Si el cierre es antes que el inicio, lo rechaza con mensaje en español | | |
 | 2.2 | **Hotel:** botón para probar la conexión al ICG | Dice que conecta | | |
 | 2.3 | **Hotel:** revisar la tasa (P3.1-08) | Muestra la última tasa del ICG y su fecha. **No hay ningún campo para escribir la tasa** (P3.1-02) | | |
 | 2.4 | **Restaurantes:** crear uno con empresa, RIF y correo; editarlo; desactivarlo (P1.3-01) | Se guarda; si falta empresa, RIF o correo, lo rechaza con mensaje (P1.3-10) | | |

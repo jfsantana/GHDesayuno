@@ -7,6 +7,7 @@ use App\Http\Requests\Admin\ComidaRequest;
 use App\Models\Hotel;
 use App\Models\Producto;
 use App\Support\Icg\IcgGateway;
+use App\Support\Icg\IcgIncompleto;
 use App\Support\Icg\IcgNoDisponible;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -27,7 +28,7 @@ class ComidaController extends Controller
     {
         $filtros = $request->validate([
             'buscar' => ['nullable', 'string', 'max:100'],
-            'tipo' => ['nullable', Rule::in(Producto::TIPOS)],
+            'tipo' => ['nullable', Rule::in(Producto::tipos())],
             'estado' => ['nullable', Rule::in(['activo', 'inactivo'])],
         ]);
 
@@ -56,6 +57,8 @@ class ComidaController extends Controller
 
         try {
             return response()->json(['articulos' => array_map(fn ($a) => $a->aArreglo(), $icg->articulos($buscar))]);
+        } catch (IcgIncompleto $e) {
+            return response()->json(['mensaje' => $e->getMessage()], 503);
         } catch (IcgNoDisponible) {
             return response()->json(['mensaje' => 'El ICG no responde: no se pueden buscar artículos ahora.'], 503);
         }

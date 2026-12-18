@@ -28,7 +28,7 @@
 
         <x-campo nombre="tipo" etiqueta="Tipo">
             <select id="tipo" name="tipo" class="campo" required>
-                @foreach (\App\Models\Producto::TIPOS as $tipo)
+                @foreach (\App\Models\Producto::tipos() as $tipo)
                     <option value="{{ $tipo }}" @selected(old('tipo', $comida->tipo) === $tipo)>{{ ucfirst(strtolower($tipo)) }}</option>
                 @endforeach
             </select>

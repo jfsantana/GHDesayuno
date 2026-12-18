@@ -20,6 +20,8 @@ final class Lectura
         public readonly ?string $periodo = null,
         public readonly ?array $habitacion = null,
         public readonly bool $deLectura = false,
+        // Fase 4.8: una fila por tipo de comida del ticket, con su horario y si se puede entregar ahora.
+        public readonly array $comidas = [],
     ) {}
 
     public function aceptada(): bool
@@ -55,6 +57,7 @@ final class Lectura
                 'ultima_lectura' => $this->estado->deFoto,
                 'adicionales' => $this->estado->adicionalesHoy,
             ] : null,
+            'comidas' => $this->comidas,
         ];
 
         // Solo en la lectura: la entrega no vuelve a consultar el ICG (la pantalla conserva lo leído).

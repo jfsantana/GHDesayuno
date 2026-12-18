@@ -299,6 +299,33 @@ Cada fase de desarrollo de `docs/PLAN.md` se cierra cuando **todos** sus casos p
   - P2.5: los casos usan un check-in un día antes;
   - P3.3 y P4.1: las entregas usan un check-in un día antes.
 
+## P4.8 · Comidas por tipo y preparación para QAS (rama `v0.1`, docs/PROPUESTA-FASE-4.8.md)
+
+Parte B (preparación para QAS) y Parte A (comidas por tipo con horario, corrección de consumos).
+
+| ID | Tipo | Caso | Esperado | Estado |
+|---|---|---|---|---|
+| P4.8-01 | A | Paquete con archivo `VERSION` | El pie de acceso, del portal y de la caja dice "Desayunos GH · <etiqueta>" | OK |
+| P4.8-02 | A | `VERSION` con texto raro (HTML) | No se muestra | OK |
+| P4.8-02b | A | Sin `VERSION`, en desarrollo | Lee la carpeta `.git` sin ejecutar git: "<etiqueta> (desarrollo)" | OK |
+| P4.8-03 | A | Error 2812 (falta el procedimiento) o 229 (falta el permiso) | Mensaje propio que dice cuál y qué script correr; un ICG caído sigue con su mensaje | OK |
+| P4.8-04 | A | Buscador y guardado de Comidas sin `sp_gh_articulos` | "El ICG responde, pero falta instalar el procedimiento sp_gh_articulos…" | OK |
+| P4.8-05 | A | Releer una reserva sin `sp_gh_noches` | El aviso dice qué procedimiento falta | OK |
+| P4.8-06 | A | `APP_ENV=qas` | Los 5 procesos automáticos corren y los envíos siguen desviados | OK |
+| P4.8-07 | M | `icg:probar` y Admin → Hotel → "Probar" contra la réplica | "El ICG responde y tiene sus 13 procedimientos" | OK (Claude, réplica local, 2026-12-18) |
+| P4.8-08 | M | Pie en `https://ghdesayuno.local` (Apache) | "Desayunos GH · v0.1-fase-4.7 (desarrollo)" | OK (Claude, 2026-12-18) |
+| P4.8-09 | A | Reserva de pensión completa (2 adultos, 2 noches) | Cena del día de la noche, desayuno y almuerzo del siguiente, una por persona; el día de salida solo desayuno | OK |
+| P4.8-10 | A | Caja a las 13:00 | Solo el almuerzo en horario; la cena se rechaza "fuera de su horario"; no entrega más de lo que queda; cada tipo con su comida y su costo | OK |
+| P4.8-11 | A | Fuera de todo horario y horarios cruzados | Mensaje con el horario de cada comida; con dos abiertas, el cajero elige cuántas de cada una | OK |
+| P4.8-12 | A | Pantalla de la caja | Fila por comida; `cantidades` por tipo; tipo desconocido da 422 | OK |
+| P4.8-13 | A | Corrección del restaurante | Anular (vuelve a quedar disponible) y cambiar a una comida que el ticket tenía ese día, con motivo y auditoría; el hotel la ve en Indicadores | OK |
+| P4.8-14 | A | Límites de la corrección | Solo su restaurante, dentro de las 48 horas; el cajero no entra | OK |
+| P4.8-15 | A | Admin → Tipos de comida | Horario por tipo; crear Merienda (letra y marca únicas, cierre después del inicio); un tipo sin marca solo con artículos de consumo; no se desactiva con comidas a la venta; Hotel sin horarios | OK |
+| P4.8-16 | A | Contingencia y ticket manual de otra comida | Línea con su comida y su horario; ticket manual de cena se entrega en el horario de la cena y vence a su cierre | OK |
+| P4.8-17 | A | Huésped y vencimiento | Página y correo por tipo con su horario; el ticket vence pasado el último cierre del día de salida | OK |
+| P4.8-18 | M | Réplica: reinstalar `01` y `02` | `sp_gh_articulos` trae almuerzo y cena; 2660 "régimen con desayuno", 1 S A "régimen sin comidas" | OK (Claude, réplica local, 2026-12-18) |
+| P4.8-19 | M | Prueba en pantalla de Jesús (tipos de comida, caja por tipo, correcciones) | Ver `pruebas/fase-4.8/resultados.md` | Sin resultado informado: Jesús pidió cerrar sin probar (2026-12-18); queda para QAS |
+
 ## P4.7 · La comida sale del artículo del ICG (rama `v0.1`, docs/PROPUESTA-FASE-4.7.md)
 
 | ID | Tipo | Caso | Resultado esperado | Estado |

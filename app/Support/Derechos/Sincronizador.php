@@ -6,6 +6,7 @@ use App\Models\Hotel;
 use App\Models\Producto;
 use App\Models\ReservaRef;
 use App\Support\Icg\IcgGateway;
+use App\Support\Icg\IcgIncompleto;
 use App\Support\Icg\IcgNoDisponible;
 use App\Support\Tarjetas\TicketsHabitacion;
 use Carbon\CarbonImmutable;
@@ -169,7 +170,11 @@ final class Sincronizador
         ReservaRef::where('num_reserva', $numero)->update([
             'pendiente_icg' => true,
             'intentos_icg' => DB::raw('intentos_icg + 1'),
-            'error_icg' => mb_substr($e instanceof IcgNoDisponible ? 'El ICG no respondió.' : class_basename($e).': '.$e->getMessage(), 0, 255),
+            'error_icg' => mb_substr(match (true) {
+                $e instanceof IcgIncompleto => $e->getMessage(),
+                $e instanceof IcgNoDisponible => 'El ICG no respondió.',
+                default => class_basename($e).': '.$e->getMessage(),
+            }, 0, 255),
         ]);
     }
 }

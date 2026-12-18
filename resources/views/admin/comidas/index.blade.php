@@ -12,7 +12,7 @@
             <label for="filtro-tipo" class="etiqueta">Tipo</label>
             <select id="filtro-tipo" name="tipo" class="campo">
                 <option value="">Todos</option>
-                @foreach (\App\Models\Producto::TIPOS as $tipo)
+                @foreach (\App\Models\Producto::tipos() as $tipo)
                     <option value="{{ $tipo }}" @selected(($filtros['tipo'] ?? null) === $tipo)>{{ ucfirst(strtolower($tipo)) }}</option>
                 @endforeach
             </select>

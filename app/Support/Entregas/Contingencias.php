@@ -8,6 +8,7 @@ use App\Models\Contingencia;
 use App\Models\EscaneoRechazado;
 use App\Models\Hotel;
 use App\Models\Periodo;
+use App\Models\Producto;
 use App\Models\Tarjeta;
 use App\Models\TarjetaLinea;
 use App\Models\User;
@@ -34,7 +35,7 @@ class Contingencias
     /**
      * Valida y registra cada línea por separado.
      *
-     * @param  list<array{fecha: string, hora: string, codigo: string, cantidad: int}>  $lineas
+     * @param  list<array{fecha: string, hora: string, codigo: string, cantidad: int, tipo?: string}>  $lineas  tipo: la comida (Fase 4.8), desayuno si falta.
      * @return list<array{linea: int, codigo: string, aceptada: bool, motivo: ?string, mensaje: string}>
      */
     public function cargar(array $lineas, User $usuario): array
@@ -83,6 +84,7 @@ class Contingencias
         $momento = CarbonImmutable::parse($linea['fecha'].' '.$linea['hora'], config('app.timezone'));
         $cantidad = (int) $linea['cantidad'];
         $codigo = $linea['codigo'];
+        $tipo = in_array($linea['tipo'] ?? null, Producto::tipos(), true) ? $linea['tipo'] : Producto::DESAYUNO;
 
         if ($momento->isFuture() || $momento->lt(now()->subHours(self::PLAZO_HORAS))) {
             return $this->registrarRechazo(EscaneoRechazado::FUERA_DE_PLAZO, $momento->isFuture() ? 'La fecha y hora son futuras.' : 'Pasaron más de 48 horas desde la entrega.', $codigo, null, $momento, $cantidad, $usuario);
@@ -99,25 +101,25 @@ class Contingencias
             return $this->registrarRechazo(EscaneoRechazado::INEXISTENTE, 'No existe ninguna tarjeta con ese código.', $codigo, null, $momento, $cantidad, $usuario);
         }
 
-        if ($rechazo = $this->rechazo($tarjeta, $momento, $cantidad)) {
+        if ($rechazo = $this->rechazo($tarjeta, $momento, $cantidad, $tipo)) {
             return $this->registrarRechazo($rechazo[0], $rechazo[1], $codigo, $tarjeta, $momento, $cantidad, $usuario);
         }
 
-        return DB::transaction(function () use ($tarjeta, $momento, $cantidad, $codigo, $usuario) {
+        return DB::transaction(function () use ($tarjeta, $momento, $cantidad, $codigo, $usuario, $tipo) {
             // Bloqueo de la tarjeta: lo del día se cuenta otra vez con la fila bloqueada.
             $tarjeta = Tarjeta::with('lineas.producto')->whereKey($tarjeta->id)->lockForUpdate()->firstOrFail();
 
-            if ($rechazo = $this->rechazo($tarjeta, $momento, $cantidad)) {
+            if ($rechazo = $this->rechazo($tarjeta, $momento, $cantidad, $tipo)) {
                 return $this->registrarRechazo($rechazo[0], $rechazo[1], $codigo, $tarjeta, $momento, $cantidad, $usuario);
             }
 
             // La comida de cada desayuno sale de su artículo del ICG, como en la caja (Fase 4.7).
-            $lineas = ComidasDeEntrega::lineas($tarjeta, $momento->startOfDay(), $cantidad);
+            $lineas = ComidasDeEntrega::lineas($tarjeta, $momento->startOfDay(), $cantidad, $tipo);
             $restaurante = $usuario->restaurante;
             $periodo = Periodo::deLaFecha(Hotel::actual(), $momento);
             $contingencia = Contingencia::create([
                 'tarjeta_id' => $tarjeta->id, 'restaurante_id' => $restaurante->id, 'entregado_en' => $momento,
-                'cantidad' => $cantidad, 'estado' => Contingencia::PENDIENTE, 'cargado_por' => $usuario->id,
+                'cantidad' => $cantidad, 'tipo' => $tipo, 'estado' => Contingencia::PENDIENTE, 'cargado_por' => $usuario->id,
             ]);
 
             foreach ($lineas as $linea) {
@@ -131,14 +133,14 @@ class Contingencias
                 $linea->increment('consumidos');
             }
 
-            Auditor::registrar('CONTINGENCIA_CARGADA', $contingencia, despues: ['codigo' => $tarjeta->codigo, 'cantidad' => $cantidad, 'entregado_en' => $momento->format('Y-m-d H:i')], usuarioId: $usuario->id);
+            Auditor::registrar('CONTINGENCIA_CARGADA', $contingencia, despues: ['codigo' => $tarjeta->codigo, 'tipo' => $tipo, 'cantidad' => $cantidad, 'entregado_en' => $momento->format('Y-m-d H:i')], usuarioId: $usuario->id);
 
-            return ['aceptada' => true, 'motivo' => null, 'mensaje' => "Aceptada: {$cantidad} desayuno(s), pendiente(s) de aprobación."];
+            return ['aceptada' => true, 'motivo' => null, 'mensaje' => 'Aceptada: '.Producto::nombreTipo($tipo, $cantidad).', pendiente(s) de aprobación.'];
         });
     }
 
     /** @return array{0: string, 1: string}|null En el orden de PROPUESTA-FASE-2.5. */
-    private function rechazo(Tarjeta $tarjeta, CarbonImmutable $momento, int $cantidad): ?array
+    private function rechazo(Tarjeta $tarjeta, CarbonImmutable $momento, int $cantidad, string $tipo = Producto::DESAYUNO): ?array
     {
         $hotel = Hotel::actual();
         $dia = $momento->startOfDay();
@@ -151,20 +153,22 @@ class Contingencias
             return [EscaneoRechazado::EN_ANULACION, 'En esa fecha y hora la tarjeta tenía la anulación solicitada.'];
         }
 
-        if ($hotel && ! $hotel->desayunoAbierto($momento)) {
-            return [EscaneoRechazado::FUERA_DE_HORARIO, 'La hora está fuera del horario del desayuno ('.$hotel->horarioDesayuno().').'];
+        if ($hotel && ! $hotel->abierto($tipo, $momento)) {
+            $horario = $hotel->textoHorario($tipo);
+
+            return [EscaneoRechazado::FUERA_DE_HORARIO, 'La hora está fuera del horario '.Producto::delTipo($tipo).($horario ? " ({$horario})" : ': el hotel no tiene ese horario').'.'];
         }
 
         if ($dia->lt($tarjeta->valido_desde) || $dia->gt($tarjeta->valido_hasta)) {
             return [EscaneoRechazado::VENCIDO, 'La fecha está fuera de la vigencia de la tarjeta.'];
         }
 
-        // Cupo de ese día con los desayunos de la habitación (V0.1 R11, Fase 4.3).
-        $cupo = CupoHabitacion::de($tarjeta);
+        // Cupo de ese día con las comidas de ese tipo de la habitación (V0.1 R11, Fase 4.3; Fase 4.8).
+        $cupo = CupoHabitacion::de($tarjeta, $tipo);
         $tocaban = ! $tarjeta->esManual() && $tarjeta->linea === null ? 0 : $cupo->tocaban($dia);
 
         if ($tocaban === 0) {
-            return [EscaneoRechazado::SIN_DERECHO_HOY, 'Ese día no le tocaba desayuno.'];
+            return [EscaneoRechazado::SIN_DERECHO_HOY, 'Ese día no le tocaba '.Producto::singular($tipo).'.'];
         }
 
         $quedaban = $cupo->quedan($dia);

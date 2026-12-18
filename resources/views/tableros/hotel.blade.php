@@ -34,10 +34,10 @@
                 </ul>
             @endif
             @if ($alertas['sinComida']->isNotEmpty())
-                <p class="font-bold text-amber-950">Regímenes con desayuno sin comida en Administración → Comidas: esas habitaciones no reciben ticket.</p>
+                <p class="font-bold text-amber-950">Regímenes sin su comida en Administración → Comidas: esas habitaciones no reciben esa comida.</p>
                 <ul class="list-disc pl-6 text-sm font-semibold">
                     @foreach ($alertas['sinComida'] as $s)
-                        <li>Artículo del ICG {{ $s->articulo_icg ?? 'sin código' }}{{ $s->regimen ? ' ('.$s->regimen.')' : '' }} · {{ $s->habitaciones }} habitación(es). Crea la comida con ese artículo.</li>
+                        <li>{{ \App\Models\Producto::etiquetaTipo($s->tipo ?? \App\Models\Producto::DESAYUNO) }} · artículo del ICG {{ $s->articulo_icg ?? 'sin código' }}{{ $s->regimen ? ' ('.$s->regimen.')' : '' }} · {{ $s->habitaciones }} habitación(es). Crea la comida de ese tipo con ese artículo.</li>
                     @endforeach
                 </ul>
             @endif
@@ -143,6 +143,31 @@
                     </table>
                 </div>
             @endif
+        @endif
+    </section>
+
+    {{-- Fase 4.8: los restaurantes corrigen sus entregas sin aprobación del hotel; aquí se ven. --}}
+    <section class="space-y-2" aria-labelledby="correcciones">
+        <h2 id="correcciones" class="text-lg font-extrabold">Correcciones de la semana</h2>
+        @if ($correcciones->isEmpty())
+            <p class="panel text-stone-600">Ninguna.</p>
+        @else
+            <table class="tabla">
+                <thead><tr><th>Cuándo</th><th>Restaurante</th><th>Código</th><th>Corrección</th><th>Motivo</th><th>Por</th></tr></thead>
+                <tbody>
+                    @foreach ($correcciones as $h)
+                        <tr>
+                            <td class="tabla-titulo">{{ $h->created_at->format('d/m/Y H:i') }}</td>
+                            <td data-label="Restaurante"><span>{{ $h->restaurante?->nombre }}</span></td>
+                            <td data-label="Código"><span class="font-mono">{{ $h->consumo?->linea?->tarjeta?->codigo }}</span></td>
+                            <td data-label="Corrección"><span>{{ $h->accion === \App\Models\CorreccionConsumo::ANULAR ? 'Anulada: '.$h->productoAntes?->nombre : $h->productoAntes?->nombre.' → '.$h->productoDespues?->nombre }}</span></td>
+                            <td data-label="Motivo"><span>{{ $h->motivo }}</span></td>
+                            <td data-label="Por"><span>{{ $h->usuario?->name }}</span></td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+            {{ $correcciones->links('components.paginacion') }}
         @endif
     </section>
 

@@ -165,7 +165,7 @@ GO
 /*
  * Noches de cada habitación (HRESERVASLIN), sin las anuladas. Una fila por habitación y día;
  * el ICG también trae la fila del día de salida, que Laravel descarta.
- * con_desayuno: el régimen de ese día incluye desayuno (ARTICULOSREGIMENES.DESAYUNO).
+ * con_desayuno, con_almuerzo, con_cena: lo que incluye el régimen de ese día (ARTICULOSREGIMENES), Fase 4.8.
  */
 CREATE OR ALTER PROCEDURE dbo.sp_gh_noches
     @idhotel INT, @serie NVARCHAR(4), @idreserva INT
@@ -178,6 +178,8 @@ BEGIN
            n.CODREGIMEN AS cod_regimen,
            n.REGIMEN AS regimen,
            CAST(ISNULL(ar.DESAYUNO, 0) AS BIT) AS con_desayuno,
+           CAST(ISNULL(ar.ALMUERZO, 0) AS BIT) AS con_almuerzo,
+           CAST(ISNULL(ar.CENA, 0) AS BIT) AS con_cena,
            ISNULL(n.PAX, 0) AS adultos,
            ISNULL(n.PAXNEN, 0) AS ninos,
            ISNULL(n.PAXBEBE, 0) AS bebes
@@ -329,7 +331,7 @@ GO
 
 /*
  * Artículos del ICG para elegir el de cada comida (V0.1 Fase 4.7). Solo código y descripción:
- * no lee datos de huéspedes. Los regímenes (ARTICULOSREGIMENES) vienen marcados, con si incluyen desayuno.
+ * no lee datos de huéspedes. Los regímenes (ARTICULOSREGIMENES) vienen marcados, con las comidas que incluyen (4.8).
  * @codigo: un artículo exacto (para comprobarlo al guardar); si es NULL, busca @buscar en código o descripción.
  */
 CREATE OR ALTER PROCEDURE dbo.sp_gh_articulos
@@ -344,7 +346,9 @@ BEGIN
            a.CODARTICULO AS codigo,
            a.DESCRIPCION AS descripcion,
            CAST(CASE WHEN r.CODARTICULO IS NULL THEN 0 ELSE 1 END AS BIT) AS es_regimen,
-           CAST(ISNULL(r.DESAYUNO, 0) AS BIT) AS con_desayuno
+           CAST(ISNULL(r.DESAYUNO, 0) AS BIT) AS con_desayuno,
+           CAST(ISNULL(r.ALMUERZO, 0) AS BIT) AS con_almuerzo,
+           CAST(ISNULL(r.CENA, 0) AS BIT) AS con_cena
     FROM [$(ICG_BASE)].dbo.ARTICULOS a
     LEFT JOIN [$(ICG_BASE)].dbo.ARTICULOSREGIMENES r ON r.CODARTICULO = a.CODARTICULO
     WHERE (@codigo IS NOT NULL AND a.CODARTICULO = @codigo)

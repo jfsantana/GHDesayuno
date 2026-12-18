@@ -112,7 +112,8 @@ class TicketsHabitacion
     public function vencer(): int
     {
         $hoy = CarbonImmutable::today();
-        $cierre = substr((string) (Hotel::actual()?->desayuno_cierre ?? '10:30'), 0, 5);
+        // El día de salida vence pasado el último cierre: un adicional de almuerzo o cena vale hasta la salida (Fase 4.8).
+        $cierre = Hotel::actual()?->ultimoCierre() ?? '10:30';
         $hoyCerrado = now()->format('H:i') > $cierre;
         $vencidas = 0;
 
@@ -126,8 +127,8 @@ class TicketsHabitacion
             $salida = CarbonImmutable::parse($hab->salida->toDateString());
 
             if ($hoy->gt($salida) || ($hoy->isSameDay($salida) && $hoyCerrado) || $hoy->gt(CarbonImmutable::parse($tarjeta->valido_hasta->toDateString()))) {
-                $cupo = CupoHabitacion::de($tarjeta);
-                $this->anulacion->vencer($tarjeta, max(0, $cupo->totalEstadia() - $cupo->totalEntregado()));
+                [$tocaban, $entregados] = CupoHabitacion::totales($tarjeta);
+                $this->anulacion->vencer($tarjeta, max(0, $tocaban - $entregados));
                 $vencidas++;
             }
         }

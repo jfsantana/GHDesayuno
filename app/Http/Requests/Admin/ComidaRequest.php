@@ -6,7 +6,9 @@ use App\Http\Requests\Admin\Concerns\NormalizaDecimales;
 use App\Models\CostoRestaurante;
 use App\Models\Hotel;
 use App\Models\Producto;
+use App\Models\TipoComida;
 use App\Support\Icg\IcgGateway;
+use App\Support\Icg\IcgIncompleto;
 use App\Support\Icg\IcgNoDisponible;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;
@@ -35,7 +37,7 @@ class ComidaRequest extends FormRequest
     public function rules(): array
     {
         $reglas = [
-            'tipo' => ['required', Rule::in(Producto::TIPOS)],
+            'tipo' => ['required', Rule::in(Producto::tipos())],
             'nombre' => ['required', 'string', 'max:120'],
             // Artículo del ICG de esta comida (V0.1 Fase 4.7): obligatorio, elegido de los del ICG, uno por comida.
             'codigo_icg' => ['required', 'string', 'max:9', 'regex:/^[0-9]{1,9}$/'],
@@ -71,22 +73,39 @@ class ComidaRequest extends FormRequest
             }
 
             $codigoIcg = (string) $this->input('codigo_icg');
+            $tipo = (string) $this->input('tipo');
             $actual = $comida ? Producto::findOrFail($comida) : null;
+            $hotel = Hotel::actual();
 
-            $repetida = Producto::vigentes()->where('hotel_id', Hotel::actual()?->id)->where('codigo_icg', $codigoIcg)
-                ->when($actual, fn ($q) => $q->where('codigo', '!=', $actual->codigo))->first();
+            // Solo se venden comidas de un tipo activo (Fase 4.8: Administración → Tipos de comida).
+            $tipoComida = TipoComida::de($tipo);
 
-            if ($repetida) {
-                $validator->errors()->add('codigo_icg', "El artículo {$codigoIcg} ya es de la comida \"{$repetida->nombre}\": cada artículo del ICG va en una sola comida.");
+            if ($this->boolean('activo') && ! $tipoComida?->activo) {
+                $validator->errors()->add('tipo', 'El tipo de comida '.Producto::etiquetaTipo($tipo).' está inactivo: actívalo en Administración → Tipos de comida.');
 
                 return;
             }
 
-            if ($actual && $actual->codigo_icg === $codigoIcg) {
+            $otras = Producto::vigentes()->where('hotel_id', $hotel?->id)->where('codigo_icg', $codigoIcg)
+                ->when($actual, fn ($q) => $q->where('codigo', '!=', $actual->codigo))->get();
+
+            if ($mismoTipo = $otras->firstWhere('tipo', $tipo)) {
+                $validator->errors()->add('codigo_icg', "El artículo {$codigoIcg} ya es de la comida \"{$mismoTipo->nombre}\": cada artículo del ICG va en una sola comida de cada tipo.");
+
+                return;
+            }
+
+            $sinCambios = $actual && $actual->codigo_icg === $codigoIcg && $actual->tipo === $tipo && $otras->isEmpty();
+
+            if ($sinCambios) {
                 $this->descripcionIcg = $actual->descripcion_icg;
             } else {
                 try {
                     $articulo = app(IcgGateway::class)->articulo($codigoIcg);
+                } catch (IcgIncompleto $e) {
+                    $validator->errors()->add('codigo_icg', $e->getMessage());
+
+                    return;
                 } catch (IcgNoDisponible) {
                     $validator->errors()->add('codigo_icg', 'El ICG no responde: no se puede crear la comida ni cambiar su artículo hasta que vuelva. Lo demás de una comida sí se puede editar.');
 
@@ -95,6 +114,26 @@ class ComidaRequest extends FormRequest
 
                 if (! $articulo) {
                     $validator->errors()->add('codigo_icg', "El artículo {$codigoIcg} no existe en el ICG. Búscalo por su nombre y elígelo de la lista.");
+
+                    return;
+                }
+
+                // Un régimen da una comida por cada marca que incluye; un tipo sin marca del régimen solo va con
+                // artículos de consumo; un consumo va en una sola comida (Fase 4.8).
+                if ($articulo->esRegimen && $tipoComida?->regimen === null) {
+                    $validator->errors()->add('codigo_icg', "El artículo {$codigoIcg} es un régimen y el tipo ".Producto::etiquetaTipo($tipo).' no viene del régimen del ICG: elige un artículo de consumo.');
+
+                    return;
+                }
+
+                if ($articulo->esRegimen && ! $articulo->incluye($tipoComida->regimen)) {
+                    $validator->errors()->add('codigo_icg', "El régimen {$codigoIcg} ({$articulo->descripcion}) no incluye ".Producto::singular($tipo).' en el ICG.');
+
+                    return;
+                }
+
+                if (! $articulo->esRegimen && $otras->isNotEmpty()) {
+                    $validator->errors()->add('codigo_icg', "El artículo {$codigoIcg} ya es de la comida \"{$otras->first()->nombre}\": un artículo de consumo va en una sola comida.");
 
                     return;
                 }

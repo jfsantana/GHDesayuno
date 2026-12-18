@@ -77,7 +77,8 @@ GRANT SELECT ON dbo.COTIZACIONES (FECHA, CODMONEDA, COTIZACION) TO gh_desayunos_
 -- V0.1 Fase 4.2: noches, cargos de desayuno, régimen y campos personalizados de la reserva.
 GRANT SELECT ON dbo.HRESERVASLIN (IDHOTEL, SERIE, IDRESERVA, IDLINEA, DESDE, CODREGIMEN, REGIMEN, PAX, PAXNEN, PAXBEBE, FECHAANULACION) TO gh_desayunos_firma;
 GRANT SELECT ON dbo.HRESERVASCARGOS (IDHOTEL, SERIE, IDRESERVA, IDLINEA, IDLIN, DESDE, TIPOARTICULO, CODARTICULO, DESCRIPCION, UNIDADES) TO gh_desayunos_firma;
-GRANT SELECT ON dbo.ARTICULOSREGIMENES (CODARTICULO, DESAYUNO) TO gh_desayunos_firma;
+-- V0.1 Fase 4.8: también almuerzo y cena del régimen.
+GRANT SELECT ON dbo.ARTICULOSREGIMENES (CODARTICULO, DESAYUNO, ALMUERZO, CENA) TO gh_desayunos_firma;
 -- V0.1 Fase 4.7: el artículo de cada comida se elige de los del ICG (solo código y descripción).
 GRANT SELECT ON dbo.ARTICULOS (CODARTICULO, DESCRIPCION) TO gh_desayunos_firma;
 GRANT SELECT ON dbo.RESERVACAMPOSLIBRES TO gh_desayunos_firma;

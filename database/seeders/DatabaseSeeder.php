@@ -44,7 +44,8 @@ class DatabaseSeeder extends Seeder
                 'activo' => true,
             ]);
 
-            if (! app()->environment('production')) {
+            // QAS se siembra como producción: sin datos inventados y con clave larga.
+            if (! app()->environment(['production', 'qas'])) {
                 $this->datosDeDesarrollo($hotel, $clave);
             }
         });
@@ -56,8 +57,8 @@ class DatabaseSeeder extends Seeder
             throw new RuntimeException('Falta ADMIN_PASSWORD en el .env.');
         }
 
-        if (app()->environment('production') && mb_strlen($clave) < self::LARGO_MINIMO_CLAVE_PRODUCCION) {
-            throw new RuntimeException('En production ADMIN_PASSWORD debe tener al menos '.self::LARGO_MINIMO_CLAVE_PRODUCCION.' caracteres y no puede ser la de desarrollo.');
+        if (app()->environment(['production', 'qas']) && mb_strlen($clave) < self::LARGO_MINIMO_CLAVE_PRODUCCION) {
+            throw new RuntimeException('En production y qas ADMIN_PASSWORD debe tener al menos '.self::LARGO_MINIMO_CLAVE_PRODUCCION.' caracteres y no puede ser la de desarrollo.');
         }
     }
 

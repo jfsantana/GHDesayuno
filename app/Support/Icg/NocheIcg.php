@@ -17,5 +17,19 @@ final class NocheIcg
         public readonly int $bebes,
         // Artículo del régimen (CODREGIMEN): decide la comida de esos desayunos (V0.1 Fase 4.7).
         public readonly ?string $codRegimen = null,
+        // Lo que incluye el régimen además del desayuno (Fase 4.8).
+        public readonly bool $conAlmuerzo = false,
+        public readonly bool $conCena = false,
     ) {}
+
+    /** El régimen de esa noche incluye ese tipo de comida. */
+    public function incluye(string $tipo): bool
+    {
+        return match ($tipo) {
+            'DESAYUNO' => $this->conDesayuno,
+            'ALMUERZO' => $this->conAlmuerzo,
+            'CENA' => $this->conCena,
+            default => false,
+        };
+    }
 }

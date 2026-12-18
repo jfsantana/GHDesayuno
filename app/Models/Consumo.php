@@ -18,6 +18,12 @@ class Consumo extends Model
 
     public const RECHAZADO = 'RECHAZADO';
 
+    /** Anulado por el restaurante: lo registró por error (Fase 4.8). No se paga y vuelve al ticket. */
+    public const ANULADO = 'ANULADO';
+
+    /** Los que no cuentan como entregados ni se pagan. */
+    public const NO_CUENTAN = [self::RECHAZADO, self::ANULADO];
+
     protected $fillable = [
         'tarjeta_linea_id', 'periodo_id', 'restaurante_id', 'producto_id', 'precio_venta_usd', 'costo_usd', 'tasa_id',
         'costo_bs', 'escaneado_por', 'entregado_en', 'escaneado_en', 'operacion', 'contingencia_id', 'origen', 'estado_aprobacion',

@@ -12,6 +12,7 @@ use App\Support\Auditoria\Auditor;
 use App\Support\Icg\ContactoIcg;
 use App\Support\Icg\IcgGateway;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -62,7 +63,10 @@ class TicketsManuales
             $this->validarContingencia((int) $datos['habitacion']);
         }
 
-        $producto = Producto::desayuno() ?? throw new NoSePuedeEmitir('Falta configurar la comida Desayuno en Administración → Comidas.');
+        // La comida del ticket (Fase 4.8): la elegida o, si no, el desayuno.
+        $producto = (isset($datos['producto_id']) ? self::comidas()->firstWhere('id', $datos['producto_id']) : null)
+            ?? Producto::desayuno()
+            ?? throw new NoSePuedeEmitir('Falta configurar la comida Desayuno en Administración → Comidas.');
         $destinos = $this->destinos($datos);
 
         $tarjeta = DB::transaction(function () use ($datos, $tipo, $producto, $usuario) {
@@ -120,20 +124,30 @@ class TicketsManuales
         return count($destinos);
     }
 
-    /** Vence los manuales pasado el cierre del desayuno del último día de vigencia, con lo no consumido. */
+    /** Comidas que se pueden dar en un ticket manual: las vigentes y a la venta con horario, en el orden del día. */
+    public static function comidas(): Collection
+    {
+        $hotel = Hotel::actual();
+
+        return Producto::vigentes()->where('activo', true)->where('hotel_id', $hotel?->id)->get()
+            ->filter(fn (Producto $p) => $hotel?->horario($p->tipo) !== null)
+            ->sortBy(fn (Producto $p) => [array_search($p->tipo, Producto::tipos(), true), $p->codigo])->values();
+    }
+
+    /** Vence los manuales pasado el cierre de su comida del último día de vigencia, con lo no consumido. */
     public function vencer(): int
     {
         $hoy = CarbonImmutable::today();
-        $cierre = substr((string) (Hotel::actual()?->desayuno_cierre ?? '10:30'), 0, 5);
-        $hoyCerrado = now()->format('H:i') > $cierre;
+        $hotel = Hotel::actual();
         $n = 0;
 
         foreach (Tarjeta::whereIn('tipo', Tarjeta::TIPOS_MANUALES)->whereIn('estado', Tarjeta::ESTADOS_ACTIVOS)->get() as $t) {
             $hasta = CarbonImmutable::parse($t->valido_hasta->toDateString());
+            $cierre = $hotel?->cierreDe(CupoHabitacion::tipoManual($t)) ?? '10:30';
 
-            if ($hoy->gt($hasta) || ($hoy->isSameDay($hasta) && $hoyCerrado)) {
-                $cupo = CupoHabitacion::de($t);
-                $this->anulacion->vencer($t, max(0, $cupo->totalEstadia() - $cupo->totalEntregado()));
+            if ($hoy->gt($hasta) || ($hoy->isSameDay($hasta) && now()->format('H:i') > $cierre)) {
+                [$tocaban, $entregados] = CupoHabitacion::totales($t);
+                $this->anulacion->vencer($t, max(0, $tocaban - $entregados));
                 $n++;
             }
         }

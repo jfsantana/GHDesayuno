@@ -65,7 +65,16 @@
         </fieldset>
 
         <fieldset class="space-y-3">
-            <legend class="etiqueta">Cuántos desayunos</legend>
+            <legend class="etiqueta">Qué comida y cuántas</legend>
+            @if ($comidas->count() > 1)
+                <x-campo nombre="producto_id" etiqueta="Comida">
+                    <select id="producto_id" name="producto_id" class="campo" @error('producto_id') aria-invalid="true" @enderror>
+                        @foreach ($comidas as $c)
+                            <option value="{{ $c->id }}" @selected((string) old('producto_id', $comidas->first()->id) === (string) $c->id)>{{ $c->nombre }} ({{ \App\Models\Producto::etiquetaTipo($c->tipo) }})</option>
+                        @endforeach
+                    </select>
+                </x-campo>
+            @endif
             <div class="grid gap-2 sm:grid-cols-2">
                 @foreach ([Tarjeta::POR_DIA => 'Por día (lo no tomado en el día no se acumula)', Tarjeta::TOTAL => 'En total (se usan cualquier día de la vigencia)'] as $valor => $texto)
                     <label class="flex min-h-14 cursor-pointer items-center gap-3 rounded-xl border-2 border-stone-300 bg-white px-4 py-2 font-bold">

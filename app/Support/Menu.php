@@ -40,6 +40,7 @@ final class Menu
             User::ADMIN_RESTAURANTE => [
                 ['texto' => 'Tablero', 'ruta' => 'restaurante.tablero', 'activo' => 'restaurante.tablero*', 'icono' => 'panel'],
                 ['texto' => 'Contingencia', 'ruta' => 'restaurante.contingencia.index', 'activo' => 'restaurante.contingencia.*', 'icono' => 'evento'],
+                ['texto' => 'Correcciones', 'ruta' => 'restaurante.correcciones.index', 'activo' => 'restaurante.correcciones.*', 'icono' => 'ok'],
                 ['texto' => 'Cierres pagados', 'ruta' => 'restaurante.cierres.index', 'activo' => 'restaurante.cierres.*', 'icono' => 'producto'],
             ],
         };
@@ -53,6 +54,7 @@ final class Menu
             ['texto' => 'Hotel', 'ruta' => 'admin.hotel.edit', 'activo' => 'admin.hotel.*', 'icono' => 'hotel'],
             ['texto' => 'Periodos', 'ruta' => 'admin.periodos.index', 'activo' => 'admin.periodos.*', 'icono' => 'evento'],
             ['texto' => 'Restaurantes', 'ruta' => 'admin.restaurantes.index', 'activo' => 'admin.restaurantes.*', 'icono' => 'puesto'],
+            ['texto' => 'Tipos de comida', 'ruta' => 'admin.tipos-comida.index', 'activo' => 'admin.tipos-comida.*', 'icono' => 'evento'],
             ['texto' => 'Comidas', 'ruta' => 'admin.comidas.index', 'activo' => 'admin.comidas.*', 'icono' => 'producto'],
             ['texto' => 'Usuarios', 'ruta' => 'admin.usuarios.index', 'activo' => 'admin.usuarios.*', 'icono' => 'equipo'],
             ['texto' => 'Desayunos por habitación', 'ruta' => 'admin.desayunos.index', 'activo' => 'admin.desayunos.*', 'icono' => 'hotel'],

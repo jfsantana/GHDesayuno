@@ -3,6 +3,7 @@
 use App\Models\Hotel;
 use App\Models\Periodo;
 use App\Support\Avisos\AvisoSemanal;
+use App\Support\Conexiones;
 use App\Support\Derechos\Sincronizador;
 use App\Support\Enmascarar;
 use App\Support\Envios\ProcesadorEnvios;
@@ -37,8 +38,18 @@ Artisan::command('icg:probar', function () {
 
     $this->info("ICG responde. Base: {$fila->base}. Cuenta: {$fila->cuenta}.");
 
+    $diagnostico = Conexiones::diagnosticoIcg();
+
+    if (! $diagnostico['ok']) {
+        $this->error($diagnostico['mensaje']);
+
+        return 1;
+    }
+
+    $this->info($diagnostico['mensaje']);
+
     return 0;
-})->purpose('Comprueba la conexión con el ICG (base puente)');
+})->purpose('Comprueba la conexión con el ICG (base puente) y sus procedimientos');
 
 /*
 | Consulta manual de una reserva por la puerta controlada (pruebas P1.4-01 y P1.4-02).
@@ -84,7 +95,7 @@ Artisan::command('envios:procesar', function (ProcesadorEnvios $procesador) {
 })->purpose('Envía o reintenta los correos y WhatsApp pendientes');
 
 // Solo en production: en desarrollo se trabaja con una copia de producción y los reintentos se lanzan a mano.
-Schedule::command('envios:procesar')->everyMinute()->withoutOverlapping(5)->environments(['production']);
+Schedule::command('envios:procesar')->everyMinute()->withoutOverlapping(5)->environments(['production', 'qas']);
 
 /*
 | V0.1 R10 (Fase 4.3): cada 15 minutos vence los tickets de las habitaciones con check-out, pasado el cierre del
@@ -97,7 +108,7 @@ Artisan::command('tarjetas:vencer', function (TicketsHabitacion $tickets, Ticket
     $this->info('Tickets vencidos: '.($tickets->vencer() + $manuales->vencer()).". Contingencias conciliadas: {$conciliadas}.");
 })->purpose('Vence los tickets terminados y concilia las contingencias pendientes');
 
-Schedule::command('tarjetas:vencer')->everyFifteenMinutes()->withoutOverlapping(10)->environments(['production']);
+Schedule::command('tarjetas:vencer')->everyFifteenMinutes()->withoutOverlapping(10)->environments(['production', 'qas']);
 
 /*
 | Fase 4.1 (V0.1 R33): aviso semanal informativo, los lunes a las 07:00, con la semana anterior.
@@ -131,7 +142,7 @@ Artisan::command('icg:sincronizar {reserva? : Número de reserva del ICG}', func
     }
 })->purpose('Relee del ICG los desayunos por habitación');
 
-Schedule::command('icg:sincronizar')->everyTwoMinutes()->withoutOverlapping(10)->environments(['production']);
+Schedule::command('icg:sincronizar')->everyTwoMinutes()->withoutOverlapping(10)->environments(['production', 'qas']);
 
 /* Aviso inmediato (V0.1 S2): relee las reservas que anotó el disparador del ICG (database/icg/04_cola.sql). */
 Artisan::command('icg:cola', function (Sincronizador $sincronizador) {
@@ -150,7 +161,7 @@ Artisan::command('icg:cola', function (Sincronizador $sincronizador) {
     }
 })->purpose('Relee las reservas avisadas por el ICG');
 
-Schedule::command('icg:cola')->everyTenSeconds()->withoutOverlapping(2)->environments(['production']);
+Schedule::command('icg:cola')->everyTenSeconds()->withoutOverlapping(2)->environments(['production', 'qas']);
 
 Artisan::command('avisos:semanal {semana? : Código AAAA-Snn; por defecto la semana anterior}', function (AvisoSemanal $aviso, ?string $semana = null) {
     $periodo = null;
@@ -171,4 +182,4 @@ Artisan::command('avisos:semanal {semana? : Código AAAA-Snn; por defecto la sem
     return $r['enviado'] ? 0 : 1;
 })->purpose('Envía el aviso semanal de desayunos (semana anterior)');
 
-Schedule::command('avisos:semanal')->weeklyOn(1, '07:00')->withoutOverlapping(30)->environments(['production']);
+Schedule::command('avisos:semanal')->weeklyOn(1, '07:00')->withoutOverlapping(30)->environments(['production', 'qas']);

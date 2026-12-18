@@ -4,6 +4,7 @@ namespace App\Support\Tarjetas;
 
 use App\Models\Consumo;
 use App\Models\Derecho;
+use App\Models\Producto;
 use App\Models\ReservaHabitacion;
 use App\Models\Tarjeta;
 use App\Models\TarjetaLinea;
@@ -20,6 +21,10 @@ use Illuminate\Support\Collection;
  * Tickets manuales (Fase 4.4): "N por día" se calcula como un régimen de N cada día de la vigencia, y
  * "N en total" como un adicional de N desde el primer día. Una contingencia por conciliar o conciliada
  * comparte lo entregado con el ticket de su habitación, para que no se retire dos veces lo mismo (R29).
+ *
+ * Tipos de comida (Fase 4.8): el cupo es de un tipo (desayuno, almuerzo o cena). Cada tipo lleva su régimen,
+ * sus adicionales y lo entregado de ese tipo. Un ticket manual es del tipo de su comida.
+ * Lo anulado por el restaurante (corrección) no cuenta como entregado.
  */
 final class CupoHabitacion
 {
@@ -32,7 +37,7 @@ final class CupoHabitacion
     /** @var array<string, int> día => entregados */
     private array $entregados;
 
-    private function __construct(public readonly ?ReservaHabitacion $habitacion, Collection $derechos, array $entregados)
+    private function __construct(public readonly ?ReservaHabitacion $habitacion, Collection $derechos, array $entregados, public readonly string $tipo = Producto::DESAYUNO)
     {
         foreach ($derechos as $d) {
             if ($d->cantidad <= 0 || ! $d->desde) {
@@ -51,22 +56,60 @@ final class CupoHabitacion
         $this->entregados = $entregados;
     }
 
-    public static function de(Tarjeta $tarjeta): self
+    public static function de(Tarjeta $tarjeta, string $tipo = Producto::DESAYUNO): self
     {
         $habitacion = $tarjeta->esManual() ? null : $tarjeta->habitacionIcg();
-        $derechos = $tarjeta->esManual() ? self::derechosManuales($tarjeta) : ($habitacion?->derechos ?? collect());
+        $derechos = $tarjeta->esManual()
+            ? (self::tipoManual($tarjeta) === $tipo ? self::derechosManuales($tarjeta) : collect())
+            : ($habitacion?->derechos ?? collect())->filter(fn (Derecho $d) => ($d->tipo ?? Producto::DESAYUNO) === $tipo);
 
         // Tickets que comparten lo entregado: la habitación y sus contingencias.
         $ids = collect([$tarjeta->id])
             ->merge($tarjeta->tipo === Tarjeta::CONTINGENCIA && $tarjeta->conciliada_con_id ? [$tarjeta->conciliada_con_id] : [])
             ->merge($tarjeta->esManual() ? [] : Tarjeta::where('conciliada_con_id', $tarjeta->id)->pluck('id'));
 
-        $entregados = Consumo::query()->whereIn('tarjeta_linea_id', TarjetaLinea::whereIn('tarjeta_id', $ids)->pluck('id'))
-            ->where('estado_aprobacion', '!=', Consumo::RECHAZADO)
-            ->selectRaw('DATE(entregado_en) AS dia, COUNT(*) AS n')->groupBy('dia')->pluck('n', 'dia')
+        $entregados = Consumo::query()->join('productos as p', 'p.id', '=', 'consumos.producto_id')
+            ->whereIn('consumos.tarjeta_linea_id', TarjetaLinea::whereIn('tarjeta_id', $ids)->pluck('id'))
+            ->whereNotIn('consumos.estado_aprobacion', Consumo::NO_CUENTAN)->where('p.tipo', $tipo)
+            ->selectRaw('DATE(consumos.entregado_en) AS dia, COUNT(*) AS n')->groupBy('dia')->pluck('n', 'dia')
             ->map(fn ($n) => (int) $n)->all();
 
-        return new self($habitacion, $derechos, $entregados);
+        return new self($habitacion, $derechos, $entregados, $tipo);
+    }
+
+    /** El tipo de un ticket manual: el de su comida. */
+    public static function tipoManual(Tarjeta $tarjeta): string
+    {
+        return $tarjeta->lineas()->with('producto')->orderBy('id')->first()?->producto?->tipo ?? Producto::DESAYUNO;
+    }
+
+    /**
+     * Los tipos de comida que tiene un ticket, en el orden del día: los de sus derechos (o el de su comida, si es
+     * manual) y los de lo ya entregado. Sin ninguno, el desayuno.
+     *
+     * @return list<string>
+     */
+    public static function tiposDe(Tarjeta $tarjeta): array
+    {
+        if ($tarjeta->esManual()) {
+            return [self::tipoManual($tarjeta)];
+        }
+
+        $tipos = ($tarjeta->habitacionIcg()?->derechos ?? collect())->where('cantidad', '>', 0)->pluck('tipo')
+            ->merge($tarjeta->lineas()->with('producto')->get()->pluck('producto.tipo'))
+            ->filter()->unique()->all();
+
+        $ordenados = array_values(array_intersect(Producto::tipos(), $tipos));
+
+        return $ordenados === [] ? [Producto::DESAYUNO] : $ordenados;
+    }
+
+    /** Totales de la estadía sumando todos los tipos: [lo que le tocaba, lo entregado]. */
+    public static function totales(Tarjeta $tarjeta): array
+    {
+        $cupos = array_map(fn (string $t) => self::de($tarjeta, $t), Producto::tipos());
+
+        return [array_sum(array_map(fn (self $c) => $c->totalEstadia(), $cupos)), array_sum(array_map(fn (self $c) => $c->totalEntregado(), $cupos))];
     }
 
     /** Los desayunos de un ticket manual, con la forma de los derechos de una habitación. */

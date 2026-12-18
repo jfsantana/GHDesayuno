@@ -15,6 +15,7 @@ use Carbon\CarbonImmutable;
  * - La comida sale del artículo del ICG del derecho; se compara por el código de la comida, que se mantiene
  *   en todas sus versiones.
  * - Los tickets manuales tienen una sola línea: todo va a ella.
+ * - Tipos de comida (Fase 4.8): se reparte dentro del tipo que se entrega (régimen y adicionales de ese tipo).
  */
 final class ComidasDeEntrega
 {
@@ -24,7 +25,7 @@ final class ComidasDeEntrega
      *
      * @return list<TarjetaLinea>
      */
-    public static function lineas(Tarjeta $tarjeta, CarbonImmutable $dia, int $cantidad): array
+    public static function lineas(Tarjeta $tarjeta, CarbonImmutable $dia, int $cantidad, string $tipo = Producto::DESAYUNO): array
     {
         $tarjeta->loadMissing('lineas.producto');
         $habitacion = $tarjeta->esManual() ? null : $tarjeta->habitacionIcg();
@@ -33,8 +34,8 @@ final class ComidasDeEntrega
             return array_fill(0, max(0, $cantidad), $tarjeta->lineas->firstOrFail());
         }
 
-        $derechos = $habitacion->derechos()->with('producto')->where('cantidad', '>', 0)->whereNotNull('producto_id')->get();
-        $cupo = CupoHabitacion::de($tarjeta);
+        $derechos = $habitacion->derechos()->with('producto')->where('tipo', $tipo)->where('cantidad', '>', 0)->whereNotNull('producto_id')->get();
+        $cupo = CupoHabitacion::de($tarjeta, $tipo);
         $codigos = [];
 
         // 1. El régimen que le queda hoy.
@@ -82,7 +83,7 @@ final class ComidasDeEntrega
 
         return Consumo::query()->join('productos as p', 'p.id', '=', 'consumos.producto_id')
             ->whereIn('consumos.tarjeta_linea_id', TarjetaLinea::whereIn('tarjeta_id', $ids)->pluck('id'))
-            ->where('consumos.estado_aprobacion', '!=', Consumo::RECHAZADO)
+            ->whereNotIn('consumos.estado_aprobacion', Consumo::NO_CUENTAN)
             ->selectRaw('p.codigo, COUNT(*) AS n')->groupBy('p.codigo')->pluck('n', 'codigo')->map(fn ($n) => (int) $n)->all();
     }
 

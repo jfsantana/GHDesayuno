@@ -27,8 +27,6 @@ class HotelRequest extends FormRequest
         return [
             'nombre' => ['required', 'string', 'max:120'],
             'ciudad' => ['nullable', 'string', 'max:80'],
-            'desayuno_inicio' => ['sometimes', 'required', 'date_format:H:i'],
-            'desayuno_cierre' => ['sometimes', 'required', 'date_format:H:i'],
             'logo' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp', 'max:'.self::LOGO_MAX_KB],
             'quitar_logo' => ['nullable', 'boolean'],
             'correo_remitente' => ['nullable', 'email', 'max:255'],
@@ -46,22 +44,10 @@ class HotelRequest extends FormRequest
         ];
     }
 
-    /** El cierre va después del inicio, también si solo se envía uno de los dos. */
+    /** Los horarios de las comidas están en Administración → Tipos de comida (Fase 4.8). */
     public function after(): array
     {
         return [function (Validator $validator) {
-            if ($validator->errors()->hasAny(['desayuno_inicio', 'desayuno_cierre'])) {
-                return;
-            }
-
-            $hotel = Hotel::actual();
-            $inicio = $this->input('desayuno_inicio', $hotel?->desayuno_inicio);
-            $cierre = $this->input('desayuno_cierre', $hotel?->desayuno_cierre);
-
-            if ($inicio && $cierre && $cierre <= $inicio) {
-                $validator->errors()->add('desayuno_cierre', 'La hora de cierre del desayuno debe ser posterior a la de inicio.');
-            }
-        }, function (Validator $validator) {
             // Cada correo adicional del aviso semanal debe tener formato válido (P4.1-08).
             foreach (Hotel::lista($this->input('correos_aviso_semanal')) as $correo) {
                 if (filter_var($correo, FILTER_VALIDATE_EMAIL) === false) {
@@ -115,8 +101,6 @@ class HotelRequest extends FormRequest
     public function attributes(): array
     {
         return [
-            'desayuno_inicio' => 'hora de inicio del desayuno',
-            'desayuno_cierre' => 'hora de cierre del desayuno',
             'correo_remitente' => 'correo del remitente',
             'nombre_remitente' => 'nombre del remitente',
             'whatsapp_numero' => 'número de WhatsApp',

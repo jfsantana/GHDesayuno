@@ -1,5 +1,5 @@
 {{-- Pantalla del cajero (SPEC §5.1, Fase 2.4; V0.1 R20 a R22, Fase 4.5). Muestra reserva y ocupantes; nunca contacto ni montos. --}}
-<x-layouts.app titulo="Entregar desayunos">
+<x-layouts.app titulo="Entregar comidas">
     <div class="space-y-4" data-cajero>
         <script type="application/json" data-cajero-datos>@json($datos)</script>
 
@@ -47,15 +47,27 @@
             </dl>
             <p class="text-center font-semibold text-stone-700" data-adicionales hidden></p>
 
+            {{-- Fase 4.8: una fila por comida del ticket; solo las que están en su horario se pueden entregar. --}}
             <form class="space-y-3" data-entrega hidden>
-                <div class="flex items-center justify-center gap-3">
-                    <button type="button" class="btn btn-secundario size-14 text-2xl" data-menos aria-label="Uno menos">−</button>
-                    <label class="sr-only" for="cantidad">Cantidad a entregar</label>
-                    <input id="cantidad" type="number" inputmode="numeric" min="1" value="1" class="campo w-24 text-center text-3xl font-extrabold" data-cantidad>
-                    <button type="button" class="btn btn-secundario size-14 text-2xl" data-mas aria-label="Uno más">+</button>
-                </div>
+                <ul class="space-y-2" data-comidas></ul>
                 <button type="submit" class="btn btn-primario min-h-14 w-full text-xl" data-entregar>Entregar</button>
             </form>
+
+            <template data-plantilla-comida>
+                <li class="rounded-2xl border-2 border-stone-300 p-3" data-comida>
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                            <p class="text-xl font-extrabold" data-comida-nombre></p>
+                            <p class="text-sm font-semibold text-stone-600" data-comida-detalle></p>
+                        </div>
+                        <div class="flex items-center gap-2" data-comida-selector>
+                            <button type="button" class="btn btn-secundario size-12 text-2xl" data-menos>−</button>
+                            <input type="number" inputmode="numeric" min="0" value="0" class="campo w-20 text-center text-2xl font-extrabold" data-cantidad>
+                            <button type="button" class="btn btn-secundario size-12 text-2xl" data-mas>+</button>
+                        </div>
+                    </div>
+                </li>
+            </template>
 
             <button type="button" class="btn btn-secundario min-h-14 w-full" data-siguiente>Leer otra tarjeta</button>
         </section>

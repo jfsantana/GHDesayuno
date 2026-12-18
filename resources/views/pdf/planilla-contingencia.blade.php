@@ -19,22 +19,24 @@
     </style>
 </head>
 <body>
-    <h1>Planilla de contingencia · Desayunos</h1>
+    <h1>Planilla de contingencia · Comidas</h1>
     <table class="datos">
         <tr><td><strong>Hotel:</strong> {{ $hotel?->nombre }}</td><td><strong>Restaurante:</strong> {{ $restaurante?->nombre }}</td></tr>
-        <tr><td colspan="2"><strong>Horario del desayuno:</strong> {{ $hotel?->horarioDesayuno() }}</td></tr>
+        <tr><td colspan="2"><strong>Horarios:</strong>
+            {{ collect($hotel?->tiposConHorario() ?? [])->map(fn ($t) => \App\Models\Producto::etiquetaTipo($t).' '.$hotel->textoHorario($t).' ('.\App\Models\Producto::letra($t).')')->implode(' · ') }}
+        </td></tr>
     </table>
     <p class="nota">
-        Úsela solo si el sistema no responde. Anote cada entrega con el código de 6 caracteres de la tarjeta (el huésped lo tiene en su correo o WhatsApp).
+        Úsela solo si el sistema no responde. Anote cada entrega con el código de 6 caracteres de la tarjeta (el huésped lo tiene en su correo o WhatsApp) y la letra de la comida.
         El administrativo del restaurante debe cargar esta planilla en el sistema dentro de las 48 horas. Lo que no se cargue o no se apruebe no se paga.
     </p>
     <table class="planilla">
         <thead>
-            <tr><th class="n">#</th><th style="width:16%">Fecha</th><th style="width:12%">Hora</th><th style="width:22%">Código de la tarjeta</th><th style="width:14%">Desayunos</th><th>Firma del cajero</th></tr>
+            <tr><th class="n">#</th><th style="width:16%">Fecha</th><th style="width:12%">Hora</th><th style="width:20%">Código de la tarjeta</th><th style="width:9%">Comida</th><th style="width:10%">Cantidad</th><th>Firma del cajero</th></tr>
         </thead>
         <tbody>
             @for ($i = 1; $i <= $filas; $i++)
-                <tr><td class="n">{{ $i }}</td><td></td><td></td><td></td><td></td><td></td></tr>
+                <tr><td class="n">{{ $i }}</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
             @endfor
         </tbody>
     </table>

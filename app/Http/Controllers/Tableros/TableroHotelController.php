@@ -25,6 +25,7 @@ class TableroHotelController extends Controller
             'numero' => $numero,
             'reserva' => filled($numero) ? Tablero::reserva($numero) : null,
             'rechazos' => $tablero->rechazos()->paginate(10, ['*'], 'rechazos')->withQueryString(),
+            'correcciones' => $tablero->correcciones()->paginate(10, ['*'], 'correcciones')->withQueryString(),
         ]);
     }
 

@@ -1,117 +1,103 @@
 # Estado del proyecto y siguiente paso
 
-**Actualizado:** 2026-12-15, al cerrar la Fase 2.2 (Envío por correo y WhatsApp).
+**Actualizado:** 2026-12-18, durante la Fase 4.8 (Parte B: preparación para QAS).
 
 Este documento sirve para retomar el trabajo, con Claude o sin él, sin depender de la conversación anterior. Lectura recomendada para empezar, en este orden:
 1. `CLAUDE.md`
 2. este documento
-3. `docs/PLAN.md`
-4. `docs/DECISIONES.md`
+3. `docs/V0.1-ALCANCE.md` (las reglas de la v0.1)
+4. `docs/PLAN.md`
+5. `docs/DECISIONES.md`
 
-## 1. Qué está hecho
+## 1. Dónde está cada cosa
 
-| Fase | Qué incluye | Etiqueta en GitHub | Resultados |
-|---|---|---|---|
-| 0 | Entorno: Laravel 13, PHP 8.3.14 de Wamp, MySQL 9.1, HTTPS local `ghdesayuno.local`, conexión al SQL Server local | (commit `4c5ddf3`) | — |
-| 1.1 | Modelo de datos: hotel, periodos, restaurantes, comidas y costos, tarjetas, consumos, envíos, auditoría | `fase-1.1` | `pruebas/fase-1.1/` |
-| 1.2 | Acceso con usuario y contraseña, 6 roles, bloqueo por intentos, cierre por inactividad, auditoría de accesos y usuarios | `fase-1.2` | `pruebas/fase-1.2/` |
-| 1.3 | Administración del hotel: datos y logo, periodos, restaurantes con costos, comidas con precios, usuarios; listas paginadas con filtros | `fase-1.3` | `pruebas/fase-1.3/` |
-| 1.4 | Conexión con el ICG: procedimientos firmados, lógica de contacto, consulta y corrección de reservas | `fase-1.4` | `pruebas/fase-1.4/` |
-| 2.1 | Emitir tarjeta: consulta por número de reserva con la regla DI, contacto verificado, tarjeta con código y QR, envíos registrados (se envían en la 2.2), reenvío y página del huésped `/t/{token}` de solo consulta | `fase-2.1` | `pruebas/fase-2.1/` |
-| 2.2 | Envío por correo (QR incrustado, Gmail) y WhatsApp (conector de Meta, sin proveedor todavía); reintentos con espera creciente, solo automáticos en producción; desvío fuera de producción | `fase-2.2` | `pruebas/fase-2.2/` |
-| 2.3 | Buscar tarjeta por reserva o código, reenvío por correo, WhatsApp o ambos, anulación con aprobación del administrador, y `tarjetas:revisar-icg` cada 15 min en producción (anula, vence tras el check-out, reenvía por cambios, avisa) | `fase-2.3` | `pruebas/fase-2.3/` |
-| 2.4 | Pantalla del cajero: lectura por QR, código o lector USB; entrega con selector de cantidad, bloqueo y `operacion` única; tasa del día desde `COTIZACIONES` del ICG (`sp_gh_tasa`); 7 motivos de rechazo registrados | `fase-2.4` | `pruebas/fase-2.4/` |
-| 2.5 | Contingencia sin sistema: planilla PDF en blanco (dompdf), carga de líneas en 48 h por el administrativo del restaurante con 8 motivos de rechazo, y aprobación o rechazo del administrador del hotel | `fase-2.5` | `pruebas/fase-2.5/` |
-| 3.1 | Tasa de cambio: solo de COTIZACIONES del ICG (nunca a mano), alerta al administrador con más de 3 días y tasa vigente en la pestaña Hotel | `fase-3.1` | `pruebas/fase-3.1/` |
-| 3.2 | Cierre automático del periodo (`periodos:cerrar`), 5 reportes en PDF con huella (consolidado y detalle por restaurante; conciliación completa, de cantidades y de dinero del hotel), correo al gerente, desayunos no consumidos y ajustes de cuadre | `fase-3.2` | `pruebas/fase-3.2/` |
-| 3.3 | Tableros: indicadores del hotel (resumen, año, a pagar por restaurante, cuadre, búsqueda por reserva, alertas, rechazos y tasas, PDF), tablero del restaurante y pestaña de Auditoría | `fase-3.3` | `pruebas/fase-3.3/` |
-
-Repositorio: https://github.com/jfsantana/GHDesayuno, rama `main`. Pruebas automáticas: **207 de 207 en verde** (correr con `XDEBUG_MODE=off`, ver §5).
-
-### Fase 1.4 en pocas palabras
-- **Tablas del ICG:**
-  - `HRESERVASCAB`: la cabecera de la reserva, con fechas, estado, titular, teléfono y correo.
-  - `HOCUPANTESRESERVA`: los ocupantes, que respaldan el teléfono y el correo.
-- **Número de reserva:** `IDRESERVA`.
-- **Regla del desayuno (2026-12-15, DECISIONES §2.15):**
-  - **Quién desayuna:** basta una habitación de `HRESERVAS` Ocupada (check-in hecho), con número y régimen `DI`, en una reserva sin anular. Preasignada o sin ocupar: no ha llegado. SA: solo alojamiento.
-  - **Cuántos:** uno por adulto o niño (no los bebés) por día. El día del check-in solo si fue antes del cierre del desayuno; el día de salida sí.
-  - **Horario:** inicio y cierre del desayuno en Administración → Hotel, el mismo todos los días.
-  - **El sistema no vende:** controla lo que otorga el hotel frente a lo que cobra el restaurante.
-  - **Día del check-out** (estado `5`): si el check-out fue antes o durante el horario, desayuna hasta el cierre; después del cierre no (DECISIONES §2.19). El desayuno no tomado se pierde, y hoy el hotel solo ofrece desayuno.
-- **Diseño de la Fase 2 ya definido (DECISIONES §2.16):**
-  - **Emisión:** recepción en el web, y una API desde el ICG que falta aprobar.
-  - **Cambios en la reserva:** se reenvía la tarjeta con el mismo QR.
-  - **Cajero:** consulta el ICG en línea; si tarda más de 5 segundos, usa la foto de los últimos 15 minutos.
-- **Contacto:** primero el de la reserva, luego el del primer ocupante, y si no hay ninguno lo escribe recepción. Lo corregido se guarda en el ICG. No se usa el de la empresa que factura.
-- **"Pagador" ahora es "titular de la reserva".**
-- **Seguridad:** la app solo ejecuta 4 procedimientos firmados con certificado. No puede leer ni cambiar tablas del ICG directamente; está comprobado.
-- **Detalle técnico:** `docs/ICG.md`.
-- **Para la reunión con el cliente:** `docs/CONFIRMAR-ICG-CLIENTE.md`, con las preguntas, las consultas SQL para probar y una tabla para anotar las respuestas.
-
-## 2. Qué falta antes de seguir
-
-| Pendiente | Responsable | Dónde |
+| Rama | Qué tiene | Estado |
 |---|---|---|
-| Confirmar con el cliente las 9 preguntas del ICG | Jesús con GH Hoteles | `docs/CONFIRMAR-ICG-CLIENTE.md` |
-| Pasar las respuestas a `docs/DECISIONES.md` y ajustar el código si alguna cambia | Claude, con las respuestas | §2.14 y §3.4 |
-| Aceptación de la Fase 1 con el hotel: cargar restaurantes, comidas, precios, costos y personal reales de GHINN, y aprobar la interfaz | Hotel | `docs/PLAN.md`, Fase 1 |
-| ~~Permiso para crear en producción el certificado y los 2 usuarios~~ **Aprobado** (2026-12-15); la base de producción es `GESTION_RECREO` | — | `docs/ICG.md`, Seguridad |
-| ~~Hotel y serie de GH Suites y GH Buenaventura~~ Mismo montaje que GHINN; se confirma hotel y serie al instalar | — | Fase 3.5 |
-| Horario real del desayuno de GHINN (se carga en Administración → Hotel) | Hotel | — |
-| Aceptación escrita de los cambios de alcance | Hotel | — |
-| Elegir proveedor de WhatsApp (hace falta en la 2.2) | Hotel | — |
-| Actualizar la presentación y los documentos Word (todavía dicen "pagador" y cierre manual de periodos) | Jesús | — |
+| `main` y `v0` | **V0**, el prototipo (Fases 0 a 3.3) que se presentó al hotel el 2026-12-16 | Cerrada, no se toca |
+| `v0.1` | **v0.1**, la versión que se instala | En curso: Fase 4.8 |
 
-**Si el cliente cambia una respuesta, qué se toca:**
-- **Regla del desayuno:** `ReservaIcg` / `LineaReservaIcg` y sus pruebas (`tests/Feature/Fase1_4/ReglaDesayunoTest.php`); el régimen en `ICG_REGIMEN_DESAYUNO`.
-- **Pregunta 2 o 3 (contacto):** `ContactoIcg` y `sp_gh_contacto`. Al cambiar un procedimiento hay que volver a correr `02_firma.sql`.
-- **Pregunta 9 (hotel y serie):** solo el `.env`.
+Repositorio: https://github.com/jfsantana/GHDesayuno. Las etiquetas de la v0.1 son `v0.1-fase-X.Y`.
 
-## 3. Siguiente paso: aceptación de la Fase 2 y Fase 3.4
+## 2. Qué está hecho en la v0.1
 
-**La Fase 2 está completa** (2.1 a 2.5).
-- **Aceptación con el hotel** (`docs/PLAN.md`, Fase 2): demostrar en GHINN los casos de P2.1 a P2.4 indicados en PRUEBAS y operar **una semana** sin entregas por encima de lo que toca. Necesita el pase a producción de GHINN (§6).
-- **Fase 3**, cuando Jesús lo indique; antes hay que confirmar el proceso con él:
-  - **3.4 Piloto en GHINN:** pase a producción (tareas de §6), carga de datos reales, capacitación y manuales por rol; incluye la confirmación de los indicadores con el hotel (P3.3-05). Antes hay que confirmar el plan con Jesús.
-  - **Desarrollo:** noviembre 2026 quedó cerrado y vacío para la prueba de la 3.2. El hotel de desarrollo no tiene correo del gerente; en producción hay que cargarlo antes del primer cierre.
+| Fase | Qué incluye | Etiqueta | Resultados |
+|---|---|---|---|
+| 4.1 | Base: solo USD, periodos semanales sin cierre, roles nuevos (gerente, administrador financiero) | `v0.1-fase-4.1` | `pruebas/fase-4.1/` |
+| 4.2 | Desayunos por habitación desde el ICG: régimen (noche N → desayuno N+1) y adicionales (del cargo a la salida); revisión cada 2 min y aviso inmediato por cola | `v0.1-fase-4.2` | `pruebas/fase-4.2/` |
+| 4.3 | El ticket nace solo al leer el ICG, uno por habitación; recepción ya no emite. Envío a los ocupantes, impreso de 80 mm, corrección del contacto | `v0.1-fase-4.3` | `pruebas/fase-4.3/` |
+| 4.4 | Tickets manuales (cortesía, contingencia, personal interno), beneficiarios, conciliación y anulaciones con aprobación | `v0.1-fase-4.4` | `pruebas/fase-4.4/` |
+| 4.5 | Restaurante: búsqueda por habitación, ocupantes y carta blanca (VIP) | `v0.1-fase-4.5` | `pruebas/fase-4.5/` |
+| 4.6 | Cierre financiero: cierres de pago por restaurante y días con tasa acordada, PDF con huella, reverso del gerente, ajustes de cuadre | `v0.1-fase-4.6` | `pruebas/fase-4.6/` |
+| 4.7 | El artículo del ICG va en cada comida (buscador del ICG); sin comida no hay ticket; primero el régimen y después el adicional | `v0.1-fase-4.7` | `pruebas/fase-4.7/` |
+| 4.8 | Tipos de comida con horario (desayuno, almuerzo, cena y los que cree el hotel), caja por tipo, correcciones del restaurante; preparación para QAS | `v0.1-fase-4.8` | `pruebas/fase-4.8/` |
+
+Las fases 4.5, 4.6 y 4.8 se cerraron **sin prueba manual**, por pedido de Jesús. Falta probarlas en pantalla (se puede hacer en QAS).
+
+**Fase 4.8 (cerrada, `v0.1-fase-4.8`, `docs/PROPUESTA-FASE-4.8.md`):**
+- **Parte B · preparación para QAS:** hecha, sin commit.
+  - Versión al pie del portal.
+  - Aviso del ICG cuando falta un procedimiento o su permiso.
+  - Entorno `qas`: corren los procesos automáticos y los envíos van desviados.
+  - Este documento y `MIGRACION-PRODUCCION.md` al día.
+- **Parte A · comidas por tipo:** hecha. La fase se cerró sin prueba en pantalla, por pedido de Jesús: probar en QAS.
+  - **Admin → Tipos de comida**, cada uno con su horario; se pueden crear otros (solo llegan por consumos). Admin → Hotel ya no tiene horarios.
+  - Almuerzo y cena desde el régimen del ICG (ARTICULOSREGIMENES): la noche da la cena de ese día y el desayuno y el almuerzo del siguiente; el día de salida solo desayuno.
+  - La caja muestra cada comida del ticket y entrega las que están en su horario; el cajero elige.
+  - Correcciones del administrativo del restaurante (anular o cambiar de comida, 48 horas), visibles en los Indicadores del hotel.
+  - Contingencia, ticket manual, ticket impreso, correo y página del huésped por tipo.
+  - En el servidor del ICG hay que volver a correr `01_procedimientos.sql` y `02_firma.sql` (columnas ALMUERZO y CENA).
+
+## 3. Cómo funciona hoy (v0.1)
+
+1. **El ICG manda:** la aplicación lee las reservas cada 2 minutos y con el aviso inmediato.
+   - Una habitación ocupada con régimen con desayuno (por ejemplo 2660 Desayuno Inc), o con un consumo de desayuno cargado (2173 DESAYUNO), tiene desayunos.
+   - Solo si existe en **Admin → Comidas** una comida con ese artículo.
+2. **El ticket nace solo**, uno por habitación, y se envía a los ocupantes. Si la reserva cambia, se ajusta.
+3. **La caja** lee el QR, el código o la habitación. Primero gasta el régimen del día y después el adicional.
+4. **El restaurante cobra** lo entregado al costo de cada comida. El financiero hace los cierres de pago con la **tasa acordada**. No hay tasa por entrega.
+5. Los manuales por rol están en `docs/manuales/`.
+
+## 4. Siguiente paso
+
+1. Subir las fases 4.7 y 4.8 al remoto (cuando digas "súbelo").
+2. **Instalar en QAS** con `docs/MIGRACION-PRODUCCION.md` (Parte 0 y Partes 2 a 10) y hacer el recorrido de aceptación de la Parte 0, incluida la prueba en pantalla de la 4.5 y la 4.6.
+3. Producción en GHINN, capacitación con los manuales y, después, GH Guaparo Suites y GH Buenaventura.
 
 **Pendientes fuera del código:**
-- **WhatsApp:** definir el proveedor con el cliente. Para Meta hace falta `WHATSAPP_API_URL`, `WHATSAPP_TOKEN` y la plantilla aprobada en Admin → Hotel. En desarrollo, además, `WHATSAPP_DESVIO_PRUEBAS`.
-- **`.env` de desarrollo:** el correo sale por Gmail y el desvío va al buzón de prueba de Jesús. `ICG_REGIMEN_DESAYUNO` está en `SA` a propósito (ver §6).
-- **Producción:** las tareas del pase están en §6.
-- **Paquetes:** Composer avisa de vulnerabilidades en Laravel, Guzzle y Carbon. Hay que actualizarlos en un paso aparte.
+- **WhatsApp:** falta elegir proveedor. Sin él, en producción solo sale el correo.
+- **Autorización del cliente** para los objetos del ICG: `03_carta_blanca.sql`, `04_cola.sql` y el permiso de corregir el contacto de los ocupantes.
+- **Clave de Gmail nueva** para la cuenta que envía: la actual se compartió en el chat.
+- **Paquetes:** Composer avisa de vulnerabilidades en Laravel, Guzzle y Carbon. Hay que actualizarlos y volver a probar.
+- **API con el ICG** (SPEC §9): sigue sin aprobar.
 - **Reserva 44207 de la réplica:** quedó con el teléfono y el correo de Jesús. Jesús decidió no restaurarla.
-- **Dirección de la app:** siempre `https://ghdesayuno.local`.
 
-## 4. Reglas de trabajo que siguen vigentes
+## 5. Reglas de trabajo que siguen vigentes
 
 **Cómo se trabaja:**
 - En español.
-- Una fase a la vez. Antes de arrancar una fase se confirma con Jesús.
+- Una fase a la vez. Cada fase empieza con `docs/PROPUESTA-FASE-X.Y.md` y la aprobación de Jesús. Se pregunta toda duda: no se asume.
 - Cuando Jesús solo pregunta, se responde sin editar nada.
 
 **Cierre de una fase:**
 - Las pruebas de la fase se guardan en `pruebas/fase-X.Y/`.
-- Se hace commit y etiqueta `fase-X.Y` solo con la fase al 100% y el visto bueno de Jesús.
-- Se sube a GitHub solo cuando Jesús lo pide.
+- Se hace commit y etiqueta `v0.1-fase-X.Y` solo con la fase al 100% y el "ciérrala" de Jesús.
+- Se sube a GitHub solo con su "súbelo".
 
 **Datos y secretos:**
 - Nunca datos reales de huéspedes de `GESTION_RECREO` en el código, las pruebas, los documentos, las capturas o los commits: solo conteos o valores enmascarados.
 - Las pruebas automáticas usan siempre `IcgFalso`, nunca el ICG real.
-- Los secretos solo van en `.env`: no se leen, no se muestran y no se suben.
-- Fuera de producción, todo correo y WhatsApp se desvía a las direcciones de prueba.
+- Los secretos solo van en `.env` (y en `CLAUDE.local.md`, fuera de git): no se leen, no se muestran y no se suben. Antes de cada commit se revisa que ninguno esté en el cambio.
+- Fuera de `production` todo correo y WhatsApp se desvía a las direcciones de prueba, también en `qas`.
+- En el equipo local nunca se crea la tarea programada ni se pone `APP_ENV=production`.
 
 **Antes de hacer ciertas cosas:**
 - No ejecutar `migrate:fresh` ni `db:wipe` sin preguntar.
 - No tocar el proyecto `purisima`.
-- No implementar la API del ICG mientras no esté aprobada.
 
 **Pantallas:**
 - Toda lista que pueda crecer se pagina en el servidor y conserva los filtros.
-- Los reportes de costos en pantalla se paginan y su última línea muestra el total de la página y el total del periodo. Al imprimir sale todo.
 
-## 5. Cómo comprobar rápido que todo funciona
+## 6. Cómo comprobar rápido que todo funciona
 
 ```powershell
 cd C:\wamp64\www\GHDesayuno
@@ -122,30 +108,17 @@ $env:XDEBUG_MODE='off'; C:\wamp64\bin\php\php8.3.14\php.exe artisan test
 ```powershell
 C:\wamp64\bin\php\php8.3.14\php.exe artisan icg:probar
 ```
-```powershell
-C:\wamp64\bin\php\php8.3.14\php.exe artisan icg:reserva 44520
-```
-Resultado esperado:
-- `artisan test`: 207 pruebas en verde. Con Xdebug activo, PHP se cae (segmentation fault) en P2.2-05; por eso `XDEBUG_MODE=off`.
-- Si se cambian clases de Tailwind en las vistas, correr `npm run build`.
-- `icg:probar`: "ICG responde. Base: GH_DESAYUNO_ICG. Cuenta: gh_desayunos_lectura."
-- `icg:reserva`: la reserva, con sus habitaciones, si desayuna hoy y el contacto enmascarado.
 
-La aplicación se abre en `https://ghdesayuno.local`, con el usuario `jsantana`; la clave está solo en tu `.env`.
+**Resultado esperado:**
+- **`artisan test`:** todas en verde (al 2026-12-18, 249). Con Xdebug activo, PHP se cae; por eso `XDEBUG_MODE=off`.
+- **`icg:probar`:** "ICG responde. Base: GH_DESAYUNO_ICG. Cuenta: gh_desayunos_lectura." y "El ICG responde y tiene sus 13 procedimientos." Si falta alguno, dice cuál y qué script correr.
+- Si se cambian clases de Tailwind o el JavaScript, correr `npm run build`.
 
-## 6. Tareas del pase a producción
+La aplicación se abre en `https://ghdesayuno.local` con el usuario `jsantana`; la clave está solo en tu `.env`. Al pie de cada pantalla sale la versión ("Desayunos GH · v0.1-fase-4.7 (desarrollo)").
 
-El paso a paso completo, con el ensayo en local primero, está en `docs/MIGRACION-PRODUCCION.md`. Las pruebas funcionales por rol para aprobar el sistema están en `docs/manuales/PRUEBAS-FUNCIONALES.md`.
+## 7. Instalación
 
-Se hacen al instalar en el servidor de cada hotel, no antes.
-
-| # | Tarea | Por qué |
-|---|---|---|
-| 1 | **`ICG_REGIMEN_DESAYUNO=DI`**. En producción, no ponerlo en el `.env` (vale `DI` por defecto). En el servidor local, volverlo a `DI` en ese momento | En local está en `SA` a propósito desde el 2026-12-15: la réplica no tiene habitaciones DI ocupadas (8 sin ocupar, 13 con check-out y 49 anuladas), y con `SA` se pueden probar las emisiones |
-| 2 | Crear la tarea programada de Windows que corre `php artisan schedule:run` cada minuto, y comprobar P2.2-07. **Nunca en el servidor local** | Con `APP_ENV=production` corren los reintentos de envíos (DECISIONES §2.18) `tarjetas:revisar-icg` cada 15 minutos (§2.19) y `periodos:cerrar` cada hora (§2.23) |
-| 3 | Generar una clave de aplicación de Gmail nueva para la cuenta que envía | La actual se compartió en el chat |
-| 4 | `MAIL_DESVIO_PRUEBAS` y `WHATSAPP_DESVIO_PRUEBAS` vacíos y `APP_ENV=production` | Fuera de producción todo envío se desvía al buzón y al número de prueba |
-| 5 | WhatsApp: `WHATSAPP_API_URL`, `WHATSAPP_TOKEN` y la plantilla aprobada en Admin → Hotel | Sin eso, los WhatsApp esperan sin enviarse |
-| 6 | Actualizar Laravel, Guzzle y Carbon (avisos de Composer) y volver a correr las pruebas | Vulnerabilidades de severidad media o baja |
-| 7 | Crear en el ICG de producción el certificado y los 2 usuarios (`database/icg`: `01_procedimientos.sql` y `02_firma.sql`, ya con `sp_gh_tasa`) y comprobar el `CODMONEDA` del dólar (`ICG_MONEDA_DOLAR`, 2 en GHINN) | Aprobado por el cliente el 2026-12-15 |
-| 8 | `APP_URL` con la dirección real del hotel | El QR y el botón del correo abren `APP_URL/t/{token}` |
+El paso a paso está en `docs/MIGRACION-PRODUCCION.md`:
+- **Parte 0:** lo que cambia en QAS (`APP_ENV=qas`, envíos desviados, recorrido de aceptación).
+- **Parte 1:** el ensayo en local.
+- **Partes 2 a 12:** el paquete con su `VERSION`, el servidor, MySQL, los objetos del ICG, el `.env`, HTTPS, la tarea programada, los respaldos, la puesta en marcha, qué hacer si algo sale mal y cómo actualizar.

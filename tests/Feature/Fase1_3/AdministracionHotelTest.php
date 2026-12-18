@@ -12,6 +12,7 @@ use App\Models\Restaurante;
 use App\Models\Tarjeta;
 use App\Models\TarjetaLinea;
 use App\Models\TasaCambio;
+use App\Models\TipoComida;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -78,7 +79,11 @@ class AdministracionHotelTest extends TestCase
 
     public function test_p1_3_02_crear_una_comida_de_cada_tipo_con_version_1(): void
     {
-        foreach (Producto::TIPOS as $i => $tipo) {
+        // Fase 4.8: cada tipo necesita su horario.
+        TipoComida::query()->update(['activo' => true]);
+        TipoComida::olvidar();
+
+        foreach (Producto::tipos() as $i => $tipo) {
             $this->icg->agregarArticulo("90{$i}", "COMIDA {$i}");
             $this->actingAs($this->admin())->post(route('admin.comidas.store'), $this->comida(['codigo' => "NUEVA-{$i}", 'tipo' => $tipo, 'codigo_icg' => "90{$i}", 'precio_venta_usd' => '10,50']))
                 ->assertRedirect(route('admin.comidas.index'));

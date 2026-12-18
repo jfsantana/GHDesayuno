@@ -195,10 +195,10 @@ class ContingenciaTest extends TestCase
         $this->assertStringStartsWith('%PDF', $respuesta->getContent());
 
         $html = view('pdf.planilla-contingencia', ['hotel' => Hotel::actual(), 'restaurante' => $this->usuario()->restaurante, 'filas' => 25])->render();
-        foreach (['Restaurante Las Palmas', 'de 06:30 a 10:30', 'Código de la tarjeta', 'Desayunos', 'Firma del cajero', '48 horas'] as $texto) {
+        foreach (['Restaurante Las Palmas', 'de 06:30 a 10:30', 'Código de la tarjeta', 'Comida', 'Firma del cajero', '48 horas'] as $texto) {
             $this->assertStringContainsString($texto, $html);
         }
-        foreach (['Comida', 'Huésped de Prueba', '3001'] as $texto) {
+        foreach (['Huésped de Prueba', '3001'] as $texto) {
             $this->assertStringNotContainsString($texto, $html);
         }
     }

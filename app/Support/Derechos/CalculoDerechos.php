@@ -3,6 +3,7 @@
 namespace App\Support\Derechos;
 
 use App\Models\Derecho;
+use App\Models\TipoComida;
 use App\Support\Icg\AdicionalIcg;
 use App\Support\Icg\LineaReservaIcg;
 use App\Support\Icg\NocheIcg;
@@ -20,13 +21,16 @@ use App\Support\Icg\ReservaIcg;
  * - Comida (Fase 4.7): cada desayuno es de la comida cuyo artículo del ICG es el del régimen de esa noche o
  *   el del cargo. Si ese artículo no es de ninguna comida, no da desayunos (Jesús, 2026-12-18): un régimen con
  *   desayuno sin comida queda con 0 y marcado "sin_comida" para avisar en el tablero.
+ * - Tipos de comida (Fase 4.8, Jesús 2026-12-18): el régimen da cada tipo que incluye en el ICG.
+ *   La noche N da la CENA del día N y el DESAYUNO del día N+1; el ALMUERZO del día N+1 solo si ese día no es el
+ *   de salida (el día de salida solo da desayuno). Un consumo es del tipo de su comida.
  */
 final class CalculoDerechos
 {
     /**
      * @param  list<NocheIcg>  $noches
      * @param  list<AdicionalIcg>  $adicionales
-     * @param  array<string, int>  $productos  Código de artículo del ICG => id de la comida (Comidas → Artículo del ICG)
+     * @param  array<string, array<string, int>>  $productos  Artículo del ICG => tipo => id de la comida (Comidas → Artículo del ICG)
      * @return list<array{linea: int, habitacion: int, estado: int, entrada: string, salida: string, derechos: list<array<string, mixed>>}>
      */
     public function calcular(ReservaIcg $reserva, array $noches, array $adicionales, bool $bebesDesayunan, array $productos = []): array
@@ -64,24 +68,41 @@ final class CalculoDerechos
                 continue;
             }
 
-            $manana = $noche->fecha->addDay()->toDateString();
-            $producto = $noche->codRegimen === null ? null : ($productos[$noche->codRegimen] ?? null);
-            $cantidad = $noche->conDesayuno && $producto ? $noche->adultos + $noche->ninos + ($bebesDesayunan ? $noche->bebes : 0) : 0;
+            $comidas = $noche->codRegimen === null ? [] : ($productos[$noche->codRegimen] ?? []);
+            $personas = $noche->adultos + $noche->ninos + ($bebesDesayunan ? $noche->bebes : 0);
 
-            $filas[] = [
-                'origen' => Derecho::REGIMEN,
-                'noche' => $noche->fecha->toDateString(),
-                'regimen' => $noche->regimen === null ? null : mb_substr($noche->regimen, 0, 20),
-                'articulo_icg' => $noche->codRegimen,
-                'producto_id' => $producto,
-                'sin_comida' => $noche->conDesayuno && ! $producto,
-                'adultos' => $noche->adultos,
-                'ninos' => $noche->ninos,
-                'bebes' => $noche->bebes,
-                'cantidad' => $cantidad,
-                'desde' => $manana,
-                'hasta' => $manana,
-            ];
+            // Las marcas del régimen del ICG (desayuno, almuerzo, cena), cada una al tipo de comida del hotel que la da.
+            // La cena es de la misma noche; el desayuno y el almuerzo, del día siguiente (sin almuerzo el día de salida).
+            foreach (TipoComida::REGIMENES as $marca) {
+                $tipoComida = TipoComida::delRegimen($marca);
+                $tipo = $tipoComida->codigo ?? $marca;
+                $dia = $marca === 'CENA' ? $noche->fecha : $noche->fecha->addDay();
+                // Un tipo inactivo no se da: el hotel no ofrece esa comida.
+                $incluye = $noche->incluye($marca) && ($tipoComida?->activo ?? false) && ! ($marca === 'ALMUERZO' && $dia->gte($linea->salida));
+
+                // La fila del desayuno se guarda siempre (muestra la noche aunque no dé nada); las otras, solo si las incluye.
+                if (! $incluye && $marca !== 'DESAYUNO') {
+                    continue;
+                }
+
+                $producto = $comidas[$tipo] ?? null;
+
+                $filas[] = [
+                    'origen' => Derecho::REGIMEN,
+                    'tipo' => $tipo,
+                    'noche' => $noche->fecha->toDateString(),
+                    'regimen' => $noche->regimen === null ? null : mb_substr($noche->regimen, 0, 20),
+                    'articulo_icg' => $noche->codRegimen,
+                    'producto_id' => $producto,
+                    'sin_comida' => $incluye && ! $producto,
+                    'adultos' => $noche->adultos,
+                    'ninos' => $noche->ninos,
+                    'bebes' => $noche->bebes,
+                    'cantidad' => $incluye && $producto ? $personas : 0,
+                    'desde' => $dia->toDateString(),
+                    'hasta' => $dia->toDateString(),
+                ];
+            }
         }
 
         return $filas;
@@ -89,7 +110,7 @@ final class CalculoDerechos
 
     /**
      * @param  list<AdicionalIcg>  $adicionales
-     * @param  array<string, int>  $productos
+     * @param  array<string, array<string, int>>  $productos
      */
     private function adicionales(LineaReservaIcg $linea, array $adicionales, array $productos): array
     {
@@ -98,16 +119,20 @@ final class CalculoDerechos
         foreach ($adicionales as $cargo) {
             $unidades = (int) round($cargo->unidades);
 
-            if ($cargo->linea !== $linea->linea || $unidades <= 0 || $cargo->fecha->gt($linea->salida) || ! isset($productos[$cargo->articulo])) {
+            if ($cargo->linea !== $linea->linea || $unidades <= 0 || $cargo->fecha->gt($linea->salida) || empty($productos[$cargo->articulo])) {
                 continue;
             }
 
+            // Un artículo de consumo está en una sola comida: su tipo es el de esa comida.
+            $tipo = array_key_first($productos[$cargo->articulo]);
+
             $filas[] = [
                 'origen' => Derecho::ADICIONAL,
+                'tipo' => $tipo,
                 'cargado_el' => $cargo->fecha->toDateString(),
                 'articulo_icg' => $cargo->articulo,
                 'descripcion' => $cargo->descripcion === null ? null : mb_substr($cargo->descripcion, 0, 100),
-                'producto_id' => $productos[$cargo->articulo],
+                'producto_id' => $productos[$cargo->articulo][$tipo],
                 'cantidad' => $unidades,
                 'desde' => $cargo->fecha->max($linea->entrada)->toDateString(),
                 'hasta' => $linea->salida->toDateString(),
