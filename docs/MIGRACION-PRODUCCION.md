@@ -256,7 +256,7 @@ La cámara de los puestos de recepción y restaurante solo funciona con HTTPS v�
 
 Tarea 2 de §6. Corre `schedule:run` cada minuto. Con `APP_ENV=production` hace lo siguiente:
 - procesa los envíos, cada minuto;
-- vence los tickets de las habitaciones que hicieron check-out, cada 15 minutos (`tarjetas:vencer`, desde la 4.3);
+- vence los tickets de las habitaciones que hicieron check-out, cada 15 minutos (`tarjetas:vencer`, desde la 4.3); desde la 4.4 también vence los manuales y concilia las contingencias pendientes;
 - relee los desayunos por habitación, cada 2 minutos, y con eso crea, reenvía o anula los tickets;
 - lee la cola del aviso inmediato, cada 10 segundos (`schedule:run` se queda activo ese minuto para hacerlo);
 - manda el aviso semanal, los lunes a las 07:00.

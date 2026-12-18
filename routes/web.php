@@ -16,7 +16,9 @@ use App\Http\Controllers\ConsultaTarjetaController;
 use App\Http\Controllers\Restaurante\ContingenciaController;
 use App\Http\Controllers\Tableros\TableroHotelController;
 use App\Http\Controllers\Tableros\TableroRestauranteController;
+use App\Http\Controllers\Tarjetas\BeneficiarioController;
 use App\Http\Controllers\Tarjetas\BuscarTarjetaController;
+use App\Http\Controllers\Tarjetas\TicketManualController;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -45,6 +47,15 @@ Route::middleware('auth')->group(function () {
         Route::post('/tarjetas/{tarjeta}/anulacion', [BuscarTarjetaController::class, 'anular'])->name('tarjetas.anular');
         Route::post('/tarjetas/{tarjeta}/ocupante', [BuscarTarjetaController::class, 'corregirOcupante'])->middleware('throttle:30,1')->name('tarjetas.ocupante');
         Route::get('/tarjetas/{tarjeta}/imprimir', [BuscarTarjetaController::class, 'imprimir'])->name('tarjetas.imprimir');
+        Route::post('/tarjetas/{tarjeta}/conciliar', [BuscarTarjetaController::class, 'conciliar'])->name('tarjetas.conciliar');
+    };
+
+    // Tickets manuales y sus beneficiarios (V0.1 R24 a R28): recepción y gerente.
+    $manuales = function () {
+        Route::get('/tickets-manuales', [TicketManualController::class, 'index'])->name('manuales.index');
+        Route::get('/tickets-manuales/nuevo', [TicketManualController::class, 'create'])->name('manuales.create');
+        Route::post('/tickets-manuales', [TicketManualController::class, 'store'])->middleware('throttle:30,1')->name('manuales.store');
+        Route::resource('beneficiarios', BeneficiarioController::class)->except(['show', 'destroy']);
     };
 
     // admin_all entra a todas (lo resuelve el middleware `rol`).
@@ -73,9 +84,16 @@ Route::middleware('auth')->group(function () {
         $tarjetas();
     });
 
-    Route::middleware('rol:'.User::GERENTE_HOTEL)->prefix('gerente')->name('gerente.')->group(function () {
+    Route::middleware('rol:'.User::GERENTE_HOTEL)->prefix('gerente')->name('gerente.')->group(function () use ($manuales) {
         Route::get('/indicadores', [TableroHotelController::class, 'index'])->name('indicadores');
         Route::get('/indicadores/pdf', [TableroHotelController::class, 'pdf'])->name('indicadores.pdf');
+        $manuales();
+        Route::get('/tickets-manuales/{tarjeta}/imprimir', [TicketManualController::class, 'imprimir'])->name('manuales.imprimir');
+        Route::post('/tickets-manuales/{tarjeta}/anular', [TicketManualController::class, 'anular'])->name('manuales.anular');
+        // Las anulaciones de tickets manuales las aprueba el gerente (Fase 4.4, decisión 3).
+        Route::get('/anulaciones', [AnulacionController::class, 'index'])->name('anulaciones.index');
+        Route::post('/anulaciones/{tarjeta}/aprobar', [AnulacionController::class, 'aprobar'])->name('anulaciones.aprobar');
+        Route::post('/anulaciones/{tarjeta}/rechazar', [AnulacionController::class, 'rechazar'])->name('anulaciones.rechazar');
     });
 
     // Administrador financiero (V0.1 §2.9): en la Fase 4.1 solo Indicadores; el cierre de pago llega en la 4.6.
@@ -84,8 +102,9 @@ Route::middleware('auth')->group(function () {
         Route::get('/indicadores/pdf', [TableroHotelController::class, 'pdf'])->name('indicadores.pdf');
     });
 
-    Route::middleware('rol:'.User::RECEPCIONISTA)->prefix('recepcion')->name('recepcion.')->group(function () use ($tarjetas) {
+    Route::middleware('rol:'.User::RECEPCIONISTA)->prefix('recepcion')->name('recepcion.')->group(function () use ($tarjetas, $manuales) {
         $tarjetas();
+        $manuales();
     });
 
     Route::middleware('rol:'.User::CAJERO_RESTAURANTE)->prefix('caja')->name('caja.')->group(function () {

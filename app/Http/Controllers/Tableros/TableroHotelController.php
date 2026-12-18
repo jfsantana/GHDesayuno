@@ -46,6 +46,7 @@ class TableroHotelController extends Controller
             'resumen' => $tablero->resumen(),
             'anio' => $tablero->ultimas12(),
             'aPagar' => $tablero->aPagar(),
+            'porTipo' => $tablero->porTipo(),
             'totalAPagar' => $tablero->totalAPagar(),
             'pendientes' => $tablero->contingenciasPendientes(),
             'noConsumidos' => $tablero->noConsumidos(),

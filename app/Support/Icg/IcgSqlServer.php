@@ -58,6 +58,15 @@ class IcgSqlServer implements IcgGateway
         );
     }
 
+    public function responde(): bool
+    {
+        try {
+            return $this->conexion()->selectOne('SELECT 1 AS ok') !== null;
+        } catch (Throwable) {
+            return false;
+        }
+    }
+
     public function actualizarContacto(string $numero, ?string $telefono, ?string $correo): ContactoAnterior
     {
         $id = $this->id($numero) ?? throw new ReservaInexistente($numero);

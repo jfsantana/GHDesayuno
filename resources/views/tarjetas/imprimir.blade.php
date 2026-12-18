@@ -25,7 +25,15 @@
 </head>
 <body>
     <h1>{{ $hotel?->nombre ?? config('app.name') }}</h1>
-    <p class="centro grande">Habitación {{ $tarjeta->habitacion ?? '—' }}</p>
+    @if ($tarjeta->esManual())
+        {{-- Manual: sin el nombre del beneficiario (Fase 4.4, decisión 4). --}}
+        <p class="centro grande">{{ $tarjeta->nombreTipo() }}</p>
+        @if ($tarjeta->habitacion)
+            <p class="centro">Habitación {{ $tarjeta->habitacion }}</p>
+        @endif
+    @else
+        <p class="centro grande">Habitación {{ $tarjeta->habitacion ?? '—' }}</p>
+    @endif
     <img src="{{ $qr }}" alt="Código QR del ticket {{ $tarjeta->codigo }}">
     <p class="centro codigo">{{ $tarjeta->codigo }}</p>
     <p class="centro">Del {{ $tarjeta->valido_desde->format('d/m/Y') }} al {{ $tarjeta->valido_hasta->format('d/m/Y') }}</p>
@@ -48,7 +56,12 @@
         </table>
     @endif
 
-    <p class="nota">Presente este ticket en el restaurante.<br>El desayuno incluido no tomado en el día no se acumula; los adicionales valen hasta la salida.</p>
+    @if ($tarjeta->esManual())
+        <p class="centro grande">{{ $tarjeta->cantidad }} {{ $tarjeta->cantidad === 1 ? 'desayuno' : 'desayunos' }} {{ $tarjeta->modo_cantidad === \App\Models\Tarjeta::POR_DIA ? 'por día' : 'en total' }}</p>
+        <p class="nota">Presente este ticket en el restaurante.<br>{{ $tarjeta->modo_cantidad === \App\Models\Tarjeta::POR_DIA ? 'Lo no tomado en el día no se acumula.' : 'Puede usarlos cualquier día de la vigencia.' }}</p>
+    @else
+        <p class="nota">Presente este ticket en el restaurante.<br>El desayuno incluido no tomado en el día no se acumula; los adicionales valen hasta la salida.</p>
+    @endif
     <div class="acciones"><button type="button" onclick="window.print()">Imprimir</button></div>
     <script>window.addEventListener('load', () => window.print());</script>
 </body>

@@ -6,6 +6,7 @@ use App\Models\Consumo;
 use App\Models\Derecho;
 use App\Models\ReservaHabitacion;
 use App\Models\Tarjeta;
+use App\Models\TarjetaLinea;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 
@@ -15,6 +16,10 @@ use Illuminate\Support\Collection;
  * - Lo entregado en un día descuenta primero el régimen de ese día; lo que pase descuenta adicionales.
  * - El régimen no usado no se acumula; los adicionales no usados sí, hasta la salida.
  * Las entregas rechazadas (contingencia) no cuentan.
+ *
+ * Tickets manuales (Fase 4.4): "N por día" se calcula como un régimen de N cada día de la vigencia, y
+ * "N en total" como un adicional de N desde el primer día. Una contingencia por conciliar o conciliada
+ * comparte lo entregado con el ticket de su habitación, para que no se retire dos veces lo mismo (R29).
  */
 final class CupoHabitacion
 {
@@ -48,13 +53,44 @@ final class CupoHabitacion
 
     public static function de(Tarjeta $tarjeta): self
     {
-        $habitacion = $tarjeta->habitacionIcg();
-        $entregados = Consumo::query()->whereIn('tarjeta_linea_id', $tarjeta->lineas()->pluck('id'))
+        $habitacion = $tarjeta->esManual() ? null : $tarjeta->habitacionIcg();
+        $derechos = $tarjeta->esManual() ? self::derechosManuales($tarjeta) : ($habitacion?->derechos ?? collect());
+
+        // Tickets que comparten lo entregado: la habitación y sus contingencias.
+        $ids = collect([$tarjeta->id])
+            ->merge($tarjeta->tipo === Tarjeta::CONTINGENCIA && $tarjeta->conciliada_con_id ? [$tarjeta->conciliada_con_id] : [])
+            ->merge($tarjeta->esManual() ? [] : Tarjeta::where('conciliada_con_id', $tarjeta->id)->pluck('id'));
+
+        $entregados = Consumo::query()->whereIn('tarjeta_linea_id', TarjetaLinea::whereIn('tarjeta_id', $ids)->pluck('id'))
             ->where('estado_aprobacion', '!=', Consumo::RECHAZADO)
             ->selectRaw('DATE(entregado_en) AS dia, COUNT(*) AS n')->groupBy('dia')->pluck('n', 'dia')
             ->map(fn ($n) => (int) $n)->all();
 
-        return new self($habitacion, $habitacion?->derechos ?? collect(), $entregados);
+        return new self($habitacion, $derechos, $entregados);
+    }
+
+    /** Los desayunos de un ticket manual, con la forma de los derechos de una habitación. */
+    private static function derechosManuales(Tarjeta $tarjeta): Collection
+    {
+        $n = (int) $tarjeta->cantidad;
+        $desde = CarbonImmutable::parse($tarjeta->valido_desde->toDateString());
+        $hasta = CarbonImmutable::parse($tarjeta->valido_hasta->toDateString());
+
+        if ($n <= 0) {
+            return collect();
+        }
+
+        if ($tarjeta->modo_cantidad === Tarjeta::TOTAL) {
+            return collect([new Derecho(['origen' => Derecho::ADICIONAL, 'cantidad' => $n, 'desde' => $desde, 'hasta' => $hasta])]);
+        }
+
+        $dias = collect();
+
+        for ($d = $desde; $d->lte($hasta); $d = $d->addDay()) {
+            $dias->push(new Derecho(['origen' => Derecho::REGIMEN, 'cantidad' => $n, 'desde' => $d, 'hasta' => $d]));
+        }
+
+        return $dias;
     }
 
     /** Desayunos del régimen de ese día. */

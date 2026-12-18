@@ -142,3 +142,29 @@ document.querySelectorAll('[data-ver-clave]').forEach((boton) => {
         boton.textContent = mostrar ? 'Ocultar' : 'Ver';
     });
 });
+
+// Secciones que dependen de otro campo del formulario: data-mostrar-si="campo=VALOR1|VALOR2".
+// Lo oculto se deshabilita para que no se envíe ni bloquee la validación del navegador.
+const valorDe = (formulario, nombre) => {
+    const campos = [...formulario.querySelectorAll(`[name="${nombre}"]`)];
+    const marcado = campos.find((c) => (c.type === 'checkbox' || c.type === 'radio') ? c.checked : true);
+
+    return marcado ? marcado.value : '';
+};
+
+const aplicarCondiciones = (formulario) => {
+    formulario.querySelectorAll('[data-mostrar-si]').forEach((seccion) => {
+        const [nombre, valores] = seccion.dataset.mostrarSi.split('=');
+        const visible = valores.split('|').includes(valorDe(formulario, nombre));
+
+        seccion.hidden = !visible;
+        seccion.querySelectorAll('input, select, textarea').forEach((c) => { c.disabled = !visible; });
+    });
+};
+
+document.querySelectorAll('form').forEach((formulario) => {
+    if (formulario.querySelector('[data-mostrar-si]')) {
+        aplicarCondiciones(formulario);
+        formulario.addEventListener('change', () => aplicarCondiciones(formulario));
+    }
+});

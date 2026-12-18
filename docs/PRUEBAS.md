@@ -299,6 +299,26 @@ Cada fase de desarrollo de `docs/PLAN.md` se cierra cuando **todos** sus casos p
   - P2.5: los casos usan un check-in un día antes;
   - P3.3 y P4.1: las entregas usan un check-in un día antes.
 
+## P4.4 · Tickets manuales (rama `v0.1`, docs/PROPUESTA-FASE-4.4.md)
+| ID | Tipo | Caso | Resultado esperado | Estado |
+|---|---|---|---|---|
+| P4.4-01 | A | Recepción crea cortesía y contingencia; gerente crea cortesía e interno | Cada uno solo los tipos que le tocan; los demás roles reciben 403 | OK |
+| P4.4-02 | A | Datos obligatorios y validaciones | Sin beneficiario, vigencia pasada, cantidad 0, contingencia sin habitación u observación: rechazado con mensaje claro | OK |
+| P4.4-03 | A | Beneficiario nuevo y reusado | Se crea una vez; en el segundo ticket se elige de la lista; contacto cifrado y enmascarado | OK |
+| P4.4-04 | A | Entrega por correo, WhatsApp e impreso | Envíos con reintentos y desvío; impreso de 80 mm sin el nombre del beneficiario | OK |
+| P4.4-05 | A | Cupo por día en caja | N cada día; lo no usado no pasa al otro día; antes de la vigencia "Hoy no le corresponde" | OK |
+| P4.4-06 | A | Cupo total en caja | Lo usa en los días que quiera hasta agotarlo | OK |
+| P4.4-07 | A | Vencimiento | Pasado el cierre del último día vence, con lo no consumido | OK |
+| P4.4-08 | A | Contingencia con ICG en línea | No deja crearla si el ICG responde o si la habitación ya tiene su ticket | OK |
+| P4.4-09 | A | El ICG vuelve: conciliación manual | Queda por conciliar con aviso; al conciliar, el cupo de la habitación ese día descuenta lo entregado con la contingencia. Si la habitación no tiene desayunos en el ICG, se avisa | OK |
+| P4.4-10 | A | Conciliación automática al terminar el día | Nunca quedan dos tickets vivos para la habitación al día siguiente | OK |
+| P4.4-11 | A | Tableros por tipo | Desayunos y USD por tipo cuadran con el total | OK |
+| P4.4-12 | A | Buscar por beneficiario y anular | Se encuentra; la anulación la aprueba el gerente (no el administrador); el gerente también anula directo, con motivo | OK |
+| P4.4-13 | A | Auditoría | Quién, fecha y hora en crear, enviar, imprimir, conciliar y anular, sin contacto en claro | OK |
+| P4.4-14 | M | Jesús, en la réplica | Crea un ticket de cada tipo, lo entrega en caja y concilia una contingencia apagando y prendiendo el ICG | OK (Jesús, 2026-12-17) |
+
+Además: la planilla de contingencia del restaurante acepta los códigos de tickets manuales con su cupo.
+
 ## P4.2 · ICG y desayunos por habitación (rama `v0.1`, docs/PROPUESTA-FASE-4.2.md)
 | ID | Tipo | Caso | Resultado esperado | Estado |
 |---|---|---|---|---|

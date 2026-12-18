@@ -147,7 +147,7 @@ class Contingencias
 
         // Cupo de ese día con los desayunos de la habitación (V0.1 R11, Fase 4.3).
         $cupo = CupoHabitacion::de($tarjeta);
-        $tocaban = $tarjeta->linea === null ? 0 : $cupo->tocaban($dia);
+        $tocaban = ! $tarjeta->esManual() && $tarjeta->linea === null ? 0 : $cupo->tocaban($dia);
 
         if ($tocaban === 0) {
             return [EscaneoRechazado::SIN_DERECHO_HOY, 'Ese día no le tocaba desayuno.'];

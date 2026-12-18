@@ -57,6 +57,7 @@ class TableroRestauranteController extends Controller
             'periodo' => $tablero->periodo,
             'restaurante' => $tablero->restaurante,
             'resumen' => $tablero->resumen(),
+            'porTipo' => $tablero->porTipo(),
             'pendientes' => $tablero->contingenciasPendientes(),
         ];
     }

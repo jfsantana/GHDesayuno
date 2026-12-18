@@ -19,7 +19,12 @@ Horario del desayuno: {!! $datos['horario'] !!}
 @if ($datos['adicionales'] > 0)
 Desayunos adicionales: {!! $datos['adicionales'] !!}, para usar hasta la salida
 @endif
+@if (($datos['total'] ?? 0) > 0)
+Desayunos: {!! $datos['total'] !!} en total, para usar cualquier día de la vigencia
+@endif
+@if ($datos['por_dia'] > 0)
 El desayuno incluido no tomado en el día no se acumula.
+@endif
 @if ($datos['mensaje'])
 
 {!! $datos['mensaje'] !!}

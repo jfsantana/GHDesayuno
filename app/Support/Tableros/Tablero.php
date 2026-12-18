@@ -12,6 +12,7 @@ use App\Models\Restaurante;
 use App\Models\Tarjeta;
 use App\Support\Dinero;
 use App\Support\Tarjetas\Anulacion;
+use App\Support\Tarjetas\Conciliacion;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -115,6 +116,24 @@ class Tablero
         return (object) ['lineas' => (clone $q)->count(), 'desayunos' => (int) $q->sum('cantidad')];
     }
 
+    /**
+     * Desayunos, costo y precio por tipo de ticket (V0.1 R28, Fase 4.4). Suma lo mismo que el resumen:
+     * todos se pagan igual; solo se separan.
+     */
+    public function porTipo(): Collection
+    {
+        $datos = $this->consumos()->join('tarjeta_lineas as tl', 'tl.id', '=', 'c.tarjeta_linea_id')->join('tarjetas as t', 't.id', '=', 'tl.tarjeta_id')
+            ->selectRaw('t.tipo, COUNT(*) AS desayunos, COALESCE(SUM(c.costo_usd), 0) AS costo_usd, COALESCE(SUM(c.precio_venta_usd), 0) AS precio_usd')
+            ->groupBy('t.tipo')->get()->keyBy('tipo');
+
+        return collect(Tarjeta::TIPOS)->map(fn (string $nombre, string $tipo) => (object) [
+            'tipo' => $nombre,
+            'desayunos' => (int) ($datos[$tipo]->desayunos ?? 0),
+            'costo_usd' => (string) ($datos[$tipo]->costo_usd ?? '0.00'),
+            'precio_usd' => (string) ($datos[$tipo]->precio_usd ?? '0.00'),
+        ])->values();
+    }
+
     /** Tarjetas vencidas en la semana con desayunos sin usar, valorados al costo base en USD. */
     public function noConsumidos(): Collection
     {
@@ -122,7 +141,7 @@ class Tablero
             ->whereBetween('vencida_en', $this->periodo->rango())->where('desayunos_no_consumidos', '>', 0)
             ->orderBy('vencida_en')->get()
             ->map(fn (Tarjeta $t) => [
-                'reserva' => $t->reserva->num_reserva, 'vencida' => $t->vencida_en->format('d/m/Y'), 'desayunos' => $t->desayunos_no_consumidos,
+                'reserva' => $t->reserva?->num_reserva, 'tipo' => $t->nombreTipo(), 'vencida' => $t->vencida_en->format('d/m/Y'), 'desayunos' => $t->desayunos_no_consumidos,
                 'usd' => Dinero::decimal(Dinero::centavos($t->lineas->first()?->producto?->costo_base_usd ?? 0) * $t->desayunos_no_consumidos),
             ]);
     }
@@ -135,7 +154,7 @@ class Tablero
             ->groupByRaw('DATE(c.entregado_en)')->orderBy('dia');
     }
 
-    /** @return array{anuladas: Collection, sinDerecho: Collection} */
+    /** @return array{anuladas: Collection, sinDerecho: Collection, porConciliar: Collection} */
     public function alertas(): array
     {
         return [
@@ -143,6 +162,8 @@ class Tablero
                 ->whereBetween('anulada_en', $this->periodo->rango())->orderByDesc('anulada_en')->get(),
             'sinDerecho' => Tarjeta::with('reserva')->whereIn('estado', Tarjeta::ESTADOS_ACTIVOS)
                 ->whereHas('reserva', fn ($q) => $q->whereNotNull('alerta_cancelacion_en'))->orderBy('id')->get(),
+            // Contingencias cuya habitación ya tiene ticket y recepción aún no concilia (R29).
+            'porConciliar' => Conciliacion::pendientes(),
         ];
     }
 

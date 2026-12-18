@@ -87,4 +87,7 @@ interface IcgGateway
      * Devuelve los valores anteriores. Lanza ReservaInexistente si el ocupante no existe.
      */
     public function actualizarOcupante(string $numero, int $linea, int $orden, ?string $telefono, ?string $correo): ContactoAnterior;
+
+    /** Si el ICG responde ahora (V0.1 R24: la contingencia solo se crea con el ICG caído). */
+    public function responde(): bool;
 }

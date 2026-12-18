@@ -340,6 +340,11 @@ class IcgFalso implements IcgGateway
         return $tomadas;
     }
 
+    public function responde(): bool
+    {
+        return ! $this->caido;
+    }
+
     private function verificar(?string $numero = null): void
     {
         if ($this->caido || ($numero !== null && isset($this->fallan[$numero]))) {

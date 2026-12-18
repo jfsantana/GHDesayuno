@@ -48,7 +48,7 @@ class TicketsHabitacion
         $habitaciones = $ref->habitacionesIcg()->with('derechos')->get();
 
         // Habitaciones que ya no están en el ICG: su ticket se anula como si se hubiera cancelado.
-        foreach (Tarjeta::where('reserva_ref_id', $ref->id)->whereNotNull('linea')->whereIn('estado', Tarjeta::ESTADOS_ACTIVOS)->get() as $tarjeta) {
+        foreach (Tarjeta::where('reserva_ref_id', $ref->id)->where('tipo', Tarjeta::HABITACION)->whereNotNull('linea')->whereIn('estado', Tarjeta::ESTADOS_ACTIVOS)->get() as $tarjeta) {
             $hab = $habitaciones->firstWhere('linea', $tarjeta->linea);
 
             if ($cabeceraAnulada || ! $hab || in_array($hab->estado, [LineaReservaIcg::ANULADA, LineaReservaIcg::NO_SHOW], true)) {
@@ -99,6 +99,9 @@ class TicketsHabitacion
             }
         }
 
+        // Contingencias de estas habitaciones: quedan por conciliar con su ticket (R29).
+        app(Conciliacion::class)->marcar($ref);
+
         return $resumen;
     }
 
@@ -113,7 +116,7 @@ class TicketsHabitacion
         $hoyCerrado = now()->format('H:i') > $cierre;
         $vencidas = 0;
 
-        foreach (Tarjeta::whereNotNull('linea')->whereIn('estado', Tarjeta::ESTADOS_ACTIVOS)->get() as $tarjeta) {
+        foreach (Tarjeta::where('tipo', Tarjeta::HABITACION)->whereNotNull('linea')->whereIn('estado', Tarjeta::ESTADOS_ACTIVOS)->get() as $tarjeta) {
             $hab = $tarjeta->habitacionIcg();
 
             if (! $hab || $hab->estado !== LineaReservaIcg::CHECK_OUT) {
@@ -275,7 +278,7 @@ class TicketsHabitacion
     }
 
     /** @param  list<array{canal: string, destino: string, nombre: ?string}>  $destinos */
-    private function registrarEnvios(Tarjeta $tarjeta, array $destinos, string $tipo, ?User $usuario): void
+    public function registrarEnvios(Tarjeta $tarjeta, array $destinos, string $tipo, ?User $usuario): void
     {
         $ids = DB::transaction(function () use ($tarjeta, $destinos, $tipo, $usuario) {
             $ids = [];
@@ -303,7 +306,7 @@ class TicketsHabitacion
     }
 
     /** Código y token nuevos; si el código ya existe (muy improbable), se intenta otro. */
-    private function crearConCodigoUnico(array $datos): Tarjeta
+    public function crearConCodigoUnico(array $datos): Tarjeta
     {
         for ($intento = 1; ; $intento++) {
             $codigo = Tarjeta::nuevoCodigo();

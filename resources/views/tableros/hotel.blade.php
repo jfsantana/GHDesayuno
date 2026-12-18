@@ -14,7 +14,7 @@
         @include('tableros.cifra', ['titulo' => 'Diferencia (precio - costo)', 'valor' => 'USD '.$d($resumen->dif_usd)])
     </section>
 
-    @if ($alertas['anuladas']->isNotEmpty() || $alertas['sinDerecho']->isNotEmpty())
+    @if ($alertas['anuladas']->isNotEmpty() || $alertas['sinDerecho']->isNotEmpty() || $alertas['porConciliar']->isNotEmpty())
         <section class="space-y-2 rounded-2xl border-2 border-amber-500 bg-amber-50 p-4" aria-labelledby="alertas">
             <h2 id="alertas" class="text-lg font-extrabold text-amber-950">Alertas</h2>
             @if ($alertas['anuladas']->isNotEmpty())
@@ -30,6 +30,14 @@
                 <ul class="list-disc pl-6 text-sm font-semibold">
                     @foreach ($alertas['sinDerecho'] as $t)
                         <li>Reserva {{ $t->reserva->num_reserva }} · tarjeta <span class="font-mono">{{ $t->codigo }}</span> · avisado el {{ $t->reserva->alerta_cancelacion_en?->format('d/m/Y H:i') }}</li>
+                    @endforeach
+                </ul>
+            @endif
+            @if ($alertas['porConciliar']->isNotEmpty())
+                <p class="font-bold text-amber-950">Contingencias por conciliar (la habitación ya tiene su ticket): {{ $alertas['porConciliar']->count() }}</p>
+                <ul class="list-disc pl-6 text-sm font-semibold">
+                    @foreach ($alertas['porConciliar'] as $t)
+                        <li>Habitación {{ $t->habitacion }} · contingencia <span class="font-mono">{{ $t->codigo }}</span> → ticket <span class="font-mono">{{ $t->conciliadaCon?->codigo }}</span></li>
                     @endforeach
                 </ul>
             @endif
@@ -49,6 +57,22 @@
                 </tbody>
             </table>
         </div>
+    </section>
+
+    <section class="space-y-2" aria-labelledby="por-tipo">
+        <h2 id="por-tipo" class="text-lg font-extrabold">Por tipo de ticket</h2>
+        <div class="overflow-x-auto rounded-2xl border border-stone-200 bg-white">
+            <table class="reporte">
+                <thead><tr><th>Tipo</th><th class="n">Desayunos</th><th class="n">Costo USD</th><th class="n">Precio de referencia USD</th></tr></thead>
+                <tbody>
+                    @foreach ($porTipo as $p)
+                        <tr><td>{{ $p->tipo }}</td><td class="n">{{ $p->desayunos }}</td><td class="n">{{ $d($p->costo_usd) }}</td><td class="n">{{ $d($p->precio_usd) }}</td></tr>
+                    @endforeach
+                    <tr class="total"><td>Total de la semana</td><td class="n">{{ $porTipo->sum('desayunos') }}</td><td class="n">{{ $d(\App\Support\Dinero::sumar(...$porTipo->pluck('costo_usd')->all())) }}</td><td class="n">{{ $d(\App\Support\Dinero::sumar(...$porTipo->pluck('precio_usd')->all())) }}</td></tr>
+                </tbody>
+            </table>
+        </div>
+        <p class="text-sm font-semibold text-stone-600">Todos se pagan igual al restaurante; solo se separan para saber cuánto fue cortesía, contingencia o personal interno.</p>
     </section>
 
     <section class="space-y-2" aria-labelledby="cuadre">

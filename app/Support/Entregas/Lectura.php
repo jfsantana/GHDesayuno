@@ -41,7 +41,8 @@ final class Lectura
             'periodo' => $this->periodo,
             'tarjeta' => $this->tarjeta ? [
                 'codigo' => $this->tarjeta->codigo,
-                'titular' => $this->tarjeta->reserva?->nombre_titular,
+                'titular' => $this->tarjeta->titular(),
+                'tipo' => $this->tarjeta->nombreTipo(),
                 'estado' => $this->tarjeta->nombreEstado(),
                 'vigencia' => $this->tarjeta->valido_desde->format('d/m/Y').' al '.$this->tarjeta->valido_hasta->format('d/m/Y'),
             ] : null,

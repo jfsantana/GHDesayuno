@@ -138,7 +138,7 @@ Cada vez que se cambie un procedimiento hay que volver a correr `02_firma.sql`, 
   - `contacto($numero): ?ContactoIcg`
   - `actualizarContacto($numero, $telefono, $correo): ContactoAnterior`
   - `estados(array $numeros): array`
-  - v0.1: `noches`, `adicionales`, `ocupantes`, `camposLibres`, `modificadas`, `tomarCola` y `actualizarOcupante($numero, $linea, $orden, $telefono, $correo): ContactoAnterior` (4.3)
+  - v0.1: `noches`, `adicionales`, `ocupantes`, `camposLibres`, `modificadas`, `tomarCola` y `actualizarOcupante($numero, $linea, $orden, $telefono, $correo): ContactoAnterior` (4.3) y `responde(): bool` (4.4: un `SELECT 1` en la base puente, para permitir la contingencia solo con el ICG caído)
 - `ReservaIcg` (con sus habitaciones `LineaReservaIcg`) aplica la regla del desayuno:
   - `recibeComidas($dia)`, `motivoSinServicio($dia)`;
   - `personasConDerecho($dia)`, `desayunosDelDia($dia, $horaCierre)`, `vigencia()`, `habitaciones()`;
@@ -159,7 +159,7 @@ Cada vez que se cambie un procedimiento hay que volver a correr `02_firma.sql`, 
 - **Ticket por habitación (v0.1, Fase 4.3):**
   - Después de cada relectura, `App\Support\Tarjetas\TicketsHabitacion` crea, reenvía o anula los tickets de la reserva.
   - `CupoHabitacion` calcula lo que le toca a cada ticket en el día, a partir de los desayunos guardados: la caja ya no consulta el ICG al entregar.
-  - `php artisan tarjetas:vencer`, cada 15 minutos en producción, vence los tickets de las habitaciones con check-out pasado el cierre del día de salida. Reemplaza a `tarjetas:revisar-icg` de V0.
+  - `php artisan tarjetas:vencer`, cada 15 minutos en producción, vence los tickets de las habitaciones con check-out pasado el cierre del día de salida. Reemplaza a `tarjetas:revisar-icg` de V0. Desde la 4.4 también vence los tickets manuales pasado el cierre de su último día y concilia sola la contingencia que quedó por conciliar de un día anterior.
 
 ## Desarrollo local
 Instancia `DESKTOP-MVCGQ34\SQL_LOCAL_JSANTA`:

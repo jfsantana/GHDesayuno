@@ -26,7 +26,7 @@
 
             <div class="space-y-1" data-datos-tarjeta>
                 <p class="text-2xl font-extrabold" data-titular></p>
-                <p class="font-semibold text-stone-700">Tarjeta <span class="font-mono tracking-widest" data-codigo></span> · <span data-estado></span></p>
+                <p class="font-semibold text-stone-700"><span data-tipo></span> · <span class="font-mono tracking-widest" data-codigo></span> · <span data-estado></span></p>
                 <p class="text-sm font-semibold text-stone-600">Vigencia: <span data-vigencia></span></p>
                 <p class="text-sm font-semibold text-amber-800" data-ultima-lectura hidden>El ICG no respondió: se usa la última lectura guardada.</p>
             </div>

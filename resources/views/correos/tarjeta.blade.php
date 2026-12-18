@@ -30,7 +30,12 @@
         @if ($datos['adicionales'] > 0)
             <p style="margin:0;"><strong>Desayunos adicionales:</strong> {{ $datos['adicionales'] }}, para usar hasta la salida</p>
         @endif
-        <p style="margin:8px 0 0;color:#57534e;">El desayuno incluido no tomado en el día no se acumula.</p>
+        @if (($datos['total'] ?? 0) > 0)
+            <p style="margin:0;"><strong>Desayunos:</strong> {{ $datos['total'] }} en total, para usar cualquier día de la vigencia</p>
+        @endif
+        @if ($datos['por_dia'] > 0)
+            <p style="margin:8px 0 0;color:#57534e;">El desayuno incluido no tomado en el día no se acumula.</p>
+        @endif
         @if ($datos['mensaje'])
             <p style="margin:12px 0 0;">{!! nl2br(e($datos['mensaje'])) !!}</p>
         @endif

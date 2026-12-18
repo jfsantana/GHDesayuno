@@ -19,12 +19,17 @@ final class Menu
             ],
             User::GERENTE_HOTEL => [
                 ['texto' => 'Indicadores', 'ruta' => 'gerente.indicadores', 'activo' => 'gerente.indicadores*', 'icono' => 'panel'],
+                ['texto' => 'Tickets manuales', 'ruta' => 'gerente.manuales.index', 'activo' => 'gerente.manuales.*', 'icono' => 'qr'],
+                ['texto' => 'Beneficiarios', 'ruta' => 'gerente.beneficiarios.index', 'activo' => 'gerente.beneficiarios.*', 'icono' => 'equipo'],
+                ['texto' => 'Anulaciones', 'ruta' => 'gerente.anulaciones.index', 'activo' => 'gerente.anulaciones.*', 'icono' => 'alerta'],
             ],
             User::ADMIN_FINANCIERO => [
                 ['texto' => 'Indicadores', 'ruta' => 'financiero.indicadores', 'activo' => 'financiero.indicadores*', 'icono' => 'panel'],
             ],
             User::RECEPCIONISTA => [
                 ['texto' => 'Buscar ticket', 'ruta' => 'recepcion.tarjetas.index', 'activo' => 'recepcion.tarjetas.*', 'icono' => 'buscar'],
+                ['texto' => 'Tickets manuales', 'ruta' => 'recepcion.manuales.index', 'activo' => 'recepcion.manuales.*', 'icono' => 'qr'],
+                ['texto' => 'Beneficiarios', 'ruta' => 'recepcion.beneficiarios.index', 'activo' => 'recepcion.beneficiarios.*', 'icono' => 'equipo'],
             ],
             User::CAJERO_RESTAURANTE => [
                 ['texto' => 'Escáner', 'ruta' => 'caja.escaner', 'activo' => 'caja.escaner', 'icono' => 'qr'],
@@ -47,7 +52,7 @@ final class Menu
             ['texto' => 'Comidas', 'ruta' => 'admin.comidas.index', 'activo' => 'admin.comidas.*', 'icono' => 'producto'],
             ['texto' => 'Usuarios', 'ruta' => 'admin.usuarios.index', 'activo' => 'admin.usuarios.*', 'icono' => 'equipo'],
             ['texto' => 'Desayunos por habitación', 'ruta' => 'admin.desayunos.index', 'activo' => 'admin.desayunos.*', 'icono' => 'hotel'],
-            ['texto' => 'Tarjetas', 'ruta' => 'admin.tarjetas.index', 'activo' => 'admin.tarjetas.*', 'icono' => 'buscar'],
+            ['texto' => 'Tickets', 'ruta' => 'admin.tarjetas.index', 'activo' => 'admin.tarjetas.*', 'icono' => 'buscar'],
             ['texto' => 'Anulaciones', 'ruta' => 'admin.anulaciones.index', 'activo' => 'admin.anulaciones.*', 'icono' => 'alerta'],
             ['texto' => 'Contingencia', 'ruta' => 'admin.contingencia.index', 'activo' => 'admin.contingencia.*', 'icono' => 'ok'],
             ['texto' => 'Auditoría', 'ruta' => 'admin.auditoria.index', 'activo' => 'admin.auditoria.*', 'icono' => 'buscar'],

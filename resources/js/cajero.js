@@ -96,6 +96,7 @@ function iniciarCajero(raiz) {
         if (r.tarjeta) {
             $('[data-titular]').textContent = r.tarjeta.titular ?? '';
             $('[data-codigo]').textContent = r.tarjeta.codigo;
+            $('[data-tipo]').textContent = r.tarjeta.tipo ?? '';
             $('[data-estado]').textContent = r.tarjeta.estado;
             $('[data-vigencia]').textContent = r.tarjeta.vigencia;
         }

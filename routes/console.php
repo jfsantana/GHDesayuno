@@ -8,7 +8,9 @@ use App\Support\Enmascarar;
 use App\Support\Envios\ProcesadorEnvios;
 use App\Support\Icg\IcgGateway;
 use App\Support\Icg\IcgNoDisponible;
+use App\Support\Tarjetas\Conciliacion;
 use App\Support\Tarjetas\TicketsHabitacion;
+use App\Support\Tarjetas\TicketsManuales;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
@@ -89,9 +91,11 @@ Schedule::command('envios:procesar')->everyMinute()->withoutOverlapping(5)->envi
 | desayuno del día de salida. La creación, el reenvío y la anulación los hace la relectura del ICG (icg:sincronizar
 | e icg:cola). Solo en production, como los envíos (en local se corre a mano).
 */
-Artisan::command('tarjetas:vencer', function (TicketsHabitacion $tickets) {
-    $this->info('Tickets vencidos: '.$tickets->vencer().'.');
-})->purpose('Vence los tickets de las habitaciones que ya hicieron check-out');
+Artisan::command('tarjetas:vencer', function (TicketsHabitacion $tickets, TicketsManuales $manuales, Conciliacion $conciliacion) {
+    // Fase 4.4: también vence los manuales y concilia sola la contingencia que quedó por conciliar de un día anterior.
+    $conciliadas = $conciliacion->conciliarPendientes();
+    $this->info('Tickets vencidos: '.($tickets->vencer() + $manuales->vencer()).". Contingencias conciliadas: {$conciliadas}.");
+})->purpose('Vence los tickets terminados y concilia las contingencias pendientes');
 
 Schedule::command('tarjetas:vencer')->everyFifteenMinutes()->withoutOverlapping(10)->environments(['production']);
 

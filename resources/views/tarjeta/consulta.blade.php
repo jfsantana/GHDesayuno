@@ -6,7 +6,7 @@
         @php
             $nombres = [
                 \App\Models\Tarjeta::ACTIVA => 'Activa', \App\Models\Tarjeta::ANULACION_SOLICITADA => 'Activa',
-                \App\Models\Tarjeta::VENCIDA => 'Terminada', \App\Models\Tarjeta::ANULADA => 'Anulada', \App\Models\Tarjeta::CONSUMIDA => 'Terminada',
+                \App\Models\Tarjeta::VENCIDA => 'Terminada', \App\Models\Tarjeta::ANULADA => 'Anulada', \App\Models\Tarjeta::CONSUMIDA => 'Terminada', \App\Models\Tarjeta::CONCILIADA => 'Terminada',
             ];
         @endphp
 
@@ -33,19 +33,23 @@
                 @if ($estado->hoyCerrado)
                     <p class="text-center font-semibold text-amber-800">El desayuno de hoy ya cerró ({{ $hotel?->desayuno_cierre }}).</p>
                 @endif
-                @if ($estado->adicionalesHoy > 0)
+                @if ($estado->adicionalesHoy > 0 && ! $tarjeta->esManual())
                     <p class="text-center font-semibold text-stone-700">Incluye {{ $estado->adicionalesHoy }} {{ $estado->adicionalesHoy === 1 ? 'desayuno adicional' : 'desayunos adicionales' }}, para usar hasta la salida.</p>
                 @endif
             </section>
         @endif
 
         <section class="panel space-y-2" aria-labelledby="estadia">
-            <h2 id="estadia" class="text-lg font-extrabold">En su estadía</h2>
+            <h2 id="estadia" class="text-lg font-extrabold">{{ $tarjeta->esManual() ? 'En toda la vigencia' : 'En su estadía' }}</h2>
             <dl class="grid grid-cols-2 gap-2 text-center">
                 <div><dt class="text-sm font-bold text-stone-600">Entregados</dt><dd class="text-3xl font-extrabold">{{ $estado->entregadosEstadia }}</dd></div>
                 <div><dt class="text-sm font-bold text-stone-600">Pendientes</dt><dd class="text-3xl font-extrabold">{{ $estado->pendientesEstadia }}</dd></div>
             </dl>
-            <p class="text-center text-sm font-semibold text-stone-600">El desayuno incluido no tomado en el día no se acumula; los adicionales sí, hasta la salida.</p>
+            @if ($tarjeta->esManual())
+                <p class="text-center text-sm font-semibold text-stone-600">{{ $tarjeta->modo_cantidad === \App\Models\Tarjeta::TOTAL ? 'Puede usarlos cualquier día de la vigencia.' : 'Lo no tomado en el día no se acumula.' }}</p>
+            @else
+                <p class="text-center text-sm font-semibold text-stone-600">El desayuno incluido no tomado en el día no se acumula; los adicionales sí, hasta la salida.</p>
+            @endif
         </section>
 
         @if ($tarjeta->estaActiva() && $dias !== [])

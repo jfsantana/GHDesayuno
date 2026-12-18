@@ -1,20 +1,45 @@
-{{-- Buscar ticket (V0.1 R15 a R17): por reserva, habitación o código. Recepción y administración. --}}
+{{-- Buscar ticket (V0.1 R15 a R17, R28, R29): por reserva, habitación, código o beneficiario. Recepción y administración. --}}
 <x-layouts.app titulo="Buscar ticket">
-    <x-encabezado titulo="Buscar ticket" subtitulo="Por número de reserva, de habitación o por código del ticket" />
+    <x-encabezado titulo="Buscar ticket" subtitulo="Por número de reserva, de habitación, por código del ticket o por beneficiario de un ticket manual" />
+
+    @if ($porConciliar->isNotEmpty())
+        <section class="panel space-y-3 border-2 border-amber-500" aria-labelledby="por-conciliar">
+            <h2 id="por-conciliar" class="text-lg font-extrabold text-amber-950">Contingencias por conciliar</h2>
+            <p class="font-semibold text-stone-700">La habitación ya tiene su ticket del ICG. Lo entregado con la contingencia se descuenta de la habitación. Si no la concilias, el sistema lo hace solo al terminar el día.</p>
+            <ul class="divide-y divide-stone-200">
+                @foreach ($porConciliar as $c)
+                    <li class="flex flex-wrap items-center justify-between gap-2 py-2">
+                        <span class="font-semibold">Habitación {{ $c->habitacion }} · contingencia <span class="font-mono">{{ $c->codigo }}</span> → ticket <span class="font-mono">{{ $c->conciliadaCon?->codigo }}</span></span>
+                        @if ($ruta === 'recepcion.tarjetas')
+                            <form method="POST" action="{{ route('recepcion.tarjetas.conciliar', $c) }}">
+                                @csrf
+                                <button type="submit" class="btn btn-primario min-h-12 px-4">Conciliar</button>
+                            </form>
+                        @endif
+                    </li>
+                @endforeach
+            </ul>
+            @error('conciliar')<p role="alert" class="font-bold text-red-800">{{ $message }}</p>@enderror
+        </section>
+    @endif
+
+    @if (session('imprimir'))
+        <p class="panel"><a href="{{ session('imprimir') }}" target="_blank" rel="noopener" class="btn btn-secundario min-h-12 px-4">Imprimir el ticket recién creado (80 mm)</a></p>
+    @endif
 
     <section class="panel">
         <form method="POST" action="{{ route($ruta.'.buscar') }}" class="flex flex-col gap-3 sm:flex-row sm:items-end">
             @csrf
             <x-campo nombre="por" etiqueta="Buscar por">
                 <select id="por" name="por" class="campo min-h-12">
-                    @foreach (['habitacion' => 'Habitación', 'reserva' => 'Reserva', 'codigo' => 'Código del ticket'] as $valor => $texto)
+                    @foreach (['habitacion' => 'Habitación', 'reserva' => 'Reserva', 'codigo' => 'Código del ticket', 'beneficiario' => 'Beneficiario'] as $valor => $texto)
                         <option value="{{ $valor }}" @selected(old('por', $busqueda['por'] ?? 'habitacion') === $valor)>{{ $texto }}</option>
                     @endforeach
                 </select>
             </x-campo>
-            <x-campo nombre="termino" etiqueta="Número o código" class="flex-1" ayuda="Ej. 204, 12345 o ABC234">
-                <input id="termino" name="termino" maxlength="12" required autocomplete="off" autocapitalize="characters"
-                       value="{{ old('termino', $busqueda['termino'] ?? '') }}" class="campo text-xl font-bold uppercase" @error('termino') aria-invalid="true" @enderror>
+            <x-campo nombre="termino" etiqueta="Número, código o nombre" class="flex-1" ayuda="Ej. 204, 12345, ABC234 o parte del nombre del beneficiario">
+                <input id="termino" name="termino" maxlength="150" required autocomplete="off"
+                       value="{{ old('termino', $busqueda['termino'] ?? '') }}" class="campo text-xl font-bold" @error('termino') aria-invalid="true" @enderror>
             </x-campo>
             <button type="submit" class="btn btn-primario min-h-12">Buscar</button>
         </form>
@@ -30,30 +55,54 @@
             <section class="panel space-y-4" aria-labelledby="tarjeta-{{ $tarjeta->id }}">
                 <div class="flex flex-wrap items-start justify-between gap-3">
                     <div>
-                        <p class="text-sm font-bold text-stone-600">Reserva {{ $tarjeta->reserva->num_reserva }}</p>
-                        <h2 id="tarjeta-{{ $tarjeta->id }}" class="text-2xl font-extrabold">
-                            {{ $tarjeta->habitacion ? 'Habitación '.$tarjeta->habitacion : 'Sin habitación' }}
-                            · <span class="font-mono tracking-widest">{{ $tarjeta->codigo }}</span>
-                        </h2>
-                        <p class="text-sm font-semibold text-stone-600">
-                            Creado el {{ $tarjeta->emitida_en?->format('d/m/Y H:i') }} · {{ $tarjeta->origen === \App\Models\Tarjeta::ICG ? 'automático desde el ICG' : 'V0 (recepción)' }}
-                            · vigente del {{ $tarjeta->valido_desde->format('d/m/Y') }} al {{ $tarjeta->valido_hasta->format('d/m/Y') }}
-                        </p>
+                        @if ($tarjeta->esManual())
+                            <p class="text-sm font-bold text-stone-600">{{ $tarjeta->nombreTipo() }} · {{ $tarjeta->beneficiario?->nombre }}</p>
+                            <h2 id="tarjeta-{{ $tarjeta->id }}" class="text-2xl font-extrabold">
+                                {{ $tarjeta->habitacion ? 'Habitación '.$tarjeta->habitacion.' · ' : '' }}<span class="font-mono tracking-widest">{{ $tarjeta->codigo }}</span>
+                            </h2>
+                            <p class="text-sm font-semibold text-stone-600">
+                                Creado el {{ $tarjeta->emitida_en?->format('d/m/Y H:i') }} por {{ $tarjeta->emisor?->name }}
+                                · {{ $tarjeta->cantidad }} {{ $tarjeta->modo_cantidad === \App\Models\Tarjeta::POR_DIA ? 'por día' : 'en total' }}
+                                · vigente del {{ $tarjeta->valido_desde->format('d/m/Y') }} al {{ $tarjeta->valido_hasta->format('d/m/Y') }}
+                            </p>
+                            @if ($tarjeta->observacion)
+                                <p class="text-sm font-semibold text-stone-700">Observación: {{ $tarjeta->observacion }}</p>
+                            @endif
+                        @else
+                            <p class="text-sm font-bold text-stone-600">Reserva {{ $tarjeta->reserva?->num_reserva }}</p>
+                            <h2 id="tarjeta-{{ $tarjeta->id }}" class="text-2xl font-extrabold">
+                                {{ $tarjeta->habitacion ? 'Habitación '.$tarjeta->habitacion : 'Sin habitación' }}
+                                · <span class="font-mono tracking-widest">{{ $tarjeta->codigo }}</span>
+                            </h2>
+                            <p class="text-sm font-semibold text-stone-600">
+                                Creado el {{ $tarjeta->emitida_en?->format('d/m/Y H:i') }} · {{ $tarjeta->origen === \App\Models\Tarjeta::ICG ? 'automático desde el ICG' : 'V0 (recepción)' }}
+                                · vigente del {{ $tarjeta->valido_desde->format('d/m/Y') }} al {{ $tarjeta->valido_hasta->format('d/m/Y') }}
+                            </p>
+                        @endif
                     </div>
                     <x-estado :activo="$tarjeta->estado === \App\Models\Tarjeta::ACTIVA" :si="$tarjeta->nombreEstado()" :no="$tarjeta->nombreEstado()" />
                 </div>
 
-                @if ($tarjeta->estaActiva() && $tarjeta->reserva->alerta_cancelacion_en)
+                @if ($tarjeta->estaActiva() && $tarjeta->reserva?->alerta_cancelacion_en && ! $tarjeta->esManual())
                     <p role="alert" class="rounded-2xl border-2 border-amber-500 bg-amber-100 p-3 font-bold text-amber-950">
                         Aviso del ICG del {{ $tarjeta->reserva->alerta_cancelacion_en->format('d/m/Y H:i') }}: la reserva cambió y ya no da desayuno. Revisa la reserva.
                     </p>
+                @endif
+                @if ($tarjeta->porConciliar())
+                    <p role="alert" class="rounded-2xl border-2 border-amber-500 bg-amber-100 p-3 font-bold text-amber-950">
+                        Por conciliar: la habitación ya tiene su ticket {{ $tarjeta->conciliadaCon?->codigo }}. Lo entregado con esta contingencia se descuenta de la habitación.
+                    </p>
+                @elseif ($tarjeta->estado === \App\Models\Tarjeta::CONCILIADA)
+                    <p class="font-semibold text-stone-700">Conciliada el {{ $tarjeta->conciliada_en?->format('d/m/Y H:i') }} con el ticket {{ $tarjeta->conciliadaCon?->codigo }}{{ $tarjeta->conciliada_por ? '' : ' (automática, al terminar el día)' }}.</p>
+                @elseif (\App\Support\Tarjetas\Conciliacion::habitacionSinDesayunos($tarjeta))
+                    <p role="alert" class="rounded-2xl border-2 border-amber-500 bg-amber-100 p-3 font-bold text-amber-950">La habitación no tiene desayunos en el ICG.</p>
                 @endif
                 @if ($tarjeta->motivo_anulacion)
                     <p class="font-semibold text-stone-700">Motivo de la anulación: {{ $tarjeta->motivo_anulacion }}</p>
                 @endif
 
                 <dl class="grid grid-cols-2 gap-2 text-center sm:grid-cols-5">
-                    <div><dt class="text-xs font-bold text-stone-600">Hoy le corresponden</dt><dd class="text-2xl font-extrabold">{{ $estado->hoy }}</dd></div>
+                    <div><dt class="text-xs font-bold text-stone-600">{{ $tarjeta->modo_cantidad === \App\Models\Tarjeta::TOTAL ? 'Puede usar hoy' : 'Hoy le corresponden' }}</dt><dd class="text-2xl font-extrabold">{{ $estado->hoy }}</dd></div>
                     <div><dt class="text-xs font-bold text-stone-600">Entregados hoy</dt><dd class="text-2xl font-extrabold">{{ $estado->entregadosHoy }}</dd></div>
                     <div><dt class="text-xs font-bold text-stone-600">Pendientes hoy</dt><dd class="text-2xl font-extrabold">{{ $estado->pendientesHoy }}</dd></div>
                     <div><dt class="text-xs font-bold text-stone-600">Entregados en la estadía</dt><dd class="text-2xl font-extrabold">{{ $estado->entregadosEstadia }}</dd></div>
@@ -138,9 +187,9 @@
                     <div class="flex flex-wrap gap-2">
                         <form method="POST" action="{{ route($ruta.'.reenviar', $tarjeta) }}">
                             @csrf
-                            <button type="submit" class="btn btn-primario min-h-12 px-4">Reenviar a todos los ocupantes</button>
+                            <button type="submit" class="btn btn-primario min-h-12 px-4">{{ $tarjeta->esManual() ? 'Reenviar al beneficiario' : 'Reenviar a todos los ocupantes' }}</button>
                         </form>
-                        @if ($tarjeta->linea !== null)
+                        @if ($tarjeta->linea !== null || $tarjeta->esManual())
                             <a href="{{ route($ruta.'.imprimir', $tarjeta) }}" target="_blank" rel="noopener" class="btn btn-secundario min-h-12 px-4">Imprimir (80 mm)</a>
                         @endif
                     </div>
@@ -150,14 +199,14 @@
                         <summary class="cursor-pointer text-lg font-extrabold text-red-800">Solicitar anulación</summary>
                         <form method="POST" action="{{ route($ruta.'.anular', $tarjeta) }}" class="mt-4 space-y-4">
                             @csrf
-                            <x-campo nombre="motivo" etiqueta="Motivo" ayuda="Lo verá el administrador, que aprueba o rechaza la anulación.">
+                            <x-campo nombre="motivo" etiqueta="Motivo" ayuda="Lo verá {{ $tarjeta->esManual() ? 'el gerente' : 'el administrador' }}, que aprueba o rechaza la anulación.">
                                 <textarea id="motivo" name="motivo" rows="3" minlength="10" maxlength="500" required class="campo" @error('motivo') aria-invalid="true" @enderror>{{ old('motivo') }}</textarea>
                             </x-campo>
                             <button type="submit" class="btn btn-peligro min-h-12 w-full">Solicitar anulación</button>
                         </form>
                     </details>
                 @elseif ($tarjeta->estado === \App\Models\Tarjeta::ANULACION_SOLICITADA)
-                    <p class="font-semibold text-amber-800">Anulación solicitada el {{ $tarjeta->anulacion_solicitada_en?->format('d/m/Y H:i') }}: espera la decisión del administrador.</p>
+                    <p class="font-semibold text-amber-800">Anulación solicitada el {{ $tarjeta->anulacion_solicitada_en?->format('d/m/Y H:i') }}: espera la decisión {{ $tarjeta->esManual() ? 'del gerente' : 'del administrador' }}.</p>
                 @endif
             </section>
         @endforeach

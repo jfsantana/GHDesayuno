@@ -59,7 +59,7 @@ class Entrega
 
         return DB::transaction(function () use ($tarjeta, $hoy, $hotel, $restaurante, $cantidad, $operaciones, $codigo, $cajero) {
             // Bloqueo de la tarjeta: dos cajeros a la vez nunca entregan de más (P2.4-08).
-            $tarjeta = Tarjeta::with(['reserva', 'lineas.producto'])->whereKey($tarjeta->id)->lockForUpdate()->firstOrFail();
+            $tarjeta = Tarjeta::with(['reserva', 'beneficiario', 'lineas.producto'])->whereKey($tarjeta->id)->lockForUpdate()->firstOrFail();
 
             if ($repetida = $this->yaRegistrada($tarjeta, $operaciones)) {
                 return $repetida;
@@ -104,12 +104,12 @@ class Entrega
         $texto = trim($leido);
 
         if (preg_match('~/t/([a-f0-9]{48})/?(?:[?#].*)?$~i', $texto, $m) || preg_match('/^([a-f0-9]{48})$/i', $texto, $m)) {
-            return Tarjeta::with('reserva')->where('token_qr', strtolower($m[1]))->first();
+            return Tarjeta::with(['reserva', 'beneficiario'])->where('token_qr', strtolower($m[1]))->first();
         }
 
         $codigo = Str::upper(preg_replace('/[\s-]+/', '', $texto));
 
-        return preg_match('/^['.Tarjeta::ALFABETO_CODIGO.']{6}$/', $codigo) ? Tarjeta::with('reserva')->where('codigo', $codigo)->first() : null;
+        return preg_match('/^['.Tarjeta::ALFABETO_CODIGO.']{6}$/', $codigo) ? Tarjeta::with(['reserva', 'beneficiario'])->where('codigo', $codigo)->first() : null;
     }
 
     /**
@@ -127,8 +127,14 @@ class Entrega
             return [EscaneoRechazado::ANULADO, 'Tarjeta anulada: no se entrega.'];
         }
 
-        if (! $tarjeta->estaActiva() || $tarjeta->linea === null || $hoy->gt($tarjeta->valido_hasta)) {
-            return [EscaneoRechazado::VENCIDO, 'Tarjeta vencida: la estadía terminó.'];
+        if ($tarjeta->estado === Tarjeta::CONCILIADA) {
+            return [EscaneoRechazado::VENCIDO, 'Ticket de contingencia conciliado: use el ticket de la habitación.'];
+        }
+
+        $sinHabitacion = ! $tarjeta->esManual() && $tarjeta->linea === null;
+
+        if (! $tarjeta->estaActiva() || $sinHabitacion || $hoy->gt($tarjeta->valido_hasta)) {
+            return [EscaneoRechazado::VENCIDO, $tarjeta->esManual() ? 'Ticket vencido: terminó su vigencia.' : 'Tarjeta vencida: la estadía terminó.'];
         }
 
         if ($tarjeta->estado === Tarjeta::ANULACION_SOLICITADA) {
@@ -137,6 +143,12 @@ class Entrega
 
         if ($hotel && ! $hotel->desayunoAbierto(now())) {
             return [EscaneoRechazado::FUERA_DE_HORARIO, 'Fuera del horario del desayuno ('.$hotel->horarioDesayuno().').'];
+        }
+
+        if ($estado->hoy === 0 && $tarjeta->esManual()) {
+            return [EscaneoRechazado::SIN_DERECHO_HOY, $hoy->lt($tarjeta->valido_desde)
+                ? 'Hoy no le corresponde: el ticket vale desde el '.$tarjeta->valido_desde->format('d/m/Y').'.'
+                : 'Ya usó todos los desayunos de este ticket.'];
         }
 
         if ($estado->hoy === 0) {
