@@ -102,8 +102,8 @@ Válido: un correo con formato correcto, y un teléfono de al menos 7 dígitos. 
 | `sp_gh_tasa` | `@moneda, @fecha` | `fecha, tasa`: la cotización del dólar de ese día o la última anterior |
 | `sp_gh_noches` (v0.1) | `@idhotel, @serie, @idreserva` | Una fila por habitación y día de `HRESERVASLIN`, sin las anuladas: `linea, fecha, cod_regimen, regimen, con_desayuno, adultos, ninos, bebes`. Incluye la fila del día de salida, que Laravel descarta |
 | `sp_gh_adicionales` (v0.1) | `@idhotel, @serie, @idreserva, @articulos` (códigos separados por comas) | Cargos tipo `A` de `HRESERVASCARGOS` con esos artículos: `linea, fecha, articulo, descripcion, unidades` |
-| `sp_gh_ocupantes` (v0.1) | `@idhotel, @serie, @idreserva` | `linea, orden, nombre, adulto, telefono, correo` de `HOCUPANTESRESERVA` (se usa desde la 4.3) |
-| `sp_gh_campos_libres` (v0.1) | `@idhotel, @serie, @idreserva` | Todos los campos de `RESERVACAMPOSLIBRES` (se usa en la 4.5) |
+| `sp_gh_ocupantes` (v0.1) | `@idhotel, @serie, @idreserva` | `linea, orden, nombre, adulto, telefono, correo` de `HOCUPANTESRESERVA` (se usa desde la 4.3; en la 4.5 también en la caja, solo los nombres) |
+| `sp_gh_campos_libres` (v0.1) | `@idhotel, @serie, @idreserva` | Todos los campos de `RESERVACAMPOSLIBRES` (se usa en la 4.5: carta blanca al leer en la caja, sin guardar nada) |
 | `sp_gh_modificadas` (v0.1) | `@idhotel, @serie, @desde, @salida_desde` | `num_reserva, modificado` de las reservas con salida desde `@salida_desde`: sin `@desde`, las no anuladas; con `@desde`, las de `MODIFICADO >= @desde` |
 | `sp_gh_actualizar_ocupante` (v0.1, 4.3) | `@idhotel, @serie, @idreserva, @idlinea, @orden, @telefono, @correo` | `telefono_antes, correo_antes`. Corrige el teléfono y/o el correo de un ocupante en `HOCUPANTESRESERVA`; un parámetro nulo no cambia el campo. Si el ocupante no existe, error 50002 |
 | `sp_gh_cola_tomar` (v0.1) | `@idhotel, @serie, @max` | Toma y borra hasta `@max` reservas de la cola `GH_DESAYUNOS_COLA` (aviso inmediato); nada si la cola no está instalada |

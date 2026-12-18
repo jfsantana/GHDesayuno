@@ -26,16 +26,22 @@ class Entrega
         $tarjeta = $this->buscar($leido);
 
         if (! $tarjeta) {
-            return $this->rechazar(EscaneoRechazado::INEXISTENTE, 'No existe ninguna tarjeta con ese código.', $leido, null, $cajero);
+            $habitacion = self::habitacionEscrita($leido);
+
+            return $this->rechazar(EscaneoRechazado::INEXISTENTE, $habitacion !== null
+                ? "La habitación {$habitacion} no tiene ticket activo."
+                : 'No existe ninguna tarjeta con ese código.', $leido, null, $cajero, deLectura: true);
         }
 
         $estado = EstadoDelDia::de($tarjeta, CarbonImmutable::today());
+        // Reserva, ocupantes y carta blanca (R21, R22): también en un rechazo, porque el aviso VIP importa más si está agotado.
+        $info = app(InfoHabitacion::class)->de($tarjeta);
 
         if ($rechazo = $this->rechazo($tarjeta, $estado)) {
-            return $this->rechazar($rechazo[0], $rechazo[1], $leido, $tarjeta, $cajero, $estado);
+            return $this->rechazar($rechazo[0], $rechazo[1], $leido, $tarjeta, $cajero, $estado, $info, true);
         }
 
-        return new Lectura(null, $estado->pendientesHoy === 1 ? 'Le queda 1 desayuno hoy.' : "Le quedan {$estado->pendientesHoy} desayunos hoy.", $tarjeta, $estado);
+        return new Lectura(null, $estado->pendientesHoy === 1 ? 'Le queda 1 desayuno hoy.' : "Le quedan {$estado->pendientesHoy} desayunos hoy.", $tarjeta, $estado, habitacion: $info, deLectura: true);
     }
 
     /** Entrega $cantidad desayunos. Si la misma $operacion ya se registró, no repite nada. Solo USD (V0.1 R30). */
@@ -107,6 +113,13 @@ class Entrega
             return Tarjeta::with(['reserva', 'beneficiario'])->where('token_qr', strtolower($m[1]))->first();
         }
 
+        // Número de habitación (V0.1 R20): el ticket del ICG; si no hay, una contingencia activa de esa habitación.
+        if (($habitacion = self::habitacionEscrita($texto)) !== null) {
+            return Tarjeta::with(['reserva', 'beneficiario'])->where('habitacion', $habitacion)->whereIn('estado', Tarjeta::ESTADOS_ACTIVOS)
+                ->whereIn('tipo', [Tarjeta::HABITACION, Tarjeta::CONTINGENCIA])
+                ->orderByRaw('tipo = ? DESC', [Tarjeta::HABITACION])->orderByDesc('id')->first();
+        }
+
         $codigo = Str::upper(preg_replace('/[\s-]+/', '', $texto));
 
         return preg_match('/^['.Tarjeta::ALFABETO_CODIGO.']{6}$/', $codigo) ? Tarjeta::with(['reserva', 'beneficiario'])->where('codigo', $codigo)->first() : null;
@@ -164,14 +177,22 @@ class Entrega
         return null;
     }
 
-    private function rechazar(string $motivo, string $mensaje, string $leido, ?Tarjeta $tarjeta, User $cajero, ?EstadoDelDia $estado = null): Lectura
+    /** De 1 a 5 dígitos es un número de habitación; el código tiene 6 caracteres. */
+    public static function habitacionEscrita(string $leido): ?int
+    {
+        $texto = preg_replace('/\s+/', '', $leido);
+
+        return preg_match('/^\d{1,5}$/', $texto) && (int) $texto > 0 ? (int) $texto : null;
+    }
+
+    private function rechazar(string $motivo, string $mensaje, string $leido, ?Tarjeta $tarjeta, User $cajero, ?EstadoDelDia $estado = null, ?array $info = null, bool $deLectura = false): Lectura
     {
         EscaneoRechazado::create([
             'codigo_leido' => mb_substr(trim($leido), 0, 100), 'motivo' => $motivo, 'tarjeta_id' => $tarjeta?->id,
             'restaurante_id' => $cajero->restaurante_id, 'usuario_id' => $cajero->id, 'momento' => now(),
         ]);
 
-        return new Lectura($motivo, $mensaje, $tarjeta, $estado);
+        return new Lectura($motivo, $mensaje, $tarjeta, $estado, habitacion: $info, deLectura: $deLectura);
     }
 
     /** Si la operación ya se registró, lo mismo que se respondió entonces (P2.4-07). */

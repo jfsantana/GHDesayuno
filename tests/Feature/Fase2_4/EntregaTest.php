@@ -193,14 +193,18 @@ class EntregaTest extends TestCase
         $this->assertSame([$this->usuario()->restaurante_id => 2, $otro->id => 1], Consumo::selectRaw('restaurante_id, count(*) n')->groupBy('restaurante_id')->pluck('n', 'restaurante_id')->map(fn ($n) => (int) $n)->all());
     }
 
-    public function test_p2_4_10_el_cajero_no_ve_reserva_contacto_ni_montos(): void
+    /** V0.1 R21 (Fase 4.5): la lectura sí trae la reserva y los ocupantes; nunca contacto ni montos. */
+    public function test_p2_4_10_el_cajero_no_ve_contacto_ni_montos(): void
     {
         $tarjeta = $this->tarjeta();
+        $lectura = $this->leer($tarjeta->codigo)->assertJsonPath('habitacion.reserva', '3001');
+        $entrega = $this->entregar($tarjeta);
+        $this->assertStringNotContainsString('3001', $entrega->getContent(), 'La entrega no vuelve a mostrar la reserva.');
 
-        foreach ([$this->leer($tarjeta->codigo), $this->entregar($tarjeta)] as $respuesta) {
+        foreach ([$lectura, $entrega] as $respuesta) {
             $texto = $respuesta->getContent();
             $respuesta->assertJsonPath('tarjeta.titular', 'Huésped de Prueba');
-            foreach (['3001', 'num_reserva', '@', 'telefono', 'correo', 'costo', 'precio', 'tasa', '939', '8453', '12.00'] as $prohibido) {
+            foreach (['num_reserva', '@', 'telefono', 'correo', 'costo', 'precio', 'tasa', '939', '8453', '12.00'] as $prohibido) {
                 $this->assertStringNotContainsString($prohibido, $texto, "La respuesta no debe incluir «{$prohibido}».");
             }
         }

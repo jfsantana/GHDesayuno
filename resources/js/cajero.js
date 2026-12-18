@@ -31,6 +31,11 @@ function iniciarCajero(raiz) {
 
         const codigo = limpio.replace(/[\s-]+/g, '').toUpperCase();
 
+        // Número de habitación (V0.1 R20): de 1 a 5 dígitos.
+        if (/^\d{1,5}$/.test(codigo) && Number(codigo) > 0) {
+            return codigo;
+        }
+
         return patronCodigo.test(codigo) ? codigo : null;
     };
 
@@ -106,6 +111,14 @@ function iniciarCajero(raiz) {
             $('[data-entregados]').textContent = r.hoy.entregados;
             $('[data-quedan]').textContent = r.hoy.quedan;
             $('[data-ultima-lectura]').hidden = !r.hoy.ultima_lectura;
+            const adicionales = $('[data-adicionales]');
+            adicionales.hidden = !(r.hoy.adicionales > 0);
+            adicionales.textContent = r.hoy.adicionales === 1 ? 'Incluye 1 desayuno adicional.' : `Incluye ${r.hoy.adicionales} desayunos adicionales.`;
+        }
+
+        // Reserva, ocupantes y carta blanca: solo vienen en la lectura; tras entregar se conserva lo leído.
+        if ('habitacion' in r) {
+            pintarHabitacion(r.habitacion);
         }
 
         tarjeta = r.tarjeta?.codigo ?? null;
@@ -114,6 +127,27 @@ function iniciarCajero(raiz) {
         cantidad.max = String(Math.max(1, quedan));
         cantidad.value = '1';
         vista('tarjeta');
+    }
+
+    function pintarHabitacion(info) {
+        const reserva = $('[data-reserva]');
+        const lista = $('[data-ocupantes]');
+        const vip = $('[data-vip]');
+
+        reserva.hidden = !info;
+        reserva.textContent = info ? `Reserva ${info.reserva}${info.habitacion ? ` · Habitación ${info.habitacion}` : ''}` : '';
+        lista.replaceChildren(...(info?.ocupantes ?? []).map((o) => {
+            const item = document.createElement('li');
+            item.textContent = `${o.nombre} (${o.adulto ? 'adulto' : 'niño'})`;
+
+            return item;
+        }));
+        lista.hidden = !(info?.ocupantes?.length);
+        $('[data-sin-icg]').hidden = !info?.sin_icg;
+        vip.hidden = !info?.carta_blanca;
+        $('[data-vip-limite]').textContent = info?.carta_blanca
+            ? (info.carta_blanca.limite_usd ? `Límite: USD ${info.carta_blanca.limite_usd}` : 'Sin límite indicado en el ICG.')
+            : '';
     }
 
     async function leer(leido) {
@@ -204,7 +238,7 @@ function iniciarCajero(raiz) {
         const leido = extraer(manual.value);
 
         if (!leido) {
-            mostrarError('Escribe el código de 6 caracteres de la tarjeta.');
+            mostrarError('Escribe el código de 6 caracteres de la tarjeta o el número de habitación.');
 
             return;
         }

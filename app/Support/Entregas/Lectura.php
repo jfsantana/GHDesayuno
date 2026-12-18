@@ -6,8 +6,8 @@ use App\Models\Tarjeta;
 use App\Support\Tarjetas\EstadoDelDia;
 
 /**
- * Lo que ve el cajero al leer o entregar. Nunca lleva número de reserva, teléfono, correo ni
- * montos (CLAUDE.md regla 7e, P2.4-10).
+ * Lo que ve el cajero al leer o entregar. Nunca lleva teléfono, correo ni montos (P2.4-10).
+ * Desde la v0.1 (R21, Fase 4.5) sí lleva la reserva, la habitación y los nombres de los ocupantes.
  */
 final class Lectura
 {
@@ -18,6 +18,8 @@ final class Lectura
         public readonly ?EstadoDelDia $estado = null,
         public readonly int $entregados = 0,
         public readonly ?string $periodo = null,
+        public readonly ?array $habitacion = null,
+        public readonly bool $deLectura = false,
     ) {}
 
     public function aceptada(): bool
@@ -32,7 +34,7 @@ final class Lectura
 
     public function aArreglo(): array
     {
-        return [
+        $arreglo = [
             'ok' => true,
             'resultado' => $this->motivo ?? 'ACEPTADO',
             'mensaje' => $this->mensaje,
@@ -51,7 +53,15 @@ final class Lectura
                 'entregados' => $this->estado->entregadosHoy,
                 'quedan' => $this->estado->pendientesHoy,
                 'ultima_lectura' => $this->estado->deFoto,
+                'adicionales' => $this->estado->adicionalesHoy,
             ] : null,
         ];
+
+        // Solo en la lectura: la entrega no vuelve a consultar el ICG (la pantalla conserva lo leído).
+        if ($this->deLectura) {
+            $arreglo['habitacion'] = $this->habitacion;
+        }
+
+        return $arreglo;
     }
 }

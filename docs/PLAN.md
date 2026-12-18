@@ -179,7 +179,7 @@ Cambios acordados en la presentación al hotel. Reglas y fases en `docs/V0.1-ALC
 - [x] 4.2 ICG y derechos: procedimientos nuevos, derechos por habitación y día, revisión periódica (2 min) y aviso inmediato por cola con disparador (10 s). Cerrada el 2026-12-17, etiqueta `v0.1-fase-4.2` (`pruebas/fase-4.2/`).
 - [x] 4.3 Ticket por habitación: creación automática, envío a ocupantes, recepción por reserva o habitación. Cerrada el 2026-12-17, etiqueta `v0.1-fase-4.3` (`pruebas/fase-4.3/`).
 - [x] 4.4 Tickets manuales: cortesía, contingencia y personal interno. Cerrada el 2026-12-17, etiqueta `v0.1-fase-4.4` (`pruebas/fase-4.4/`).
-- [ ] 4.5 Restaurante: búsqueda por habitación, ocupantes y carta blanca.
+- [x] 4.5 Restaurante: búsqueda por habitación, ocupantes y carta blanca. Cerrada el 2026-12-17 sin prueba manual (pedido de Jesús), etiqueta `v0.1-fase-4.5` (`pruebas/fase-4.5/`).
 - [ ] 4.6 Cierre financiero: cierre de pago por restaurante, tasa acordada, reverso, ajustes, reportes y tableros en USD.
 
 ## Pendiente de aprobación (no implementar)

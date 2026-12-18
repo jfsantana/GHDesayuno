@@ -299,6 +299,23 @@ Cada fase de desarrollo de `docs/PLAN.md` se cierra cuando **todos** sus casos p
   - P2.5: los casos usan un check-in un día antes;
   - P3.3 y P4.1: las entregas usan un check-in un día antes.
 
+## P4.5 · Restaurante (rama `v0.1`, docs/PROPUESTA-FASE-4.5.md)
+Sin prueba manual, por pedido de Jesús (solo 4.5 y 4.6).
+
+| ID | Tipo | Caso | Resultado esperado | Estado |
+|---|---|---|---|---|
+| P4.5-01 | A | Buscar por número de habitación en la caja | Encuentra el ticket activo y entrega igual que con el QR | OK |
+| P4.5-02 | A | Habitación sin ticket | "La habitación N no tiene ticket activo", registrado como INEXISTENTE | OK |
+| P4.5-03 | A | Contingencia y ticket del ICG en la misma habitación | Sin ticket del ICG toma la contingencia; con los dos, el del ICG | OK |
+| P4.5-04 | A | Reserva y ocupantes en la caja | Reserva, habitación y nombres (adulto o niño), sin teléfono, correo ni montos | OK |
+| P4.5-05 | A | Carta blanca | Aviso VIP con el límite en USD si el campo configurado coincide | OK |
+| P4.5-06 | A | Carta blanca con el ticket agotado | El aviso sale igual; la entrega no vuelve a consultar el ICG | OK |
+| P4.5-07 | A | ICG caído | Se entrega igual, sin ocupantes ni carta blanca, con aviso | OK |
+| P4.5-08 | A | Configuración de carta blanca | El límite arranca con LIMITE_CARTA; campos y límite configurables | OK |
+| P4.5-09 | A | Pantalla del cajero | Acepta código o número de habitación y tiene el aviso VIP | OK |
+
+**Prueba de V0 que cambia:** P2.4-10 ahora acepta la reserva en la lectura (R21) y sigue exigiendo que no haya contacto ni montos.
+
 ## P4.4 · Tickets manuales (rama `v0.1`, docs/PROPUESTA-FASE-4.4.md)
 | ID | Tipo | Caso | Resultado esperado | Estado |
 |---|---|---|---|---|
