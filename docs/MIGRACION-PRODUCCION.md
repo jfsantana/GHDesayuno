@@ -36,11 +36,11 @@ QAS se instala con las mismas Partes 2 a 10. Solo cambia esto:
 
 **Recorrido de aceptación en QAS** (con los manuales de `docs/manuales`):
 1. **Admin → Hotel:** "Probar" dice "El ICG responde y tiene sus 13 procedimientos".
-2. **Admin → Comidas:** el buscador trae los artículos del ICG de QAS. Crear las comidas del régimen con desayuno y de cada consumo de desayuno.
+2. **Admin → Tipos de comida:** revisar el horario de cada uno y activar el almuerzo y la cena solo si el hotel los da. **Admin → Comidas:** el buscador trae los artículos del ICG de QAS; crear una comida por cada régimen y tipo que incluye (desayuno, almuerzo, cena) y una por cada consumo.
 3. `php artisan icg:sincronizar` y, en Indicadores, ninguna alerta de "régimen sin comida".
 4. **Recepción:** buscar el ticket de una habitación en casa, reenviarlo (llega a tu buzón), imprimirlo y crear un ticket de cortesía.
-5. **Caja (en tablet o teléfono, con cámara):** entregar con el QR; primero se gasta el régimen y después el adicional.
-6. **Restaurante:** tablero y una planilla de contingencia cargada; el administrador la aprueba.
+5. **Caja (en tablet o teléfono, con cámara):** entregar con el QR; sale una fila por comida y solo se entregan las que están en su horario; primero se gasta el régimen y después el adicional.
+6. **Restaurante:** tablero, una planilla de contingencia cargada (el administrador la aprueba) y una **corrección** de una entrega, visible en Indicadores → Correcciones de la semana.
 7. **Financiero:** un cierre de pago con tasa acordada, el PDF y el correo (desviado); el gerente lo revierte.
 8. **Gerente:** Indicadores y su PDF, y el aviso semanal (`php artisan avisos:semanal`, desviado).
 9. Dejar la tarea programada un día y revisar `storage\logs`.
@@ -82,9 +82,9 @@ Objetivo: comprobar que la versión que se va a instalar funciona contra la rép
 - [ ] `php artisan optimize:clear`
 
 ### 1.3 Paquetes y pruebas
-- [ ] Actualizar los paquetes con avisos (tarea 6 de §6) y revisar que no quede ninguno:
+- [ ] `composer audit` **sin avisos** antes de armar el paquete. Si aparece alguno, actualizar dentro de las versiones permitidas (sin saltos de versión mayor), volver a correr las pruebas y repetir el audit (en la Fase 4.9 se hizo así y quedó sin avisos):
   ```
-  composer update laravel/framework guzzlehttp/guzzle nesbot/carbon --with-dependencies
+  composer update --with-all-dependencies
   composer audit
   ```
 - [ ] Correr todas las pruebas (deben pasar todas):

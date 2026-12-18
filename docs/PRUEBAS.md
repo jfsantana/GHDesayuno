@@ -299,6 +299,16 @@ Cada fase de desarrollo de `docs/PLAN.md` se cierra cuando **todos** sus casos p
   - P2.5: los casos usan un check-in un día antes;
   - P3.3 y P4.1: las entregas usan un check-in un día antes.
 
+## P4.9 · Puesta a punto antes de QAS (rama `v0.1`, docs/PROPUESTA-FASE-4.9.md)
+
+| ID | Tipo | Caso | Esperado | Estado |
+|---|---|---|---|---|
+| P4.9-01 | A | `composer audit` después de actualizar | Sin avisos (antes: 40 en 9 paquetes) | OK |
+| P4.9-02 | A | Suite completa con los paquetes nuevos (Laravel 13.48.0) | Todas en verde | OK (258) |
+| P4.9-03 | A | Pint y `npm run build` | Sin cambios de estilo; compila | OK |
+| P4.9-04 | A | Portal local y réplica del ICG | `/login` responde 200; `icg:probar` con sus 13 procedimientos | OK |
+| P4.9-05 | M | Prueba corta en pantalla de la 4.8 (pasos de §4 de la propuesta) | Tipos de comida, Hotel sin horarios, comida rechazada, caja por tipo, corrección en Indicadores | Sin resultado informado: Jesús pidió cerrar sin probar (2026-12-18); queda para QAS |
+
 ## P4.8 · Comidas por tipo y preparación para QAS (rama `v0.1`, docs/PROPUESTA-FASE-4.8.md)
 
 Parte B (preparación para QAS) y Parte A (comidas por tipo con horario, corrección de consumos).
