@@ -19,7 +19,8 @@ DECLARE @clave NVARCHAR(128) = CONVERT(NVARCHAR(36), NEWID()) + N'Aa1!' + CONVER
 DECLARE @proc SYSNAME;
 DECLARE @procs TABLE (nombre SYSNAME);
 INSERT @procs VALUES (N'sp_gh_reserva'), (N'sp_gh_contacto'), (N'sp_gh_estados'), (N'sp_gh_actualizar_contacto'), (N'sp_gh_tasa'),
-    (N'sp_gh_noches'), (N'sp_gh_adicionales'), (N'sp_gh_ocupantes'), (N'sp_gh_campos_libres'), (N'sp_gh_modificadas'), (N'sp_gh_cola_tomar');
+    (N'sp_gh_noches'), (N'sp_gh_adicionales'), (N'sp_gh_ocupantes'), (N'sp_gh_campos_libres'), (N'sp_gh_modificadas'), (N'sp_gh_cola_tomar'),
+    (N'sp_gh_actualizar_ocupante');
 
 -- 1. Retira firmas y certificado anteriores en la base puente.
 DECLARE c CURSOR LOCAL FAST_FORWARD FOR SELECT nombre FROM @procs;
@@ -69,6 +70,8 @@ CREATE USER gh_desayunos_firma FROM CERTIFICATE gh_desayunos_firma;
 GRANT SELECT ON dbo.HRESERVASCAB (IDHOTEL, SERIE, IDRESERVA, FECHAENTRADA, FECHASALIDA, ESTADORESERVA, OCUPANTE, TELEFONO, EMAIL, MODIFICADO) TO gh_desayunos_firma;
 GRANT UPDATE ON dbo.HRESERVASCAB (TELEFONO, EMAIL) TO gh_desayunos_firma;
 GRANT SELECT ON dbo.HOCUPANTESRESERVA (IDHOTEL, SERIE, IDRESERVA, IDLINEA, ORDEN, NOMPERSONA, ADULTO, TELEFONO, EMAIL) TO gh_desayunos_firma;
+-- V0.1 Fase 4.3 (R16): recepción corrige el contacto del ocupante.
+GRANT UPDATE ON dbo.HOCUPANTESRESERVA (TELEFONO, EMAIL) TO gh_desayunos_firma;
 GRANT SELECT ON dbo.HRESERVAS (IDHOTEL, SERIE, IDRESERVA, IDLINEA, ESTADO, HABITACION, REGIMEN, PAX, PAXNEN, FECHAENTRADA, FECHASALIDA, HORAENTRADA, HORASALIDA) TO gh_desayunos_firma;
 GRANT SELECT ON dbo.COTIZACIONES (FECHA, CODMONEDA, COTIZACION) TO gh_desayunos_firma;
 -- V0.1 Fase 4.2: noches, cargos de desayuno, régimen y campos personalizados de la reserva.
@@ -98,6 +101,7 @@ GRANT EXECUTE ON dbo.sp_gh_ocupantes TO gh_desayunos_lectura;
 GRANT EXECUTE ON dbo.sp_gh_campos_libres TO gh_desayunos_lectura;
 GRANT EXECUTE ON dbo.sp_gh_modificadas TO gh_desayunos_lectura;
 GRANT EXECUTE ON dbo.sp_gh_cola_tomar TO gh_desayunos_lectura;
+GRANT EXECUTE ON dbo.sp_gh_actualizar_ocupante TO gh_desayunos_lectura;
 GO
 
 PRINT N'Procedimientos firmados y permisos aplicados.';

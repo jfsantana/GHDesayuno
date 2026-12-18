@@ -13,10 +13,8 @@ use App\Models\User;
 use App\Support\Entregas\Entrega;
 use App\Support\Envios\CanalWhatsapp;
 use App\Support\Envios\ProcesadorEnvios;
-use App\Support\Icg\IcgFalso;
 use App\Support\Tableros\Tablero;
 use App\Support\Tarjetas\Anulacion;
-use App\Support\Tarjetas\Emision;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
 use Tests\TestCase;
@@ -53,11 +51,7 @@ class TablerosTest extends TestCase
 
     private function tarjeta(string $numero, string $hasta = '2026-12-05'): Tarjeta
     {
-        $this->icg->agregarReserva($numero, '2026-11-20', $hasta, lineas: [
-            IcgFalso::linea(pax: 2, ninos: 1, entrada: '2026-11-20', salida: $hasta, checkinEn: '2026-11-20 07:00:00'),
-        ]);
-
-        return app(Emision::class)->emitir($numero, null, null, true, $this->usuario('recepcion'));
+        return $this->ticketHabitacion($numero, '2026-11-19', $hasta, pax: 2, ninos: 1, checkinEn: '2026-11-19 07:00:00');
     }
 
     private function entregar(Tarjeta $tarjeta, int $cantidad, string $cajero = 'cajero'): void

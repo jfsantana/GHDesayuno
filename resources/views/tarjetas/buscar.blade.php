@@ -1,46 +1,53 @@
-{{-- Buscar tarjeta (SPEC §3.3): por número de reserva o código. Recepción y administración. --}}
-<x-layouts.app titulo="Buscar tarjeta">
-    <x-encabezado titulo="Buscar tarjeta" subtitulo="Por número de reserva o por código de la tarjeta" />
+{{-- Buscar ticket (V0.1 R15 a R17): por reserva, habitación o código. Recepción y administración. --}}
+<x-layouts.app titulo="Buscar ticket">
+    <x-encabezado titulo="Buscar ticket" subtitulo="Por número de reserva, de habitación o por código del ticket" />
 
     <section class="panel">
         <form method="POST" action="{{ route($ruta.'.buscar') }}" class="flex flex-col gap-3 sm:flex-row sm:items-end">
             @csrf
-            <x-campo nombre="termino" etiqueta="Número de reserva o código" class="flex-1" ayuda="Ej. 12345 o ABC234">
+            <x-campo nombre="por" etiqueta="Buscar por">
+                <select id="por" name="por" class="campo min-h-12">
+                    @foreach (['habitacion' => 'Habitación', 'reserva' => 'Reserva', 'codigo' => 'Código del ticket'] as $valor => $texto)
+                        <option value="{{ $valor }}" @selected(old('por', $busqueda['por'] ?? 'habitacion') === $valor)>{{ $texto }}</option>
+                    @endforeach
+                </select>
+            </x-campo>
+            <x-campo nombre="termino" etiqueta="Número o código" class="flex-1" ayuda="Ej. 204, 12345 o ABC234">
                 <input id="termino" name="termino" maxlength="12" required autocomplete="off" autocapitalize="characters"
-                       value="{{ old('termino', $numero) }}" class="campo text-xl font-bold uppercase" @error('termino') aria-invalid="true" @enderror>
+                       value="{{ old('termino', $busqueda['termino'] ?? '') }}" class="campo text-xl font-bold uppercase" @error('termino') aria-invalid="true" @enderror>
             </x-campo>
             <button type="submit" class="btn btn-primario min-h-12">Buscar</button>
         </form>
     </section>
 
-    @if ($ref)
-        <section class="panel space-y-1">
-            <p class="text-sm font-bold text-stone-600">Reserva {{ $ref->num_reserva }}</p>
-            <h2 class="text-xl font-extrabold">{{ $ref->nombre_titular ?: 'Sin titular' }}</h2>
-            @if ($ref->alerta_cancelacion_en)
-                <p role="alert" class="mt-2 rounded-2xl border-2 border-amber-500 bg-amber-100 p-3 font-bold text-amber-950">
-                    Aviso del ICG del {{ $ref->alerta_cancelacion_en->format('d/m/Y H:i') }}: la reserva cambió y ya no da desayuno. Revisa la reserva.
-                </p>
-            @endif
-            @if ($deFoto ?? false)
-                <p class="text-sm font-semibold text-amber-800">El ICG no respondió: los desayunos se calculan con la última lectura.</p>
-            @endif
-        </section>
+    @if ($tarjetas)
+        @if ($sinIcg)
+            <p role="alert" class="rounded-2xl border-2 border-amber-500 bg-amber-100 p-3 font-bold text-amber-950">El ICG no respondió: no se pueden mostrar los ocupantes ni corregir su contacto por ahora.</p>
+        @endif
 
         @foreach ($tarjetas as $tarjeta)
             @php($estado = $estados[$tarjeta->id])
             <section class="panel space-y-4" aria-labelledby="tarjeta-{{ $tarjeta->id }}">
                 <div class="flex flex-wrap items-start justify-between gap-3">
                     <div>
-                        <h2 id="tarjeta-{{ $tarjeta->id }}" class="font-mono text-2xl font-extrabold tracking-widest">{{ $tarjeta->codigo }}</h2>
+                        <p class="text-sm font-bold text-stone-600">Reserva {{ $tarjeta->reserva->num_reserva }}</p>
+                        <h2 id="tarjeta-{{ $tarjeta->id }}" class="text-2xl font-extrabold">
+                            {{ $tarjeta->habitacion ? 'Habitación '.$tarjeta->habitacion : 'Sin habitación' }}
+                            · <span class="font-mono tracking-widest">{{ $tarjeta->codigo }}</span>
+                        </h2>
                         <p class="text-sm font-semibold text-stone-600">
-                            Emitida el {{ $tarjeta->emitida_en?->format('d/m/Y H:i') }} · {{ $tarjeta->origen === \App\Models\Tarjeta::API_ICG ? 'API ICG' : 'Recepción' }}
+                            Creado el {{ $tarjeta->emitida_en?->format('d/m/Y H:i') }} · {{ $tarjeta->origen === \App\Models\Tarjeta::ICG ? 'automático desde el ICG' : 'V0 (recepción)' }}
                             · vigente del {{ $tarjeta->valido_desde->format('d/m/Y') }} al {{ $tarjeta->valido_hasta->format('d/m/Y') }}
                         </p>
                     </div>
                     <x-estado :activo="$tarjeta->estado === \App\Models\Tarjeta::ACTIVA" :si="$tarjeta->nombreEstado()" :no="$tarjeta->nombreEstado()" />
                 </div>
 
+                @if ($tarjeta->estaActiva() && $tarjeta->reserva->alerta_cancelacion_en)
+                    <p role="alert" class="rounded-2xl border-2 border-amber-500 bg-amber-100 p-3 font-bold text-amber-950">
+                        Aviso del ICG del {{ $tarjeta->reserva->alerta_cancelacion_en->format('d/m/Y H:i') }}: la reserva cambió y ya no da desayuno. Revisa la reserva.
+                    </p>
+                @endif
                 @if ($tarjeta->motivo_anulacion)
                     <p class="font-semibold text-stone-700">Motivo de la anulación: {{ $tarjeta->motivo_anulacion }}</p>
                 @endif
@@ -54,6 +61,53 @@
                 </dl>
                 @if ($estado->hoyCerrado)
                     <p class="text-sm font-semibold text-amber-800">El desayuno de hoy ya cerró.</p>
+                @endif
+
+                @php($lista = \App\Http\Controllers\Tarjetas\BuscarTarjetaController::ocupantesDe($ocupantes, $tarjeta))
+                @if ($tarjeta->estaActiva() && $lista !== [])
+                    <div>
+                        <h3 class="font-extrabold">Ocupantes</h3>
+                        <ul class="divide-y divide-stone-200">
+                            @foreach ($lista as $o)
+                                <li class="space-y-2 py-2">
+                                    <div class="flex flex-wrap items-center justify-between gap-2">
+                                        <span class="font-bold">{{ $o->nombre ?: 'Sin nombre' }} <span class="font-semibold text-stone-600">· {{ $o->adulto ? 'adulto' : 'niño' }}</span></span>
+                                        <span class="text-sm font-semibold text-stone-700">
+                                            {{ \App\Support\Icg\ContactoIcg::correoValido($o->correo) ? \App\Support\Enmascarar::correo($o->correo) : 'sin correo válido' }}
+                                            · {{ \App\Support\Icg\ContactoIcg::telefonoValido($o->telefono) ? \App\Support\Enmascarar::telefono($o->telefono) : 'sin teléfono válido' }}
+                                        </span>
+                                    </div>
+                                    @if ($tarjeta->estado === \App\Models\Tarjeta::ACTIVA)
+                                        <div class="flex flex-wrap gap-2">
+                                            <form method="POST" action="{{ route($ruta.'.reenviar', $tarjeta) }}">
+                                                @csrf
+                                                <input type="hidden" name="orden" value="{{ $o->orden }}">
+                                                <button type="submit" class="btn btn-secundario px-3 text-sm">Reenviar solo a este ocupante</button>
+                                            </form>
+                                            <details class="w-full rounded-2xl border border-stone-200 p-3">
+                                                <summary class="cursor-pointer font-bold">Corregir su teléfono o correo</summary>
+                                                <form method="POST" action="{{ route($ruta.'.ocupante', $tarjeta) }}" class="mt-3 space-y-3">
+                                                    @csrf
+                                                    <input type="hidden" name="orden" value="{{ $o->orden }}">
+                                                    <div class="grid gap-3 sm:grid-cols-2">
+                                                        <x-campo nombre="telefono" etiqueta="Teléfono (WhatsApp)" ayuda="Con código de país. Vacío: no cambia.">
+                                                            <input name="telefono" type="tel" inputmode="tel" maxlength="30" autocomplete="off" class="campo" placeholder="+58 412 0000000">
+                                                        </x-campo>
+                                                        <x-campo nombre="correo" etiqueta="Correo" ayuda="Vacío: no cambia.">
+                                                            <input name="correo" type="email" maxlength="255" autocomplete="off" class="campo">
+                                                        </x-campo>
+                                                    </div>
+                                                    <label class="flex min-h-12 items-center gap-2 font-semibold"><input type="checkbox" name="reenviar" value="1" class="size-5" checked> Reenviarle el ticket después de guardar</label>
+                                                    <button type="submit" class="btn btn-primario min-h-12 w-full">Guardar en el ICG</button>
+                                                </form>
+                                            </details>
+                                        </div>
+                                    @endif
+                                </li>
+                            @endforeach
+                        </ul>
+                        @error('ocupante')<p role="alert" class="font-bold text-red-800">{{ $message }}</p>@enderror
+                    </div>
                 @endif
 
                 <div>
@@ -81,19 +135,16 @@
                 </div>
 
                 @if ($tarjeta->estado === \App\Models\Tarjeta::ACTIVA)
-                    <details class="rounded-2xl border border-stone-200 p-4" @if ($errors->has('reenviar') || $errors->has('canales')) open @endif>
-                        <summary class="cursor-pointer text-lg font-extrabold">Reenviar</summary>
-                        <form method="POST" action="{{ route($ruta.'.reenviar', $tarjeta) }}" class="mt-4 space-y-4">
+                    <div class="flex flex-wrap gap-2">
+                        <form method="POST" action="{{ route($ruta.'.reenviar', $tarjeta) }}">
                             @csrf
-                            <fieldset class="flex flex-wrap gap-4">
-                                <legend class="etiqueta">Por dónde</legend>
-                                <label class="flex min-h-12 items-center gap-2 font-semibold"><input type="checkbox" name="canales[]" value="CORREO" class="size-5" @checked(in_array('CORREO', old('canales', ['CORREO', 'WHATSAPP'])))> Correo</label>
-                                <label class="flex min-h-12 items-center gap-2 font-semibold"><input type="checkbox" name="canales[]" value="WHATSAPP" class="size-5" @checked(in_array('WHATSAPP', old('canales', ['CORREO', 'WHATSAPP'])))> WhatsApp</label>
-                            </fieldset>
-                            @include('recepcion._contacto')
-                            <button type="submit" class="btn btn-primario min-h-12 w-full">Reenviar el mismo código y QR</button>
+                            <button type="submit" class="btn btn-primario min-h-12 px-4">Reenviar a todos los ocupantes</button>
                         </form>
-                    </details>
+                        @if ($tarjeta->linea !== null)
+                            <a href="{{ route($ruta.'.imprimir', $tarjeta) }}" target="_blank" rel="noopener" class="btn btn-secundario min-h-12 px-4">Imprimir (80 mm)</a>
+                        @endif
+                    </div>
+                    @error('reenviar')<p role="alert" class="font-bold text-red-800">{{ $message }}</p>@enderror
 
                     <details class="rounded-2xl border border-stone-200 p-4" @error('motivo') open @enderror>
                         <summary class="cursor-pointer text-lg font-extrabold text-red-800">Solicitar anulación</summary>

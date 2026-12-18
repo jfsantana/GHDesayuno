@@ -13,7 +13,6 @@ use App\Http\Controllers\Admin\UsuarioController;
 use App\Http\Controllers\Auth\SesionController;
 use App\Http\Controllers\Caja\EscanerController;
 use App\Http\Controllers\ConsultaTarjetaController;
-use App\Http\Controllers\Recepcion\EmitirController;
 use App\Http\Controllers\Restaurante\ContingenciaController;
 use App\Http\Controllers\Tableros\TableroHotelController;
 use App\Http\Controllers\Tableros\TableroRestauranteController;
@@ -37,13 +36,15 @@ Route::middleware('guest')->group(function () {
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [SesionController::class, 'destroy'])->name('logout');
 
-    // Buscar tarjeta, reenviar y pedir anulación (SPEC §3.3): recepción y administración (P2.3-08).
+    // Buscar ticket por reserva, habitación o código; ocupantes, reenviar, imprimir y pedir anulación (V0.1 R15 a R17).
     $tarjetas = function () {
         Route::get('/tarjetas', [BuscarTarjetaController::class, 'index'])->name('tarjetas.index');
         Route::post('/tarjetas/buscar', [BuscarTarjetaController::class, 'buscar'])->middleware('throttle:60,1')->name('tarjetas.buscar');
         Route::get('/tarjetas/{tarjeta}/envios', [BuscarTarjetaController::class, 'envios'])->name('tarjetas.envios');
         Route::post('/tarjetas/{tarjeta}/reenvio', [BuscarTarjetaController::class, 'reenviar'])->middleware('throttle:30,1')->name('tarjetas.reenviar');
         Route::post('/tarjetas/{tarjeta}/anulacion', [BuscarTarjetaController::class, 'anular'])->name('tarjetas.anular');
+        Route::post('/tarjetas/{tarjeta}/ocupante', [BuscarTarjetaController::class, 'corregirOcupante'])->middleware('throttle:30,1')->name('tarjetas.ocupante');
+        Route::get('/tarjetas/{tarjeta}/imprimir', [BuscarTarjetaController::class, 'imprimir'])->name('tarjetas.imprimir');
     };
 
     // admin_all entra a todas (lo resuelve el middleware `rol`).
@@ -84,11 +85,6 @@ Route::middleware('auth')->group(function () {
     });
 
     Route::middleware('rol:'.User::RECEPCIONISTA)->prefix('recepcion')->name('recepcion.')->group(function () use ($tarjetas) {
-        Route::get('/emitir', [EmitirController::class, 'index'])->name('emitir');
-        Route::post('/emitir/consultar', [EmitirController::class, 'consultar'])->name('emitir.consultar');
-        Route::post('/emitir/limpiar', [EmitirController::class, 'limpiar'])->name('emitir.limpiar');
-        Route::post('/emitir', [EmitirController::class, 'store'])->middleware('throttle:30,1')->name('emitir.store');
-        Route::post('/tarjetas/{tarjeta}/reenviar', [EmitirController::class, 'reenviar'])->middleware('throttle:30,1')->name('reenviar');
         $tarjetas();
     });
 

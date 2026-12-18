@@ -8,7 +8,7 @@ use App\Support\Enmascarar;
 use App\Support\Envios\ProcesadorEnvios;
 use App\Support\Icg\IcgGateway;
 use App\Support\Icg\IcgNoDisponible;
-use App\Support\Tarjetas\RevisionIcg;
+use App\Support\Tarjetas\TicketsHabitacion;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
@@ -85,15 +85,15 @@ Artisan::command('envios:procesar', function (ProcesadorEnvios $procesador) {
 Schedule::command('envios:procesar')->everyMinute()->withoutOverlapping(5)->environments(['production']);
 
 /*
-| Fase 2.3 (CLAUDE.md regla 7c): cada 15 minutos revisa en el ICG las reservas de las tarjetas activas:
-| anula, vence, reenvía o avisa. Solo en production, como los envíos (en local se corre a mano).
+| V0.1 R10 (Fase 4.3): cada 15 minutos vence los tickets de las habitaciones con check-out, pasado el cierre del
+| desayuno del día de salida. La creación, el reenvío y la anulación los hace la relectura del ICG (icg:sincronizar
+| e icg:cola). Solo en production, como los envíos (en local se corre a mano).
 */
-Artisan::command('tarjetas:revisar-icg', function (RevisionIcg $revision) {
-    $r = $revision->correr();
-    $this->info("Revisadas: {$r['revisadas']} · anuladas: {$r['anuladas']} · vencidas: {$r['vencidas']} · reenviadas: {$r['reenviadas']} · avisos: {$r['avisos']}");
-})->purpose('Revisa en el ICG las reservas de las tarjetas activas');
+Artisan::command('tarjetas:vencer', function (TicketsHabitacion $tickets) {
+    $this->info('Tickets vencidos: '.$tickets->vencer().'.');
+})->purpose('Vence los tickets de las habitaciones que ya hicieron check-out');
 
-Schedule::command('tarjetas:revisar-icg')->everyFifteenMinutes()->withoutOverlapping(10)->environments(['production']);
+Schedule::command('tarjetas:vencer')->everyFifteenMinutes()->withoutOverlapping(10)->environments(['production']);
 
 /*
 | Fase 4.1 (V0.1 R33): aviso semanal informativo, los lunes a las 07:00, con la semana anterior.

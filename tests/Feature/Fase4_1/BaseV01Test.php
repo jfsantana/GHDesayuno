@@ -14,9 +14,7 @@ use App\Models\User;
 use App\Support\Entregas\Entrega;
 use App\Support\Envios\CanalWhatsapp;
 use App\Support\Envios\ProcesadorEnvios;
-use App\Support\Icg\IcgFalso;
 use App\Support\Tableros\Tablero;
-use App\Support\Tarjetas\Emision;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
@@ -54,11 +52,7 @@ class BaseV01Test extends TestCase
 
     private function tarjeta(string $numero): Tarjeta
     {
-        $this->icg->agregarReserva($numero, '2026-11-20', '2026-12-05', lineas: [
-            IcgFalso::linea(pax: 2, ninos: 1, entrada: '2026-11-20', salida: '2026-12-05', checkinEn: '2026-11-20 07:00:00'),
-        ]);
-
-        return app(Emision::class)->emitir($numero, null, null, true, $this->usuario('recepcion'));
+        return $this->ticketHabitacion($numero, '2026-11-19', '2026-12-05', pax: 2, ninos: 1, checkinEn: '2026-11-19 07:00:00');
     }
 
     private function entregar(Tarjeta $tarjeta, int $cantidad, string $cajero = 'cajero'): void
@@ -88,7 +82,7 @@ class BaseV01Test extends TestCase
             ->assertSee('Administrador financiero')->assertSee('Semana 2026-S47');
         $this->actingAs($financiero)->get(route('financiero.indicadores.pdf'))->assertOk();
 
-        foreach (['admin.panel', 'admin.hotel.edit', 'admin.usuarios.index', 'gerente.indicadores', 'recepcion.emitir', 'caja.escaner',
+        foreach (['admin.panel', 'admin.hotel.edit', 'admin.usuarios.index', 'gerente.indicadores', 'recepcion.tarjetas.index', 'caja.escaner',
             'restaurante.tablero', 'restaurante.contingencia.index', 'admin.contingencia.index'] as $ruta) {
             $this->actingAs($financiero)->get(route($ruta))->assertForbidden();
         }

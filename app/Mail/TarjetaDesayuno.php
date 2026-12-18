@@ -16,9 +16,9 @@ class TarjetaDesayuno extends Mailable
 {
     public array $datos;
 
-    public function __construct(public Tarjeta $tarjeta)
+    public function __construct(public Tarjeta $tarjeta, ?string $nombre = null, bool $actualizado = false)
     {
-        $this->datos = MensajeTarjeta::datos($tarjeta);
+        $this->datos = MensajeTarjeta::datos($tarjeta, $nombre, $actualizado);
     }
 
     public function envelope(): Envelope
@@ -30,7 +30,7 @@ class TarjetaDesayuno extends Mailable
 
         return new Envelope(
             from: $remitente,
-            subject: 'Su tarjeta de desayuno · '.$this->datos['hotel'],
+            subject: ($this->datos['actualizado'] ? 'Sus desayunos se actualizaron · ' : 'Su tarjeta de desayuno · ').$this->datos['hotel'],
         );
     }
 

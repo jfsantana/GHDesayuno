@@ -2,15 +2,13 @@
 
 namespace App\Support\Tarjetas;
 
-use App\Models\Consumo;
 use App\Models\Hotel;
 use App\Models\Tarjeta;
-use App\Support\Icg\ReservaIcg;
 use Carbon\CarbonImmutable;
 
 /**
- * Lo que muestra la tarjeta en un día: desayunos que tocan hoy, entregados y pendientes,
- * y los de la estadía (pendientes calculados al momento, sin guardar estimados: DECISIONES §2.17).
+ * Lo que muestra un ticket en un día (V0.1 Fase 4.3): lo que podía retirar hoy, lo entregado y lo que queda,
+ * y lo de la estadía. Sale de los desayunos de su habitación (CupoHabitacion): ya no se consulta el ICG.
  */
 final class EstadoDelDia
 {
@@ -21,34 +19,35 @@ final class EstadoDelDia
         public readonly int $entregadosEstadia,
         public readonly int $pendientesEstadia,
         public readonly int $porDia,
-        public readonly bool $deFoto,
+        public readonly bool $deFoto = false,
         public readonly bool $hoyCerrado = false,
+        public readonly int $adicionalesHoy = 0,
     ) {}
 
-    public static function de(Tarjeta $tarjeta, ?ReservaIcg $reserva, CarbonImmutable $dia, bool $deFoto = false): self
+    public static function de(Tarjeta $tarjeta, CarbonImmutable $dia): self
     {
-        $cierre = Hotel::actual()?->desayuno_cierre ?? '10:30';
-        $consumos = Consumo::query()->whereIn('tarjeta_linea_id', $tarjeta->lineas()->pluck('id'))->where('estado_aprobacion', '!=', Consumo::RECHAZADO);
-        $entregadosEstadia = (clone $consumos)->count();
-        $entregadosHoy = (clone $consumos)->whereDate('entregado_en', $dia->toDateString())->count();
+        $cupo = CupoHabitacion::de($tarjeta);
+        $entregadosHoy = $cupo->entregados($dia);
+        $entregadosEstadia = $cupo->totalEntregado();
 
-        if ($reserva === null || ! $tarjeta->estaActiva()) {
-            return new self(0, $entregadosHoy, 0, $entregadosEstadia, 0, 0, $deFoto);
+        if (! $tarjeta->estaActiva()) {
+            return new self(0, $entregadosHoy, 0, $entregadosEstadia, 0, 0);
         }
 
-        $hoy = $reserva->desayunosDelDia($dia, $cierre);
-        // Pasada la hora de cierre, lo de hoy ya no se puede retirar: se pierde (DECISIONES §2.16).
+        $cierre = substr((string) (Hotel::actual()?->desayuno_cierre ?? '10:30'), 0, 5);
+        // Pasada la hora de cierre, lo de hoy ya no se puede retirar (DECISIONES §2.16); los adicionales siguen.
         $hoyCerrado = $dia->isSameDay(now()) && now()->format('H:i') > $cierre;
+        $pendientesHoy = $hoyCerrado ? 0 : $cupo->quedan($dia);
 
         return new self(
-            hoy: $hoy,
+            hoy: $cupo->tocaban($dia),
             entregadosHoy: $entregadosHoy,
-            pendientesHoy: $hoyCerrado ? 0 : max(0, $hoy - $entregadosHoy),
+            pendientesHoy: $pendientesHoy,
             entregadosEstadia: $entregadosEstadia,
-            pendientesEstadia: $reserva->pendientesEstadia($dia, $cierre, $entregadosHoy, $hoyCerrado),
-            porDia: $reserva->personasConDerecho($dia),
-            deFoto: $deFoto,
+            pendientesEstadia: $cupo->regimenDespuesDe($dia) + ($hoyCerrado ? $cupo->adicionalesAlTerminar($dia) : $pendientesHoy),
+            porDia: $cupo->regimen($dia),
             hoyCerrado: $hoyCerrado,
+            adicionalesHoy: $cupo->adicionalesAlEmpezar($dia),
         );
     }
 }

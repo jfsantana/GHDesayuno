@@ -58,7 +58,7 @@ class User extends Authenticatable
             self::ADMIN_ALL, self::ADMIN_HOTEL => 'admin.panel',
             self::ADMIN_FINANCIERO => 'financiero.indicadores',
             self::GERENTE_HOTEL => 'gerente.indicadores',
-            self::RECEPCIONISTA => 'recepcion.emitir',
+            self::RECEPCIONISTA => 'recepcion.tarjetas.index',
             self::CAJERO_RESTAURANTE => 'caja.escaner',
             self::ADMIN_RESTAURANTE => 'restaurante.tablero',
         };

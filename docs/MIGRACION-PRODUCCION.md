@@ -165,7 +165,10 @@ Aprobado por el cliente el 2026-12-15 (tarea 7 de §6). Lo corre alguien con per
   ```
   - Comprobación: guardar cualquier cambio en una reserva de prueba del ICG y ver que en 10 segundos aparece releída en Admin → Desayunos por habitación.
   - Para deshacerlo: `database\icg\97_retirar_cola.sql`. La revisión periódica sigue funcionando sin la cola.
-- [ ] Primera carga de los desayunos por habitación: `php artisan icg:sincronizar`. En la réplica tardó 11 s con 141 reservas.
+- [ ] Corrección del contacto de los ocupantes (Fase 4.3, **con la autorización del cliente**): `02_firma.sql` da `UPDATE` solo en `TELEFONO` y `EMAIL` de `HOCUPANTESRESERVA`. Se prueba en el ICG con el usuario local de Jesús; él asigna el usuario de producción.
+- [ ] Primera carga de los desayunos por habitación: `php artisan icg:sincronizar`. En la réplica tardó 76 s con 141 reservas, porque desde la 4.3 también crea los tickets.
+  - **Atención:** en producción, esa primera carga **crea un ticket por cada habitación en casa con desayunos y se lo envía a sus ocupantes**. En la réplica fueron 30 tickets.
+  - Correrla solo cuando el hotel esté listo para que los huéspedes los reciban. Si se quiere cargar sin enviar, correrla con `MAIL_MAILER=array` y sin `WHATSAPP_API_URL` en el entorno de esa consola, y reenviar después desde recepción.
 - [ ] La tarea programada (`schedule:run` cada minuto) ya corre la revisión cada 2 minutos y la cola cada 10 segundos.
 - [ ] Comprobar el código del dólar en `COTIZACIONES` (en GHINN es `2`) y que tenga la tasa de hoy:
   ```sql
@@ -253,8 +256,8 @@ La cámara de los puestos de recepción y restaurante solo funciona con HTTPS v�
 
 Tarea 2 de §6. Corre `schedule:run` cada minuto. Con `APP_ENV=production` hace lo siguiente:
 - procesa los envíos, cada minuto;
-- revisa las tarjetas contra el ICG, cada 15 minutos;
-- relee los desayunos por habitación, cada 2 minutos;
+- vence los tickets de las habitaciones que hicieron check-out, cada 15 minutos (`tarjetas:vencer`, desde la 4.3);
+- relee los desayunos por habitación, cada 2 minutos, y con eso crea, reenvía o anula los tickets;
 - lee la cola del aviso inmediato, cada 10 segundos (`schedule:run` se queda activo ese minuto para hacerlo);
 - manda el aviso semanal, los lunes a las 07:00.
 

@@ -9,13 +9,13 @@ use App\Models\Restaurante;
 use App\Models\Tarjeta;
 use App\Models\TasaCambio;
 use App\Models\User;
+use App\Support\Derechos\Sincronizador;
 use App\Support\Entregas\Entrega;
 use App\Support\Envios\CanalWhatsapp;
 use App\Support\Envios\ProcesadorEnvios;
 use App\Support\Icg\IcgFalso;
 use App\Support\Icg\IcgGateway;
 use App\Support\Tarjetas\Anulacion;
-use App\Support\Tarjetas\Emision;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
 use Tests\TestCase;
@@ -46,11 +46,7 @@ class EntregaTest extends TestCase
     /** 2 adultos y 1 niño: 3 desayunos por día, del 10 al 13. */
     private function tarjeta(string $numero = '3001', ?IcgFalso $icg = null): Tarjeta
     {
-        $this->icg->agregarReserva($numero, '2026-12-10', '2026-12-13', lineas: [
-            IcgFalso::linea(pax: 2, ninos: 1, entrada: '2026-12-10', salida: '2026-12-13'),
-        ]);
-
-        return app(Emision::class)->emitir($numero, null, null, true, $this->usuario('recepcion'));
+        return $this->ticketHabitacion($numero, '2026-12-10', '2026-12-13', pax: 2, ninos: 1);
     }
 
     private function leer(string $lectura, string $usuario = 'cajero')
@@ -132,13 +128,15 @@ class EntregaTest extends TestCase
 
     public function test_p2_4_05_tarjeta_anulada_en_el_sistema_o_en_el_icg(): void
     {
+        // Anulada en el ICG: la relectura anula el ticket (V0.1 R10).
         $tarjeta = $this->tarjeta();
         $this->icg->cambiarEstado('3001', 6);
+        app(Sincronizador::class)->releer('3001');
         $this->leer($tarjeta->codigo)->assertJson(['resultado' => 'ANULADO']);
 
-        $this->icg->cambiarEstado('3001', 3);
-        $tarjeta->update(['estado' => Tarjeta::ANULADA]);
-        $this->entregar($tarjeta)->assertJson(['resultado' => 'ANULADO']);
+        $otra = $this->tarjeta('3002');
+        $otra->update(['estado' => Tarjeta::ANULADA]);
+        $this->entregar($otra)->assertJson(['resultado' => 'ANULADO']);
 
         $this->assertSame(0, Consumo::count());
         $this->assertSame(2, $this->rechazos(EscaneoRechazado::ANULADO));
@@ -225,11 +223,11 @@ class EntregaTest extends TestCase
 
     public function test_p2_4_12_hoy_no_le_corresponde(): void
     {
+        // El día del check-in no hay desayuno del régimen: es de la mañana siguiente (Jesús, 2026-12-17).
+        $this->travelTo('2026-12-10 08:00:00');
         $tarjeta = $this->tarjeta();
-
-        // Volvió a "sin llegar" (todavía sin check-in): hoy no le toca.
-        $this->icg->cambiarLineas('3001', IcgFalso::linea(estado: 1, pax: 2, ninos: 1, entrada: '2026-12-10', salida: '2026-12-13'));
-        $this->leer($tarjeta->codigo)->assertJson(['resultado' => 'SIN_DERECHO_HOY', 'puede_entregar' => false]);
+        $this->leer($tarjeta->codigo)->assertJson(['resultado' => 'SIN_DERECHO_HOY', 'puede_entregar' => false,
+            'mensaje' => 'Hoy no le corresponde desayuno: el día del check-in solo se desayuna con un adicional.']);
         $this->entregar($tarjeta)->assertJson(['resultado' => 'SIN_DERECHO_HOY']);
 
         $this->assertSame(0, Consumo::count());
@@ -255,18 +253,21 @@ class EntregaTest extends TestCase
     {
         $tarjeta = $this->tarjeta();
         $this->icg->cambiarLineas('3001', IcgFalso::linea(estado: 5, pax: 2, ninos: 1, entrada: '2026-12-10', salida: '2026-12-11', checkoutEn: '2026-12-11 07:55:00'));
+        app(Sincronizador::class)->releer('3001');
+        $this->artisan('tarjetas:vencer')->assertSuccessful();
 
         $this->leer($tarjeta->codigo)->assertJson(['resultado' => 'ACEPTADO', 'hoy' => ['quedan' => 3, 'ultima_lectura' => false]]);
         $this->entregar($tarjeta, 3)->assertJson(['resultado' => 'ACEPTADO']);
     }
 
+    /** Desde la v0.1 (S4) la entrega no consulta el ICG: sale de los desayunos ya calculados. */
     public function test_p2_4_15_sin_icg_usa_la_ultima_lectura(): void
     {
         $tarjeta = $this->tarjeta();
         TasaCambio::create(['fecha' => '2026-12-11', 'tasa' => '939.32330000', 'origen' => TasaCambio::ICG]);
         $this->icg->simularCaida();
 
-        $this->leer($tarjeta->codigo)->assertJson(['resultado' => 'ACEPTADO', 'hoy' => ['quedan' => 3, 'ultima_lectura' => true]]);
+        $this->leer($tarjeta->codigo)->assertJson(['resultado' => 'ACEPTADO', 'hoy' => ['quedan' => 3, 'ultima_lectura' => false]]);
         $this->entregar($tarjeta)->assertJson(['resultado' => 'ACEPTADO']);
         $this->assertSame(1, Consumo::count());
     }

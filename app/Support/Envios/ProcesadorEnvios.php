@@ -84,7 +84,7 @@ class ProcesadorEnvios
         $destino = $envio->destino_cifrado ?? throw new EnvioSinConfigurar('El envío no tiene destino.');
 
         // Fuera de production el desvío (DesvioPruebas) manda todo al buzón de prueba o al log.
-        Mail::to($destino)->send(new TarjetaDesayuno($envio->tarjeta));
+        Mail::to($destino)->send(new TarjetaDesayuno($envio->tarjeta, $envio->nombre_destino, $envio->esActualizacion()));
     }
 
     private function whatsapp(Envio $envio): void
@@ -92,7 +92,7 @@ class ProcesadorEnvios
         $destino = $envio->destino_cifrado ?? throw new EnvioSinConfigurar('El envío no tiene destino.');
         $numero = DesvioPruebas::destinoWhatsapp(app(), $destino)
             ?? throw new EnvioSinConfigurar('WhatsApp sin número de prueba (WHATSAPP_DESVIO_PRUEBAS): fuera de producción no se envía.');
-        $datos = Mensaje::datos($envio->tarjeta);
+        $datos = Mensaje::datos($envio->tarjeta, $envio->nombre_destino, $envio->esActualizacion());
 
         $this->whatsapp->enviarPlantilla($numero, (string) Hotel::actual()?->whatsapp_plantilla, [
             $datos['titular'], $datos['codigo'], $datos['vigencia'], $datos['url'],
@@ -129,6 +129,7 @@ class ProcesadorEnvios
             'enviado_en' => $estado === Envio::ENVIADO ? now() : null,
             'ultimo_error' => $error,
             'destino_cifrado' => null,
+            'nombre_destino' => null,
             'proximo_intento_en' => null,
         ]);
     }

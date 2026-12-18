@@ -10,7 +10,7 @@ use App\Models\Periodo;
 use App\Models\Tarjeta;
 use App\Models\User;
 use App\Support\Auditoria\Auditor;
-use App\Support\Icg\ReservaIcg;
+use App\Support\Tarjetas\CupoHabitacion;
 use App\Support\Tarjetas\NoSePuedeEmitir;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -85,17 +85,15 @@ class Contingencias
             return $this->registrarRechazo(EscaneoRechazado::INEXISTENTE, 'No existe ninguna tarjeta con ese código.', $codigo, null, $momento, $cantidad, $usuario);
         }
 
-        [$reserva] = $this->entrega->reserva($tarjeta);
-
-        if ($rechazo = $this->rechazo($tarjeta, $reserva, $momento, $cantidad)) {
+        if ($rechazo = $this->rechazo($tarjeta, $momento, $cantidad)) {
             return $this->registrarRechazo($rechazo[0], $rechazo[1], $codigo, $tarjeta, $momento, $cantidad, $usuario);
         }
 
-        return DB::transaction(function () use ($tarjeta, $reserva, $momento, $cantidad, $codigo, $usuario) {
+        return DB::transaction(function () use ($tarjeta, $momento, $cantidad, $codigo, $usuario) {
             // Bloqueo de la tarjeta: lo del día se cuenta otra vez con la fila bloqueada.
             $tarjeta = Tarjeta::with('lineas.producto')->whereKey($tarjeta->id)->lockForUpdate()->firstOrFail();
 
-            if ($rechazo = $this->rechazo($tarjeta, $reserva, $momento, $cantidad)) {
+            if ($rechazo = $this->rechazo($tarjeta, $momento, $cantidad)) {
                 return $this->registrarRechazo($rechazo[0], $rechazo[1], $codigo, $tarjeta, $momento, $cantidad, $usuario);
             }
 
@@ -126,7 +124,7 @@ class Contingencias
     }
 
     /** @return array{0: string, 1: string}|null En el orden de PROPUESTA-FASE-2.5. */
-    private function rechazo(Tarjeta $tarjeta, ?ReservaIcg $reserva, CarbonImmutable $momento, int $cantidad): ?array
+    private function rechazo(Tarjeta $tarjeta, CarbonImmutable $momento, int $cantidad): ?array
     {
         $hotel = Hotel::actual();
         $dia = $momento->startOfDay();
@@ -147,15 +145,15 @@ class Contingencias
             return [EscaneoRechazado::VENCIDO, 'La fecha está fuera de la vigencia de la tarjeta.'];
         }
 
-        $tocaban = $reserva?->desayunosQueTocaban($dia, $hotel?->desayuno_cierre ?? '10:30') ?? 0;
+        // Cupo de ese día con los desayunos de la habitación (V0.1 R11, Fase 4.3).
+        $cupo = CupoHabitacion::de($tarjeta);
+        $tocaban = $tarjeta->linea === null ? 0 : $cupo->tocaban($dia);
 
         if ($tocaban === 0) {
             return [EscaneoRechazado::SIN_DERECHO_HOY, 'Ese día no le tocaba desayuno.'];
         }
 
-        $entregados = Consumo::whereIn('tarjeta_linea_id', $tarjeta->lineas()->pluck('id'))
-            ->where('estado_aprobacion', '!=', Consumo::RECHAZADO)->whereDate('entregado_en', $dia->toDateString())->count();
-        $quedaban = max(0, $tocaban - $entregados);
+        $quedaban = $cupo->quedan($dia);
 
         if ($cantidad > $quedaban) {
             return [EscaneoRechazado::AGOTADO, "Ese día solo le quedaba(n) {$quedaban} de {$tocaban}."];

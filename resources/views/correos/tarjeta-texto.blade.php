@@ -1,8 +1,12 @@
 {!! $datos['hotel'] !!}
 
 Hola, {!! $datos['titular'] !!}:
+@if ($datos['actualizado'])
 
-Esta es su tarjeta de desayuno. Muéstrala en el restaurante del hotel que prefieras.
+Sus desayunos se actualizaron. El código es el mismo.
+@endif
+
+Esta es la tarjeta de desayuno de su habitación. Muéstrala en el restaurante del hotel que prefieras.
 
 Código de la tarjeta: {!! $datos['codigo'] !!}
 Vigencia: {!! $datos['vigencia'] !!}
@@ -12,7 +16,10 @@ Desayunos por día: {!! $datos['por_dia'] !!}
 @if ($datos['horario'])
 Horario del desayuno: {!! $datos['horario'] !!}
 @endif
-El desayuno no tomado en el día no se acumula.
+@if ($datos['adicionales'] > 0)
+Desayunos adicionales: {!! $datos['adicionales'] !!}, para usar hasta la salida
+@endif
+El desayuno incluido no tomado en el día no se acumula.
 @if ($datos['mensaje'])
 
 {!! $datos['mensaje'] !!}

@@ -12,16 +12,16 @@ use App\Models\ReservaRef;
 use App\Models\Tarjeta;
 use App\Models\TasaCambio;
 use App\Models\User;
+use App\Support\Derechos\Sincronizador;
 use App\Support\Envios\CanalWhatsapp;
 use App\Support\Envios\ProcesadorEnvios;
 use App\Support\Icg\IcgFalso;
 use App\Support\Tarjetas\Anulacion;
-use App\Support\Tarjetas\Emision;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
-/** Fase 2.3 · Buscar, reenviar y anular (SPEC §3.3, CLAUDE.md regla 7c). Datos inventados. */
+/** Fase 2.3 · Buscar, reenviar y anular (SPEC §3.3), adaptadas al ticket por habitación (V0.1 Fase 4.3). Datos inventados. */
 class BuscarReenviarAnularTest extends TestCase
 {
     use RefreshDatabase;
@@ -46,11 +46,7 @@ class BuscarReenviarAnularTest extends TestCase
 
     private function tarjeta(string $numero = '3001'): Tarjeta
     {
-        $this->icg->agregarReserva($numero, '2026-12-10', '2026-12-13', lineas: [
-            IcgFalso::linea(pax: 2, ninos: 1, entrada: '2026-12-10', salida: '2026-12-13'),
-        ]);
-
-        return app(Emision::class)->emitir($numero, null, null, true, $this->usuario());
+        return $this->ticketHabitacion($numero, '2026-12-10', '2026-12-13', pax: 2, ninos: 1);
     }
 
     private function buscar(string $termino, string $usuario = 'recepcion', string $ruta = 'recepcion')
@@ -75,30 +71,44 @@ class BuscarReenviarAnularTest extends TestCase
 
     public function test_p2_3_01_buscar_reserva_muestra_la_activa_y_el_historial(): void
     {
+        // El ICG anuló la reserva y la volvió a activar: el ticket anterior queda en el historial y nace otro.
         $anterior = $this->tarjeta();
-        $anterior->update(['estado' => Tarjeta::ANULADA, 'motivo_anulacion' => 'Prueba de historial anterior']);
-        $activa = app(Emision::class)->emitir('3001', null, null, true, $this->usuario());
+        $this->icg->cambiarEstado('3001', 6);
+        app(Sincronizador::class)->releer('3001');
+        $this->icg->cambiarEstado('3001', 5);
+        app(Sincronizador::class)->releer('3001');
+        $activa = Tarjeta::where('estado', Tarjeta::ACTIVA)->sole();
+        $this->icg->agregarOcupante('3001', 1, 1, 'Ana Prueba', telefono: '+584120000001', correo: 'ana@prueba.test');
 
         $this->buscar('3001')->assertRedirect(route('recepcion.tarjetas.index'));
         $this->get(route('recepcion.tarjetas.index'))->assertOk()
-            ->assertSeeInOrder([$activa->codigo, 'Activa', 'Hoy le corresponden', '3', 'Envíos', 'Reenviar', 'Solicitar anulación', $anterior->codigo, 'Anulada', 'Prueba de historial anterior'])
-            ->assertSee('Huésped de Prueba');
+            ->assertSeeInOrder(['Habitación 101', $activa->codigo, 'Activa', 'Hoy le corresponden', '3', 'Ocupantes', 'Ana Prueba', 'an***@prueba.test',
+                'Envíos', 'Reenviar a todos los ocupantes', 'Imprimir (80 mm)', 'Solicitar anulación', $anterior->codigo, 'Anulada', Anulacion::MOTIVO_ICG])
+            ->assertDontSee('ana@prueba.test')->assertDontSee('+584120000001');
     }
 
-    public function test_p2_3_02_reenviar_solo_por_whatsapp_con_el_mismo_codigo(): void
+    public function test_p2_3_02_reenviar_a_todos_o_a_un_ocupante_con_el_mismo_codigo(): void
     {
         $tarjeta = $this->tarjeta();
+        $this->icg->agregarOcupante('3001', 1, 1, 'Ana Prueba', telefono: '+584120000001', correo: 'ana@prueba.test');
+        $this->icg->agregarOcupante('3001', 1, 2, 'Luis Prueba', correo: 'luis@prueba.test');
+        $this->icg->agregarOcupante('3001', 2, 1, 'Otra Habitación', correo: 'otra@prueba.test');
         $antes = [$tarjeta->codigo, $tarjeta->token_qr];
         $this->buscar('3001');
 
-        $this->post(route('recepcion.tarjetas.reenviar', $tarjeta), ['canales' => ['WHATSAPP'], 'guardar_en_icg' => '0'])
-            ->assertSessionHasNoErrors()->assertSessionHas('exito', "Tarjeta {$tarjeta->codigo} reenviada por WhatsApp (mismo código y QR).");
+        $this->post(route('recepcion.tarjetas.reenviar', $tarjeta))->assertSessionHasNoErrors()
+            ->assertSessionHas('exito', "Ticket {$tarjeta->codigo} reenviado (3 envío(s), mismo código y QR).");
+        $this->assertEqualsCanonicalizing(['ana@prueba.test', '+584120000001', 'luis@prueba.test'],
+            $tarjeta->envios()->where('tipo', Envio::REENVIO)->pluck('destino_cifrado')->all());
 
-        $reenvios = $tarjeta->envios()->where('tipo', Envio::REENVIO)->get();
-        $this->assertSame([Envio::WHATSAPP], $reenvios->pluck('canal')->all());
+        $this->post(route('recepcion.tarjetas.reenviar', $tarjeta), ['orden' => 2])->assertSessionHasNoErrors();
+        $ultimo = $tarjeta->envios()->latest('id')->first();
+        $this->assertSame(['luis@prueba.test', 'Luis Prueba'], [$ultimo->destino_cifrado, $ultimo->nombre_destino]);
+        $this->assertSame(4, $tarjeta->envios()->where('tipo', Envio::REENVIO)->count());
+
         $this->assertSame(1, Tarjeta::count());
         $this->assertSame($antes, [$tarjeta->refresh()->codigo, $tarjeta->token_qr]);
-        $this->assertSame([Envio::WHATSAPP], Auditoria::where('accion', 'TARJETA_REENVIADA')->sole()->despues['canales']);
+        $this->assertSame($this->usuario()->id, Auditoria::where('accion', 'TICKET_REENVIADO')->latest('id')->first()->usuario_id);
     }
 
     public function test_p2_3_03_no_se_reenvia_una_tarjeta_que_no_esta_activa(): void
@@ -108,26 +118,37 @@ class BuscarReenviarAnularTest extends TestCase
 
         foreach ([Tarjeta::VENCIDA, Tarjeta::ANULADA, Tarjeta::ANULACION_SOLICITADA] as $estado) {
             $tarjeta->update(['estado' => $estado]);
-            $this->post(route('recepcion.tarjetas.reenviar', $tarjeta), ['canales' => ['CORREO']])
-                ->assertSessionHasErrors(['reenviar' => 'Solo se reenvían tarjetas activas.']);
+            $this->post(route('recepcion.tarjetas.reenviar', $tarjeta))
+                ->assertSessionHasErrors(['reenviar' => 'Solo se reenvían tickets activos.']);
         }
 
         $this->assertSame(0, Envio::where('tipo', Envio::REENVIO)->count());
     }
 
-    public function test_p2_3_04_corregir_el_correo_al_reenviar_lo_escribe_en_el_icg(): void
+    public function test_p2_3_04_corregir_el_correo_del_ocupante_lo_escribe_en_el_icg(): void
     {
         $tarjeta = $this->tarjeta();
+        $this->icg->agregarOcupante('3001', 1, 1, 'Ana Prueba', telefono: '123', correo: 'mal-correo');
         $this->buscar('3001');
 
-        $this->post(route('recepcion.tarjetas.reenviar', $tarjeta), ['canales' => ['CORREO'], 'correo' => 'otro@prueba.test', 'guardar_en_icg' => '1'])
-            ->assertSessionHasNoErrors();
+        $this->post(route('recepcion.tarjetas.ocupante', $tarjeta), ['orden' => 1, 'correo' => 'no es correo'])->assertSessionHasErrors(['ocupante' => 'El correo no es válido.']);
+        $this->post(route('recepcion.tarjetas.ocupante', $tarjeta), ['orden' => 1])->assertSessionHasErrors('ocupante');
+        $this->post(route('recepcion.tarjetas.ocupante', $tarjeta), ['orden' => 1, 'correo' => 'Otro@Prueba.test', 'reenviar' => '1'])
+            ->assertSessionHasNoErrors()->assertSessionHas('exito', 'Contacto del ocupante corregido en el ICG. Se le reenvió el ticket.');
 
-        $this->assertSame('otro@prueba.test', $this->icg->contacto('3001')->correo());
+        $ocupante = collect($this->icg->ocupantes('3001'))->sole();
+        $this->assertSame(['otro@prueba.test', '123'], [$ocupante->correo, $ocupante->telefono]);
         $cambio = ContactoCambio::sole();
         $this->assertSame(ContactoCambio::CORREO, $cambio->campo);
         $this->assertTrue($cambio->escrito_en_icg);
+        $this->assertSame('ot***@prueba.test', $cambio->valor_despues_enmascarado);
         $this->assertSame('otro@prueba.test', $tarjeta->envios()->where('tipo', Envio::REENVIO)->sole()->destino_cifrado);
+        $this->assertStringNotContainsString('otro@prueba.test', json_encode(Auditoria::where('accion', 'OCUPANTE_CONTACTO_CORREGIDO')->sole()->despues));
+
+        // Si el ICG no responde, no se cambia nada.
+        $this->icg->simularCaida();
+        $this->post(route('recepcion.tarjetas.ocupante', $tarjeta), ['orden' => 1, 'telefono' => '+58 412 555 0000'])->assertSessionHasErrors('ocupante');
+        $this->assertSame(1, ContactoCambio::count());
     }
 
     public function test_p2_3_05_solicitar_anulacion_sin_motivo_o_muy_corto_se_rechaza(): void
@@ -181,14 +202,15 @@ class BuscarReenviarAnularTest extends TestCase
 
     public function test_p2_3_08_el_administrador_busca_y_reenvia(): void
     {
+        // Sin ocupantes con contacto, va al contacto de la reserva.
         $tarjeta = $this->tarjeta();
 
         $this->buscar($tarjeta->codigo, 'admin', 'admin')->assertRedirect(route('admin.tarjetas.index'));
         $this->get(route('admin.tarjetas.index'))->assertOk()->assertSee($tarjeta->codigo)->assertSee('Anulaciones');
-        $this->post(route('admin.tarjetas.reenviar', $tarjeta), ['canales' => ['CORREO', 'WHATSAPP']])->assertSessionHasNoErrors();
+        $this->post(route('admin.tarjetas.reenviar', $tarjeta))->assertSessionHasNoErrors();
 
-        $this->assertSame(2, $tarjeta->envios()->where('tipo', Envio::REENVIO)->count());
-        $this->assertSame($this->usuario('admin')->id, Auditoria::where('accion', 'TARJETA_REENVIADA')->sole()->usuario_id);
+        $this->assertEqualsCanonicalizing([Envio::CORREO, Envio::WHATSAPP], $tarjeta->envios()->where('tipo', Envio::REENVIO)->pluck('canal')->all());
+        $this->assertSame($this->usuario('admin')->id, Auditoria::where('accion', 'TICKET_REENVIADO')->sole()->usuario_id);
     }
 
     public function test_p2_3_09_cada_busqueda_queda_auditada(): void
@@ -226,7 +248,7 @@ class BuscarReenviarAnularTest extends TestCase
         $this->entregar($tarjeta);
         $this->icg->cambiarEstado('3001', 6);
 
-        $this->artisan('tarjetas:revisar-icg')->assertSuccessful();
+        $this->artisan('icg:sincronizar', ['reserva' => '3001'])->assertSuccessful();
 
         $tarjeta->refresh();
         $this->assertSame(Tarjeta::ANULADA, $tarjeta->estado);
@@ -244,7 +266,7 @@ class BuscarReenviarAnularTest extends TestCase
         app(Anulacion::class)->solicitar($tarjeta, 'Motivo de la prueba solicitada', $this->usuario());
         $this->icg->cambiarLineas('3001', IcgFalso::linea(estado: 6));
 
-        $this->artisan('tarjetas:revisar-icg')->assertSuccessful();
+        app(Sincronizador::class)->releer('3001');
 
         $this->assertSame(Tarjeta::ANULADA, $tarjeta->refresh()->estado);
     }
@@ -254,42 +276,45 @@ class BuscarReenviarAnularTest extends TestCase
         $tarjeta = $this->tarjeta();
         $this->entregar($tarjeta);
 
-        // Sin cambios, no reenvía.
-        $this->artisan('tarjetas:revisar-icg')->assertSuccessful();
+        // Sin cambios en sus desayunos, no reenvía.
+        app(Sincronizador::class)->releer('3001');
         $this->assertSame(0, $tarjeta->envios()->where('tipo', Envio::REENVIO)->count());
 
         $this->icg->cambiarLineas('3001', IcgFalso::linea(pax: 2, ninos: 1, entrada: '2026-12-10', salida: '2026-12-15'));
-        $this->artisan('tarjetas:revisar-icg')->assertSuccessful();
+        $this->icg->borrarNoches('3001');
+        $this->icg->agregarNoches('3001', '2026-12-10', '2026-12-15', adultos: 2, ninos: 1);
+        app(Sincronizador::class)->releer('3001');
 
         $tarjeta->refresh();
         $this->assertSame('2026-12-15', $tarjeta->valido_hasta->toDateString());
         $this->assertSame(1, $tarjeta->lineas()->sole()->consumidos);
         $this->assertEqualsCanonicalizing([Envio::CORREO, Envio::WHATSAPP], $tarjeta->envios()->where('tipo', Envio::REENVIO)->pluck('canal')->all());
-        $this->assertNull(Auditoria::where('accion', 'TARJETA_REENVIADA')->sole()->usuario_id);
+        $this->assertNull(Auditoria::where('accion', 'TICKET_REENVIADO')->sole()->usuario_id);
 
-        // Una vez reenviada, la siguiente vuelta no reenvía otra vez.
-        $this->artisan('tarjetas:revisar-icg')->assertSuccessful();
+        // Una vez reenviada, la siguiente relectura no reenvía otra vez.
+        app(Sincronizador::class)->releer('3001');
         $this->assertSame(2, $tarjeta->envios()->where('tipo', Envio::REENVIO)->count());
     }
 
     public function test_p2_3_14_check_out_antes_o_durante_el_desayuno_vence_despues_del_cierre(): void
     {
-        foreach (['2026-12-12 05:30:00' => 'antes de abrir', '2026-12-12 08:00:00' => 'durante el horario'] as $salida => $cuando) {
+        foreach (['3001' => '2026-12-12 05:30:00', '3002' => '2026-12-12 08:00:00'] as $numero => $salida) {
             $this->travelTo('2026-12-11 08:00:00');
-            Tarjeta::query()->update(['estado' => Tarjeta::ANULADA]);
-            $tarjeta = $this->tarjeta();
-            $this->icg->cambiarLineas('3001', IcgFalso::linea(estado: 5, pax: 2, ninos: 1, entrada: '2026-12-10', salida: '2026-12-12', checkoutEn: $salida));
+            $tarjeta = $this->tarjeta($numero);
+            $this->icg->cambiarLineas($numero, IcgFalso::linea(estado: 5, pax: 2, ninos: 1, entrada: '2026-12-10', salida: '2026-12-12', checkoutEn: $salida));
+            app(Sincronizador::class)->releer($numero);
 
             // Con el check-out hecho, ese día todavía puede desayunar hasta el cierre (10:30).
             $this->travelTo('2026-12-12 09:00:00');
-            $this->artisan('tarjetas:revisar-icg')->assertSuccessful();
-            $this->assertSame(Tarjeta::ACTIVA, $tarjeta->refresh()->estado, "Check-out {$cuando}: todavía desayuna.");
+            $this->artisan('tarjetas:vencer')->assertSuccessful();
+            $this->assertSame(Tarjeta::ACTIVA, $tarjeta->refresh()->estado, "Check-out {$salida}: todavía desayuna.");
             $this->get($tarjeta->urlConsulta())->assertOk()->assertSee('Le corresponden');
 
-            // Pasado el cierre, la tarjeta vence ese mismo día.
+            // Pasado el cierre, la tarjeta vence ese mismo día, con lo no consumido a favor del hotel.
             $this->travelTo('2026-12-12 10:45:00');
-            $this->artisan('tarjetas:revisar-icg')->assertSuccessful();
-            $this->assertSame(Tarjeta::VENCIDA, $tarjeta->refresh()->estado, "Check-out {$cuando}: vence después del cierre.");
+            $this->artisan('tarjetas:vencer')->assertSuccessful();
+            $this->assertSame(Tarjeta::VENCIDA, $tarjeta->refresh()->estado, "Check-out {$salida}: vence después del cierre.");
+            $this->assertSame(6, $tarjeta->desayunos_no_consumidos);
         }
 
         $this->assertSame(2, Auditoria::where('accion', 'TARJETA_VENCIDA')->count());
@@ -299,33 +324,42 @@ class BuscarReenviarAnularTest extends TestCase
     {
         $tarjeta = $this->tarjeta();
         $this->icg->cambiarLineas('3001', IcgFalso::linea(estado: 5, pax: 2, ninos: 1, entrada: '2026-12-10', salida: '2026-12-12', checkoutEn: '2026-12-12 11:00:00'));
+        app(Sincronizador::class)->releer('3001');
 
         $this->travelTo('2026-12-12 11:05:00');
-        $this->artisan('tarjetas:revisar-icg')->assertSuccessful();
+        $this->artisan('tarjetas:vencer')->assertSuccessful();
 
         $this->assertSame(Tarjeta::VENCIDA, $tarjeta->refresh()->estado);
     }
 
-    public function test_p2_3_14c_check_out_parcial_la_tarjeta_sigue_con_las_otras_habitaciones(): void
+    public function test_p2_3_14c_check_out_parcial_vence_solo_el_ticket_de_esa_habitacion(): void
     {
-        $tarjeta = $this->tarjeta();
+        $this->icg->agregarReserva('3001', '2026-12-10', '2026-12-13', lineas: [
+            IcgFalso::linea(pax: 2, entrada: '2026-12-10', salida: '2026-12-12'),
+            IcgFalso::linea(pax: 1, entrada: '2026-12-10', salida: '2026-12-13', linea: 2),
+        ]);
+        $this->icg->agregarNoches('3001', '2026-12-10', '2026-12-12');
+        $this->icg->agregarNoches('3001', '2026-12-10', '2026-12-13', linea: 2, adultos: 1);
+        app(Sincronizador::class)->releer('3001');
+        [$primera, $segunda] = Tarjeta::orderBy('linea')->get()->all();
+        $this->assertSame([101, 102], [$primera->habitacion, $segunda->habitacion]);
+
         $this->icg->cambiarLineas('3001',
             IcgFalso::linea(estado: 5, pax: 2, entrada: '2026-12-10', salida: '2026-12-12', checkoutEn: '2026-12-12 07:00:00'),
             IcgFalso::linea(pax: 1, entrada: '2026-12-10', salida: '2026-12-13', linea: 2),
         );
-
+        app(Sincronizador::class)->releer('3001');
         $this->travelTo('2026-12-12 10:45:00');
-        $this->artisan('tarjetas:revisar-icg')->assertSuccessful();
+        $this->artisan('tarjetas:vencer')->assertSuccessful();
 
-        $this->assertSame(Tarjeta::ACTIVA, $tarjeta->refresh()->estado);
+        $this->assertSame([Tarjeta::VENCIDA, Tarjeta::ACTIVA], [$primera->refresh()->estado, $segunda->refresh()->estado]);
     }
 
     public function test_p2_3_15_tarjetas_envios_y_solicitudes_se_paginan(): void
     {
         $tarjeta = $this->tarjeta();
         for ($i = 0; $i < 6; $i++) {
-            $tarjeta->update(['estado' => Tarjeta::ANULADA]);
-            $tarjeta = app(Emision::class)->emitir('3001', null, null, true, $this->usuario());
+            $tarjeta->replicate(['habitacion_activa'])->fill(['codigo' => Tarjeta::nuevoCodigo(), 'token_qr' => Tarjeta::nuevoToken(), 'estado' => Tarjeta::ANULADA, 'motivo_anulacion' => Anulacion::MOTIVO_ICG])->save();
         }
         for ($i = 0; $i < 22; $i++) {
             $tarjeta->envios()->create(['canal' => Envio::CORREO, 'destino_enmascarado' => 'h***@prueba.test', 'tipo' => Envio::REENVIO, 'estado' => Envio::ENVIADO, 'intentos' => 1]);
@@ -350,7 +384,7 @@ class BuscarReenviarAnularTest extends TestCase
         $this->buscar($codigo)->assertSessionHasNoErrors();
         $this->get(route('recepcion.tarjetas.index'))->assertSee($tarjeta->codigo)->assertSee('Reserva 3001');
 
-        $this->buscar('ZZZZZZ')->assertSessionHasErrors(['termino' => 'No hay ninguna tarjeta con ese código.']);
+        $this->buscar('ZZZZZZ')->assertSessionHasErrors(['termino' => 'No hay ningún ticket con ese código.']);
         $this->buscar('A-1')->assertSessionHasErrors('termino');
     }
 
@@ -360,10 +394,11 @@ class BuscarReenviarAnularTest extends TestCase
         $this->icg->cambiarEstado('3001', 6);
         $this->icg->simularCaida();
 
-        $this->artisan('tarjetas:revisar-icg')->assertSuccessful();
+        $this->artisan('icg:sincronizar', ['reserva' => '3001']);
 
         $this->assertSame(Tarjeta::ACTIVA, $tarjeta->refresh()->estado);
         $this->assertSame(0, Auditoria::where('accion', 'like', 'TARJETA_ANULADA%')->count());
+        $this->assertTrue($tarjeta->reserva->refresh()->pendiente_icg);
     }
 
     public function test_p2_3_18_si_la_reserva_vuelve_a_sin_llegar_solo_avisa_una_vez(): void
@@ -371,8 +406,8 @@ class BuscarReenviarAnularTest extends TestCase
         $tarjeta = $this->tarjeta();
         $this->icg->cambiarLineas('3001', IcgFalso::linea(estado: 1));
 
-        $this->artisan('tarjetas:revisar-icg')->assertSuccessful();
-        $this->artisan('tarjetas:revisar-icg')->assertSuccessful();
+        app(Sincronizador::class)->releer('3001');
+        app(Sincronizador::class)->releer('3001');
 
         $this->assertSame(Tarjeta::ACTIVA, $tarjeta->refresh()->estado);
         $this->assertSame(1, Auditoria::where('accion', 'AVISO_RESERVA_ICG')->count());
@@ -390,7 +425,9 @@ class BuscarReenviarAnularTest extends TestCase
             $quien = $this->usuario($usuario);
             $this->actingAs($quien)->get(route('recepcion.tarjetas.index'))->assertForbidden();
             $this->actingAs($quien)->post(route('recepcion.tarjetas.buscar'), ['termino' => '3001'])->assertForbidden();
-            $this->actingAs($quien)->post(route('recepcion.tarjetas.reenviar', $tarjeta), ['canales' => ['CORREO']])->assertForbidden();
+            $this->actingAs($quien)->post(route('recepcion.tarjetas.reenviar', $tarjeta))->assertForbidden();
+            $this->actingAs($quien)->post(route('recepcion.tarjetas.ocupante', $tarjeta), ['orden' => 1, 'correo' => 'x@prueba.test'])->assertForbidden();
+            $this->actingAs($quien)->get(route('recepcion.tarjetas.imprimir', $tarjeta))->assertForbidden();
             $this->actingAs($quien)->post(route('recepcion.tarjetas.anular', $tarjeta), ['motivo' => 'Motivo cualquiera largo'])->assertForbidden();
             $this->actingAs($quien)->post(route('admin.anulaciones.aprobar', $tarjeta))->assertForbidden();
         }

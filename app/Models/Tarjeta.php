@@ -27,11 +27,14 @@ class Tarjeta extends Model
 
     public const API_ICG = 'API_ICG';
 
+    /** Ticket por habitación creado por el sistema desde el ICG (V0.1 R8). */
+    public const ICG = 'ICG';
+
     /** Alfabeto del código legible: sin 0, O, 1, I ni L. */
     public const ALFABETO_CODIGO = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 
     protected $fillable = [
-        'codigo', 'token_qr', 'reserva_ref_id', 'valido_desde', 'valido_hasta', 'total_usd', 'estado', 'origen',
+        'codigo', 'token_qr', 'reserva_ref_id', 'linea', 'habitacion', 'huella_derechos', 'valido_desde', 'valido_hasta', 'total_usd', 'estado', 'origen',
         'emitida_por', 'emitida_en', 'motivo_anulacion', 'anulacion_solicitada_por', 'anulacion_solicitada_en',
         'anulada_por', 'anulada_en', 'vencida_en', 'desayunos_no_consumidos',
     ];
@@ -41,6 +44,8 @@ class Tarjeta extends Model
     protected $casts = [
         'vencida_en' => 'datetime',
         'desayunos_no_consumidos' => 'integer',
+        'linea' => 'integer',
+        'habitacion' => 'integer',
         'valido_desde' => 'date',
         'valido_hasta' => 'date',
         'total_usd' => 'decimal:2',
@@ -71,6 +76,16 @@ class Tarjeta extends Model
     public function urlConsulta(): string
     {
         return route('tarjeta.consulta', $this->token_qr);
+    }
+
+    /** Habitación de la reserva con sus desayunos calculados (V0.1 Fase 4.2); null en las tarjetas de V0. */
+    public function habitacionIcg(): ?ReservaHabitacion
+    {
+        if ($this->linea === null) {
+            return null;
+        }
+
+        return ReservaHabitacion::with('derechos')->where('reserva_ref_id', $this->reserva_ref_id)->where('linea', $this->linea)->first();
     }
 
     public function estaActiva(): bool

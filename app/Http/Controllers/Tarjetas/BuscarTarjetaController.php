@@ -3,25 +3,32 @@
 namespace App\Http\Controllers\Tarjetas;
 
 use App\Http\Controllers\Controller;
-use App\Models\Envio;
-use App\Models\ReservaRef;
+use App\Models\ContactoCambio;
+use App\Models\Hotel;
 use App\Models\Tarjeta;
 use App\Support\Auditoria\Auditor;
+use App\Support\Enmascarar;
+use App\Support\Envios\GeneradorQr;
+use App\Support\Icg\ContactoIcg;
 use App\Support\Icg\IcgGateway;
 use App\Support\Icg\IcgNoDisponible;
+use App\Support\Icg\OcupanteIcg;
+use App\Support\Icg\ReservaInexistente;
 use App\Support\Tarjetas\Anulacion;
-use App\Support\Tarjetas\Emision;
 use App\Support\Tarjetas\EstadoDelDia;
 use App\Support\Tarjetas\NoSePuedeEmitir;
+use App\Support\Tarjetas\TicketsHabitacion;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 /**
- * Buscar tarjeta (SPEC §3.3), para recepción y administración. Lo buscado viaja por POST y queda
- * en la sesión, nunca en la dirección. Las rutas existen como recepcion.tarjetas.* y admin.tarjetas.*.
+ * Buscar ticket (V0.1 R15 a R17, Fase 4.3), para recepción y administración: por número de reserva, por número de
+ * habitación o por código. Muestra los ocupantes (nombre y contacto enmascarado) para validar con el documento.
+ * Lo buscado viaja por POST y queda en la sesión, nunca en la dirección. Rutas recepcion.tarjetas.* y admin.tarjetas.*.
  */
 class BuscarTarjetaController extends Controller
 {
@@ -29,67 +36,71 @@ class BuscarTarjetaController extends Controller
 
     public function index(Request $request, IcgGateway $icg): View
     {
-        $numero = $request->session()->get(self::SESION);
-        $ref = $numero ? ReservaRef::where('num_reserva', $numero)->first() : null;
-        $datos = ['ruta' => $this->ruta($request), 'numero' => $numero, 'ref' => $ref, 'tarjetas' => null];
+        $busqueda = $request->session()->get(self::SESION);
+        $datos = ['ruta' => $this->ruta($request), 'busqueda' => $busqueda, 'tarjetas' => null];
 
-        if (! $ref) {
+        if (! is_array($busqueda)) {
             return view('tarjetas.buscar', $datos);
         }
 
-        $tarjetas = $ref->tarjetas()->with(['envios' => fn ($q) => $q->latest('id')])->latest('id')->paginate(5);
+        $tarjetas = $this->consulta($busqueda)->with(['reserva', 'envios' => fn ($q) => $q->latest('id')])
+            ->orderByRaw("FIELD(estado, 'ACTIVA', 'ANULACION_SOLICITADA') DESC")->latest('id')->paginate(5);
         $hoy = CarbonImmutable::today();
-        $deFoto = false;
+        $estados = $tarjetas->getCollection()->mapWithKeys(fn (Tarjeta $t) => [$t->id => EstadoDelDia::de($t, $hoy)]);
 
-        try {
-            $reserva = $tarjetas->getCollection()->contains(fn (Tarjeta $t) => $t->estaActiva()) ? $icg->buscarReserva($numero) : null;
-        } catch (IcgNoDisponible) {
-            $reserva = $ref->comoReservaIcg();
-            $deFoto = true;
-        }
+        // Ocupantes de cada habitación, leídos del ICG una vez por reserva.
+        $ocupantes = [];
+        $sinIcg = false;
 
-        $estados = $tarjetas->getCollection()->mapWithKeys(fn (Tarjeta $t) => [$t->id => EstadoDelDia::de($t, $reserva, $hoy, $deFoto)]);
-        $contacto = null;
+        foreach ($tarjetas->getCollection()->filter(fn (Tarjeta $t) => $t->linea !== null && $t->estaActiva()) as $t) {
+            $numero = $t->reserva->num_reserva;
 
-        if ($tarjetas->getCollection()->contains(fn (Tarjeta $t) => $t->estado === Tarjeta::ACTIVA)) {
             try {
-                $contacto = $icg->contacto($numero);
+                $ocupantes[$numero] ??= $icg->ocupantes($numero);
             } catch (IcgNoDisponible) {
-                $contacto = null;
+                $ocupantes[$numero] = [];
+                $sinIcg = true;
             }
         }
 
-        return view('tarjetas.buscar', ['tarjetas' => $tarjetas, 'estados' => $estados, 'contacto' => $contacto, 'deFoto' => $deFoto] + $datos);
+        return view('tarjetas.buscar', ['tarjetas' => $tarjetas, 'estados' => $estados, 'ocupantes' => $ocupantes, 'sinIcg' => $sinIcg] + $datos);
     }
 
     public function buscar(Request $request): RedirectResponse
     {
         $termino = Str::upper(preg_replace('/\s+/', '', (string) $request->input('termino')));
         $request->merge(['termino' => $termino]);
-        $request->validate(
-            ['termino' => ['required', 'regex:/^(\d{1,9}|['.Tarjeta::ALFABETO_CODIGO.']{6})$/']],
-            ['termino.required' => 'Escribe el número de reserva o el código de la tarjeta.', 'termino.regex' => 'Escribe un número de reserva (solo números) o un código de tarjeta de 6 caracteres.'],
-        );
+        $datos = $request->validate([
+            'por' => ['nullable', 'in:reserva,habitacion,codigo'],
+            'termino' => ['required', 'regex:/^(\d{1,9}|['.Tarjeta::ALFABETO_CODIGO.']{6})$/'],
+        ], [
+            'termino.required' => 'Escribe el número de reserva, de habitación o el código del ticket.',
+            'termino.regex' => 'Escribe solo el número (reserva o habitación) o un código de 6 caracteres.',
+        ]);
 
-        [$ref, $tipo] = $this->encontrar($termino);
+        $busqueda = ['por' => $datos['por'] ?? $this->deducir($datos['termino']), 'termino' => $datos['termino']];
+        $hay = $this->consulta($busqueda)->exists();
 
-        Auditor::registrar('TARJETA_BUSCADA', 'reservas_ref', $ref?->id, despues: ['por' => $tipo, 'encontrada' => $ref !== null], usuarioId: $request->user()->id);
+        Auditor::registrar('TARJETA_BUSCADA', 'tarjetas', despues: ['por' => $busqueda['por'], 'encontrada' => $hay], usuarioId: $request->user()->id);
 
-        if (! $ref) {
+        if (! $hay) {
             $request->session()->forget(self::SESION);
 
-            return redirect()->route($this->ruta($request).'.index')->withInput()
-                ->withErrors(['termino' => $tipo === 'codigo' ? 'No hay ninguna tarjeta con ese código.' : 'Esa reserva no tiene tarjetas.']);
+            return redirect()->route($this->ruta($request).'.index')->withInput()->withErrors(['termino' => match ($busqueda['por']) {
+                'codigo' => 'No hay ningún ticket con ese código.',
+                'habitacion' => 'Esa habitación no tiene tickets activos.',
+                default => 'Esa reserva no tiene tickets.',
+            }]);
         }
 
-        $request->session()->put(self::SESION, $ref->num_reserva);
+        $request->session()->put(self::SESION, $busqueda);
 
         return redirect()->route($this->ruta($request).'.index');
     }
 
     public function envios(Request $request, Tarjeta $tarjeta): View
     {
-        abort_unless($request->session()->get(self::SESION) === $tarjeta->reserva->num_reserva, 404);
+        $this->exigirEnBusqueda($request, $tarjeta);
 
         return view('tarjetas.envios', [
             'ruta' => $this->ruta($request),
@@ -98,30 +109,102 @@ class BuscarTarjetaController extends Controller
         ]);
     }
 
-    public function reenviar(Request $request, Tarjeta $tarjeta, Emision $emision): RedirectResponse
+    /** Reenvía el mismo código a todos los ocupantes con contacto válido, o solo a uno (R17). */
+    public function reenviar(Request $request, Tarjeta $tarjeta, TicketsHabitacion $tickets): RedirectResponse
     {
-        $datos = $request->validate([
-            'canales' => ['required', 'array', 'min:1'],
-            'canales.*' => ['in:'.implode(',', Envio::CANALES)],
-            'telefono' => ['nullable', 'string', 'max:30'],
-            'correo' => ['nullable', 'string', 'max:255'],
-            'guardar_en_icg' => ['nullable', 'boolean'],
-        ], ['canales.required' => 'Elige por dónde reenviar: correo, WhatsApp o ambos.']);
+        $this->exigirEnBusqueda($request, $tarjeta);
+        $orden = $request->validate(['orden' => ['nullable', 'integer', 'min:0']])['orden'] ?? null;
 
         try {
-            $emision->reenviar($tarjeta, $datos['telefono'] ?? null, $datos['correo'] ?? null, $request->boolean('guardar_en_icg', true), $request->user(), $datos['canales']);
+            $n = $tickets->reenviar($tarjeta, $request->user(), $orden === null ? null : (int) $orden);
         } catch (NoSePuedeEmitir|IcgNoDisponible $e) {
-            return back()->withInput()->withErrors(['reenviar' => $e->getMessage()])
-                ->with('contacto_no_guardado', $e instanceof NoSePuedeEmitir && $e->contactoNoGuardado);
+            return back()->withErrors(['reenviar' => $e->getMessage()]);
         }
 
-        $canales = collect($datos['canales'])->map(fn ($c) => $c === Envio::CORREO ? 'correo' : 'WhatsApp')->join(' y ');
+        return back()->with('exito', "Ticket {$tarjeta->codigo} reenviado ({$n} envío(s), mismo código y QR).");
+    }
 
-        return back()->with('exito', "Tarjeta {$tarjeta->codigo} reenviada por {$canales} (mismo código y QR).");
+    /** Corrige el teléfono y/o el correo de un ocupante en el ICG (R16), y opcionalmente le reenvía el ticket. */
+    public function corregirOcupante(Request $request, Tarjeta $tarjeta, IcgGateway $icg, TicketsHabitacion $tickets): RedirectResponse
+    {
+        $this->exigirEnBusqueda($request, $tarjeta);
+        $datos = $request->validate([
+            'orden' => ['required', 'integer', 'min:0'],
+            'telefono' => ['nullable', 'string', 'max:30'],
+            'correo' => ['nullable', 'string', 'max:255'],
+        ]);
+        $telefono = blank($datos['telefono'] ?? null) ? null : ContactoIcg::limpiarTelefono($datos['telefono']);
+        $correo = blank($datos['correo'] ?? null) ? null : mb_strtolower(trim($datos['correo']));
+        $error = match (true) {
+            $tarjeta->linea === null || ! $tarjeta->estaActiva() => 'Solo se corrige el contacto de los ocupantes de un ticket activo.',
+            $telefono === null && $correo === null => 'Escribe el teléfono o el correo que hay que corregir.',
+            $telefono !== null && (! ContactoIcg::telefonoValido($telefono) || strlen($telefono) > 15) => 'El teléfono no es válido: escribe al menos 7 dígitos, con código de país.',
+            $correo !== null && ! ContactoIcg::correoValido($correo) => 'El correo no es válido.',
+            default => null,
+        };
+
+        if ($error) {
+            return back()->withInput()->withErrors(['ocupante' => $error]);
+        }
+
+        $numero = $tarjeta->reserva->num_reserva;
+        $orden = (int) $datos['orden'];
+
+        try {
+            $antes = $icg->actualizarOcupante($numero, $tarjeta->linea, $orden, $telefono, $correo);
+        } catch (IcgNoDisponible|ReservaInexistente) {
+            return back()->withInput()->withErrors(['ocupante' => 'No se pudo guardar en el ICG: no respondió o el ocupante ya no está. No se cambió nada.']);
+        }
+
+        $cambios = array_filter([
+            ContactoCambio::TELEFONO => $telefono === null ? null : [Enmascarar::telefono($antes->telefono), Enmascarar::telefono($telefono)],
+            ContactoCambio::CORREO => $correo === null ? null : [Enmascarar::correo($antes->correo), Enmascarar::correo($correo)],
+        ]);
+
+        foreach ($cambios as $campo => [$valorAntes, $valorDespues]) {
+            ContactoCambio::create([
+                'num_reserva' => $numero, 'campo' => $campo, 'valor_antes_enmascarado' => $valorAntes,
+                'valor_despues_enmascarado' => $valorDespues, 'usuario_id' => $request->user()->id, 'escrito_en_icg' => true,
+            ]);
+        }
+
+        Auditor::registrar('OCUPANTE_CONTACTO_CORREGIDO', $tarjeta,
+            antes: array_map(fn ($c) => $c[0], $cambios) + ['linea' => $tarjeta->linea, 'orden' => $orden],
+            despues: array_map(fn ($c) => $c[1], $cambios) + ['linea' => $tarjeta->linea, 'orden' => $orden]);
+
+        $mensaje = 'Contacto del ocupante corregido en el ICG.';
+
+        if ($request->boolean('reenviar') && $tarjeta->estado === Tarjeta::ACTIVA) {
+            try {
+                $tickets->reenviar($tarjeta, $request->user(), $orden);
+                $mensaje .= ' Se le reenvió el ticket.';
+            } catch (NoSePuedeEmitir|IcgNoDisponible $e) {
+                $mensaje .= ' No se pudo reenviar: '.$e->getMessage();
+            }
+        }
+
+        return back()->with('exito', $mensaje);
+    }
+
+    /** Ticket impreso en 80 mm (R17): habitación, QR, código y desayunos por día. Sin nombres ni contacto. */
+    public function imprimir(Request $request, Tarjeta $tarjeta): View
+    {
+        $this->exigirEnBusqueda($request, $tarjeta);
+        abort_unless($tarjeta->linea !== null && $tarjeta->estaActiva(), 404);
+
+        Auditor::registrar('TICKET_IMPRESO', $tarjeta, despues: ['codigo' => $tarjeta->codigo]);
+
+        return view('tarjetas.imprimir', [
+            'tarjeta' => $tarjeta,
+            'hotel' => Hotel::actual(),
+            'qr' => 'data:image/png;base64,'.base64_encode(GeneradorQr::png($tarjeta->urlConsulta())),
+            'dias' => $tarjeta->habitacionIcg()?->dias() ?? [],
+        ]);
     }
 
     public function anular(Request $request, Tarjeta $tarjeta, Anulacion $anulacion): RedirectResponse
     {
+        $this->exigirEnBusqueda($request, $tarjeta);
         $datos = $request->validate(
             ['motivo' => ['required', 'string', 'min:10', 'max:500']],
             ['motivo.required' => 'Escribe el motivo de la anulación.', 'motivo.min' => 'El motivo debe explicar la razón (al menos 10 caracteres).'],
@@ -133,30 +216,49 @@ class BuscarTarjetaController extends Controller
             return back()->withErrors(['motivo' => $e->getMessage()]);
         }
 
-        return back()->with('exito', "Se pidió anular la tarjeta {$tarjeta->codigo}. Queda en espera de la aprobación del administrador.");
+        return back()->with('exito', "Se pidió anular el ticket {$tarjeta->codigo}. Queda en espera de la aprobación del administrador.");
     }
 
-    /** @return array{0: ?ReservaRef, 1: string} */
-    private function encontrar(string $termino): array
+    /** @param  array{por: string, termino: string}  $busqueda */
+    private function consulta(array $busqueda): Builder
     {
-        $porCodigo = fn () => Tarjeta::where('codigo', $termino)->first()?->reserva;
+        $termino = $busqueda['termino'];
 
+        return match ($busqueda['por']) {
+            'codigo' => Tarjeta::where('codigo', $termino),
+            // Por habitación: solo los tickets activos o en anulación (las reservas que están en casa).
+            'habitacion' => Tarjeta::where('habitacion', ctype_digit($termino) ? (int) $termino : -1)->whereIn('estado', Tarjeta::ESTADOS_ACTIVOS),
+            default => Tarjeta::whereHas('reserva', fn ($q) => $q->where('num_reserva', $termino)),
+        };
+    }
+
+    /** Sin decir por qué buscar: letras = código; números = reserva, o código de 6 dígitos si no es una reserva con tickets. */
+    private function deducir(string $termino): string
+    {
         if (! ctype_digit($termino)) {
-            return [$porCodigo(), 'codigo'];
+            return 'codigo';
         }
 
-        $ref = ReservaRef::where('num_reserva', $termino)->whereHas('tarjetas')->first();
+        $esReserva = $this->consulta(['por' => 'reserva', 'termino' => $termino])->exists();
 
-        // Un código puede tener solo dígitos (2-9): si no es una reserva con tarjetas, se prueba como código.
-        if (! $ref && strlen($termino) === 6 && ($porCodigoRef = $porCodigo())) {
-            return [$porCodigoRef, 'codigo'];
-        }
+        return ! $esReserva && strlen($termino) === 6 && Tarjeta::where('codigo', $termino)->exists() ? 'codigo' : 'reserva';
+    }
 
-        return [$ref, 'reserva'];
+    /** Las acciones sobre un ticket solo valen para los de la búsqueda en curso. */
+    private function exigirEnBusqueda(Request $request, Tarjeta $tarjeta): void
+    {
+        $busqueda = $request->session()->get(self::SESION);
+        abort_unless(is_array($busqueda) && $this->consulta($busqueda)->whereKey($tarjeta->id)->exists(), 404);
     }
 
     private function ruta(Request $request): string
     {
         return $request->routeIs('admin.*') ? 'admin.tarjetas' : 'recepcion.tarjetas';
+    }
+
+    /** @return list<OcupanteIcg> */
+    public static function ocupantesDe(array $ocupantes, Tarjeta $tarjeta): array
+    {
+        return array_values(array_filter($ocupantes[$tarjeta->reserva->num_reserva] ?? [], fn (OcupanteIcg $o) => $o->linea === $tarjeta->linea));
     }
 }

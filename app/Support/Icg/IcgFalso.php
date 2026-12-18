@@ -44,7 +44,7 @@ class IcgFalso implements IcgGateway
     /** @var list<string> Cada reserva leída con buscarReserva, en orden (para comprobar qué se releyó). */
     public array $lecturas = [];
 
-    /** @var list<array{numero: string, telefono: ?string, correo: ?string}> */
+    /** @var list<array<string, mixed>> Correcciones de contacto (reserva u ocupante). */
     public array $correcciones = [];
 
     /**
@@ -294,6 +294,22 @@ class IcgFalso implements IcgGateway
         $this->verificar($numero);
 
         return $this->campos[$numero] ?? (isset($this->reservas[$numero]) ? ['CARGOCOMTC' => 'F', 'LIMITE_CARTA' => '200'] : []);
+    }
+
+    public function actualizarOcupante(string $numero, int $linea, int $orden, ?string $telefono, ?string $correo): ContactoAnterior
+    {
+        $this->verificar($numero);
+
+        foreach ($this->ocupantes[$numero] ?? [] as $i => $o) {
+            if ($o->linea === $linea && $o->orden === $orden) {
+                $this->ocupantes[$numero][$i] = new OcupanteIcg($linea, $orden, $o->nombre, $o->adulto, $telefono ?? $o->telefono, $correo ?? $o->correo);
+                $this->correcciones[] = ['numero' => $numero, 'linea' => $linea, 'orden' => $orden, 'telefono' => $telefono, 'correo' => $correo];
+
+                return new ContactoAnterior($o->telefono, $o->correo);
+            }
+        }
+
+        throw new ReservaInexistente($numero);
     }
 
     public function modificadas(?CarbonImmutable $desde, CarbonImmutable $salidaDesde): array

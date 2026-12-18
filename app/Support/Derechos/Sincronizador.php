@@ -7,6 +7,7 @@ use App\Models\Producto;
 use App\Models\ReservaRef;
 use App\Support\Icg\IcgGateway;
 use App\Support\Icg\IcgNoDisponible;
+use App\Support\Tarjetas\TicketsHabitacion;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Support\Facades\Cache;
@@ -23,7 +24,7 @@ use Throwable;
  */
 final class Sincronizador
 {
-    public function __construct(private IcgGateway $icg, private CalculoDerechos $calculo) {}
+    public function __construct(private IcgGateway $icg, private CalculoDerechos $calculo, private TicketsHabitacion $tickets) {}
 
     /**
      * Relee la reserva. Null si no existe en el ICG (se borran sus desayunos calculados).
@@ -124,7 +125,7 @@ final class Sincronizador
         $productos = Producto::whereNotNull('codigo_icg')->pluck('id', 'codigo_icg')->mapWithKeys(fn ($id, $codigo) => [(string) $codigo => $id])->all();
         $habitaciones = $this->calculo->calcular($reserva, $noches, $adicionales, (bool) $hotel?->bebes_desayunan, $productos);
 
-        return DB::transaction(function () use ($reserva, $habitaciones) {
+        $ref = DB::transaction(function () use ($reserva, $habitaciones) {
             $ref = ReservaRef::fotografiar($reserva);
             $ref->habitacionesIcg()->delete();
 
@@ -138,6 +139,11 @@ final class Sincronizador
 
             return $ref;
         });
+
+        // Tickets por habitación (Fase 4.3): se crean, se reenvían o se anulan con lo recién leído.
+        $this->tickets->actualizar($ref);
+
+        return $ref;
     }
 
     /** La reserva ya no existe en el ICG: quedan sin desayunos calculados. */
@@ -150,6 +156,7 @@ final class Sincronizador
                 $ref->habitacionesIcg()->delete();
                 $ref->update(['derechos_leidos_en' => now(), 'pendiente_icg' => false, 'intentos_icg' => 0, 'error_icg' => 'La reserva no existe en el ICG.']);
             });
+            $this->tickets->actualizar($ref);
         }
 
         return null;

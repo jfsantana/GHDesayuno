@@ -24,8 +24,7 @@ final class Menu
                 ['texto' => 'Indicadores', 'ruta' => 'financiero.indicadores', 'activo' => 'financiero.indicadores*', 'icono' => 'panel'],
             ],
             User::RECEPCIONISTA => [
-                ['texto' => 'Emitir tarjeta', 'ruta' => 'recepcion.emitir', 'activo' => 'recepcion.emitir*', 'icono' => 'qr'],
-                ['texto' => 'Buscar tarjeta', 'ruta' => 'recepcion.tarjetas.index', 'activo' => 'recepcion.tarjetas.*', 'icono' => 'buscar'],
+                ['texto' => 'Buscar ticket', 'ruta' => 'recepcion.tarjetas.index', 'activo' => 'recepcion.tarjetas.*', 'icono' => 'buscar'],
             ],
             User::CAJERO_RESTAURANTE => [
                 ['texto' => 'Escáner', 'ruta' => 'caja.escaner', 'activo' => 'caja.escaner', 'icono' => 'qr'],

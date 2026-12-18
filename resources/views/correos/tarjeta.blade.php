@@ -9,7 +9,10 @@
     <tr><td style="padding:24px 24px 8px;text-align:center;">
         <p style="margin:0;font-size:22px;font-weight:bold;">{{ $datos['hotel'] }}</p>
         <p style="margin:12px 0 0;font-size:16px;">Hola, {{ $datos['titular'] }}:</p>
-        <p style="margin:8px 0 0;font-size:16px;">Esta es su tarjeta de desayuno. Muéstrala en el restaurante del hotel que prefieras.</p>
+        @if ($datos['actualizado'])
+            <p style="margin:8px 0 0;font-size:16px;"><strong>Sus desayunos se actualizaron.</strong> El código es el mismo.</p>
+        @endif
+        <p style="margin:8px 0 0;font-size:16px;">Esta es la tarjeta de desayuno de su habitación. Muéstrala en el restaurante del hotel que prefieras.</p>
     </td></tr>
     <tr><td style="padding:16px 24px;text-align:center;">
         <img src="{{ $message->embedData($qr, 'tarjeta-desayuno.png', 'image/png') }}" width="220" height="220" alt="Código QR de la tarjeta {{ $datos['codigo'] }}" style="display:block;margin:0 auto;border:0;">
@@ -24,7 +27,10 @@
         @if ($datos['horario'])
             <p style="margin:0;"><strong>Horario del desayuno:</strong> {{ $datos['horario'] }}</p>
         @endif
-        <p style="margin:8px 0 0;color:#57534e;">El desayuno no tomado en el día no se acumula.</p>
+        @if ($datos['adicionales'] > 0)
+            <p style="margin:0;"><strong>Desayunos adicionales:</strong> {{ $datos['adicionales'] }}, para usar hasta la salida</p>
+        @endif
+        <p style="margin:8px 0 0;color:#57534e;">El desayuno incluido no tomado en el día no se acumula.</p>
         @if ($datos['mensaje'])
             <p style="margin:12px 0 0;">{!! nl2br(e($datos['mensaje'])) !!}</p>
         @endif

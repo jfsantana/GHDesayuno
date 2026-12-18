@@ -272,6 +272,33 @@ Cada fase de desarrollo de `docs/PLAN.md` se cierra cuando **todos** sus casos p
 - **Reescritas:** P1.1-03 a 05 (semanas en vez de meses); P2.4-01, 02 y 16 (sin tasa ni Bs); P2.5-01 y 07 (semana de la entrega); P3.1-02 y 06 (sin tasa en pantalla ni alerta); P3.3-01 a 03, 06, 08 a 10 (semanas y solo USD).
 - **Retiradas:** P2.4-17 y P3.1-05 (costo en Bs), P3.1-07 (alerta sin tasa) y todas las P3.2 (cierre mensual, reportes y ajustes del gerente). Los ajustes y los reportes vuelven en la 4.6, con el cierre de pago.
 
+## P4.3 · Ticket por habitación (rama `v0.1`, docs/PROPUESTA-FASE-4.3.md)
+| ID | Tipo | Caso | Resultado esperado | Estado |
+|---|---|---|---|---|
+| P4.3-01 | A | Check-in de una reserva de 2 habitaciones con DI | Nacen 2 tickets, uno por habitación, con códigos distintos; la base impide un segundo ticket activo de la misma habitación | OK |
+| P4.3-02 | A | Habitación sin check-in, o S A sin adicionales | No hay ticket; al cargar un adicional, nace | OK |
+| P4.3-03 | A | Relectura sin cambios en los desayunos | No crea otro ticket ni reenvía | OK |
+| P4.3-04 | A | Adicional nuevo | Mismo código, reenvío con el aviso "Sus desayunos se actualizaron"; lo entregado se mantiene | OK |
+| P4.3-05 | A | Anulación de la habitación o de la reserva en el ICG | El ticket se anula solo y queda en la auditoría | OK |
+| P4.3-06 | A | Check-out y cierre del desayuno del día de salida | El ticket vence; lo no consumido queda registrado | OK |
+| P4.3-07 | A | Ocupantes con contacto válido, inválido y sin contacto | Se envía a cada uno con contacto válido; si ninguno tiene, al contacto de la reserva; todo desviado fuera de producción | OK |
+| P4.3-08 | A | Búsqueda por reserva y por habitación | Habitaciones, tickets y ocupantes con contacto enmascarado; las acciones solo sobre tickets de la búsqueda | OK |
+| P4.3-09 | A | Corregir el contacto de un ocupante | Se escribe en el ICG (doble en pruebas); auditoría enmascarada; formato inválido o ocupante inexistente rechazados | OK |
+| P4.3-10 | A | Reenviar, imprimir y solicitar anulación | Funcionan; el impreso de 80 mm no lleva nombres, contacto ni número de reserva; la pantalla de emitir ya no existe | OK |
+| P4.3-11 | A | Cupo en caja: 2 personas DI y 1 adicional | Día del check-in: 1. Día siguiente: 3. Si ese día retira 2, al otro tiene 3 (el adicional sigue) | OK |
+| P4.3-12 | A | Dos tickets de la misma reserva en caja | Cada uno retira solo lo de su habitación | OK |
+| P4.3-13 | A | Página del huésped | Muestra los desayunos de su habitación, sin datos personales | OK |
+| P4.3-14 | M | Jesús hace un check-in y un cargo adicional en el ICG de la réplica | Ve nacer y actualizarse el ticket, con el envío en el buzón de desvío | OK (Jesús, 2026-12-17) |
+
+**Pruebas de V0 que cambian con la 4.3:**
+- **Retiradas:** todas las P2.1 (Emitir tarjeta): recepción ya no emite (R19).
+- **Reescritas para el ticket por habitación:**
+  - P2.2-01: el envío nace de la relectura;
+  - P2.3-01 a 04, 08 y 11 a 18: ocupantes, corrección del contacto del ocupante, relectura y `tarjetas:vencer` en vez de `tarjetas:revisar-icg`;
+  - P2.4-05, 12, 14 y 15: la caja no consulta el ICG y el día del check-in no da desayuno del régimen;
+  - P2.5: los casos usan un check-in un día antes;
+  - P3.3 y P4.1: las entregas usan un check-in un día antes.
+
 ## P4.2 · ICG y desayunos por habitación (rama `v0.1`, docs/PROPUESTA-FASE-4.2.md)
 | ID | Tipo | Caso | Resultado esperado | Estado |
 |---|---|---|---|---|

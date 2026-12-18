@@ -4,7 +4,7 @@ namespace App\Support\Envios;
 
 use App\Models\Hotel;
 use App\Models\Tarjeta;
-use Carbon\CarbonImmutable;
+use App\Support\Tarjetas\CupoHabitacion;
 
 /**
  * Datos del mensaje al huésped (SPEC §4). Nunca lleva el número de reserva, el teléfono ni el correo.
@@ -12,21 +12,26 @@ use Carbon\CarbonImmutable;
 final class MensajeTarjeta
 {
     /**
-     * @return array{hotel: string, titular: string, codigo: string, vigencia: string, por_dia: int, horario: ?string, mensaje: ?string, url: string}
+     * @param  ?string  $nombre  Nombre del ocupante al que va (V0.1 R12); sin él, el titular de la reserva.
+     * @param  bool  $actualizado  Reenvío porque cambiaron sus desayunos (V0.1 R9).
+     * @return array{hotel: string, titular: string, codigo: string, vigencia: string, por_dia: int, adicionales: int, horario: ?string, mensaje: ?string, url: string, actualizado: bool}
      */
-    public static function datos(Tarjeta $tarjeta): array
+    public static function datos(Tarjeta $tarjeta, ?string $nombre = null, bool $actualizado = false): array
     {
         $hotel = Hotel::actual();
+        $cupo = CupoHabitacion::de($tarjeta);
 
         return [
             'hotel' => $hotel?->nombre ?? config('app.name'),
-            'titular' => self::nombre($tarjeta->reserva?->nombre_titular),
+            'titular' => self::nombre($nombre ?? $tarjeta->reserva?->nombre_titular),
             'codigo' => $tarjeta->codigo,
             'vigencia' => 'del '.$tarjeta->valido_desde->format('d/m/Y').' al '.$tarjeta->valido_hasta->format('d/m/Y'),
-            'por_dia' => self::porDia($tarjeta),
+            'por_dia' => $cupo->mayorPorDia(),
+            'adicionales' => $cupo->adicionalesTotales(),
             'horario' => $hotel?->horarioDesayuno(),
             'mensaje' => filled($hotel?->mensaje_huesped) ? $hotel->mensaje_huesped : null,
             'url' => $tarjeta->urlConsulta(),
+            'actualizado' => $actualizado,
         ];
     }
 
@@ -45,24 +50,5 @@ final class MensajeTarjeta
         }
 
         return mb_convert_case(mb_strtolower($titular), MB_CASE_TITLE);
-    }
-
-    /** Desayunos por día según la última foto de la reserva (el mayor de la vigencia). */
-    private static function porDia(Tarjeta $tarjeta): int
-    {
-        $reserva = $tarjeta->reserva?->comoReservaIcg();
-
-        if ($reserva === null) {
-            return 0;
-        }
-
-        $mayor = 0;
-        $hasta = CarbonImmutable::parse($tarjeta->valido_hasta);
-
-        for ($dia = CarbonImmutable::parse($tarjeta->valido_desde); $dia->lte($hasta); $dia = $dia->addDay()) {
-            $mayor = max($mayor, $reserva->personasConDerecho($dia));
-        }
-
-        return $mayor;
     }
 }

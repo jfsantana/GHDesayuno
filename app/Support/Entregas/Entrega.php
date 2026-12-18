@@ -6,27 +6,20 @@ use App\Models\Consumo;
 use App\Models\EscaneoRechazado;
 use App\Models\Hotel;
 use App\Models\Periodo;
-use App\Models\ReservaRef;
 use App\Models\Tarjeta;
 use App\Models\User;
-use App\Support\Icg\IcgGateway;
-use App\Support\Icg\IcgNoDisponible;
-use App\Support\Icg\ReservaIcg;
 use App\Support\Tarjetas\EstadoDelDia;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
- * Lectura y entrega en el restaurante (Fase 2.4, CLAUDE.md reglas 7d, 10 y 11, DECISIONES §2.20).
+ * Lectura y entrega en el restaurante (Fase 2.4, CLAUDE.md reglas 10 y 11). Desde la v0.1 (Fase 4.3) el cupo es
+ * por habitación (R11) y sale de los desayunos calculados del ICG: no se consulta el ICG al entregar (S4).
  * Todo se valida en el servidor, y la entrega dentro de una transacción con la tarjeta bloqueada.
  */
 class Entrega
 {
-    public function __construct(
-        private readonly IcgGateway $icg,
-    ) {}
-
     /** Lo que muestra el cajero al leer una tarjeta (QR, código escrito o lector USB). */
     public function leer(string $leido, User $cajero): Lectura
     {
@@ -36,10 +29,9 @@ class Entrega
             return $this->rechazar(EscaneoRechazado::INEXISTENTE, 'No existe ninguna tarjeta con ese código.', $leido, null, $cajero);
         }
 
-        [$reserva, $deFoto] = $this->reserva($tarjeta);
-        $estado = EstadoDelDia::de($tarjeta, $reserva, CarbonImmutable::today(), $deFoto);
+        $estado = EstadoDelDia::de($tarjeta, CarbonImmutable::today());
 
-        if ($rechazo = $this->rechazo($tarjeta, $reserva, $estado)) {
+        if ($rechazo = $this->rechazo($tarjeta, $estado)) {
             return $this->rechazar($rechazo[0], $rechazo[1], $leido, $tarjeta, $cajero, $estado);
         }
 
@@ -61,12 +53,11 @@ class Entrega
             return $repetida;
         }
 
-        [$reserva, $deFoto] = $this->reserva($tarjeta);
         $hoy = CarbonImmutable::today();
         $hotel = Hotel::actual();
         $restaurante = $cajero->restaurante;
 
-        return DB::transaction(function () use ($tarjeta, $reserva, $deFoto, $hoy, $hotel, $restaurante, $cantidad, $operaciones, $codigo, $cajero) {
+        return DB::transaction(function () use ($tarjeta, $hoy, $hotel, $restaurante, $cantidad, $operaciones, $codigo, $cajero) {
             // Bloqueo de la tarjeta: dos cajeros a la vez nunca entregan de más (P2.4-08).
             $tarjeta = Tarjeta::with(['reserva', 'lineas.producto'])->whereKey($tarjeta->id)->lockForUpdate()->firstOrFail();
 
@@ -74,9 +65,9 @@ class Entrega
                 return $repetida;
             }
 
-            $estado = EstadoDelDia::de($tarjeta, $reserva, $hoy, $deFoto);
+            $estado = EstadoDelDia::de($tarjeta, $hoy);
 
-            if ($rechazo = $this->rechazo($tarjeta, $reserva, $estado)) {
+            if ($rechazo = $this->rechazo($tarjeta, $estado)) {
                 return $this->rechazar($rechazo[0], $rechazo[1], $codigo, $tarjeta, $cajero, $estado);
             }
 
@@ -100,7 +91,7 @@ class Entrega
             }
 
             $linea->increment('consumidos', $cantidad);
-            $despues = EstadoDelDia::de($tarjeta, $reserva, $hoy, $deFoto);
+            $despues = EstadoDelDia::de($tarjeta, $hoy);
             $nombre = $linea->producto->nombre;
 
             return new Lectura(null, "Entregado: {$cantidad} × {$nombre} · quedan {$despues->pendientesHoy} hoy · periodo {$periodo->codigo}", $tarjeta, $despues, $cantidad, $periodo->codigo);
@@ -122,38 +113,21 @@ class Entrega
     }
 
     /**
-     * El ICG en línea (regla 7d); si tarda o falla, la última lectura guardada.
+     * Motivo y mensaje del rechazo, en el orden de PROPUESTA-FASE-2.4. Ticket por habitación (V0.1 Fase 4.3):
+     * sale de los desayunos calculados del ICG, sin consultarlo al entregar (S4).
      *
-     * @return array{0: ?ReservaIcg, 1: bool}
+     * @return array{0: string, 1: string}|null
      */
-    public function reserva(Tarjeta $tarjeta): array
-    {
-        try {
-            $reserva = $this->icg->buscarReserva($tarjeta->reserva->num_reserva);
-        } catch (IcgNoDisponible) {
-            $reserva = null;
-        }
-
-        if ($reserva) {
-            ReservaRef::fotografiar($reserva);
-
-            return [$reserva, false];
-        }
-
-        return [$tarjeta->reserva->comoReservaIcg(), true];
-    }
-
-    /** @return array{0: string, 1: string}|null Motivo y mensaje, en el orden de PROPUESTA-FASE-2.4. */
-    private function rechazo(Tarjeta $tarjeta, ?ReservaIcg $reserva, EstadoDelDia $estado): ?array
+    private function rechazo(Tarjeta $tarjeta, EstadoDelDia $estado): ?array
     {
         $hoy = CarbonImmutable::today();
         $hotel = Hotel::actual();
 
-        if ($tarjeta->estado === Tarjeta::ANULADA || $reserva?->estaAnulada()) {
+        if ($tarjeta->estado === Tarjeta::ANULADA) {
             return [EscaneoRechazado::ANULADO, 'Tarjeta anulada: no se entrega.'];
         }
 
-        if (! $tarjeta->estaActiva() || $reserva?->terminoEstadia($hoy, $estado->hoyCerrado) || ($estado->hoy === 0 && $hoy->gt($tarjeta->valido_hasta))) {
+        if (! $tarjeta->estaActiva() || $tarjeta->linea === null || $hoy->gt($tarjeta->valido_hasta)) {
             return [EscaneoRechazado::VENCIDO, 'Tarjeta vencida: la estadía terminó.'];
         }
 
@@ -166,7 +140,9 @@ class Entrega
         }
 
         if ($estado->hoy === 0) {
-            return [EscaneoRechazado::SIN_DERECHO_HOY, 'Hoy no le corresponde desayuno: '.lcfirst($reserva?->motivoSinServicio($hoy) ?? 'sin habitaciones con desayuno.')];
+            return [EscaneoRechazado::SIN_DERECHO_HOY, $hoy->isSameDay($tarjeta->valido_desde)
+                ? 'Hoy no le corresponde desayuno: el día del check-in solo se desayuna con un adicional.'
+                : 'Hoy no le corresponde desayuno a esta habitación.'];
         }
 
         if ($estado->pendientesHoy === 0) {
@@ -195,8 +171,7 @@ class Entrega
             return null;
         }
 
-        [$reserva, $deFoto] = [$tarjeta->reserva->comoReservaIcg(), true];
-        $estado = EstadoDelDia::de($tarjeta, $reserva, CarbonImmutable::today(), $deFoto);
+        $estado = EstadoDelDia::de($tarjeta, CarbonImmutable::today());
         $periodo = $previos->first()->periodo->codigo;
 
         return new Lectura(null, "Ya estaba entregado: {$previos->count()} · quedan {$estado->pendientesHoy} hoy · periodo {$periodo}", $tarjeta, $estado, $previos->count(), $periodo);

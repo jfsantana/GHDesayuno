@@ -18,6 +18,9 @@ class IcgSqlServer implements IcgGateway
     /** Error 50001 de sp_gh_actualizar_contacto: la reserva no existe. */
     private const RESERVA_INEXISTENTE = 50001;
 
+    /** Error 50002 de sp_gh_actualizar_ocupante: el ocupante no existe. */
+    private const OCUPANTE_INEXISTENTE = 50002;
+
     public function buscarReserva(string $numero): ?ReservaIcg
     {
         $id = $this->id($numero);
@@ -190,6 +193,25 @@ class IcgSqlServer implements IcgGateway
     public function tomarCola(int $maximo = 200): array
     {
         return array_map(fn ($f) => (string) $f->num_reserva, $this->ejecutar('EXEC dbo.sp_gh_cola_tomar ?, ?, ?', [...$this->hotel(), $maximo]));
+    }
+
+    public function actualizarOcupante(string $numero, int $linea, int $orden, ?string $telefono, ?string $correo): ContactoAnterior
+    {
+        $id = $this->id($numero) ?? throw new ReservaInexistente($numero);
+
+        try {
+            $fila = $this->conexion()->select('EXEC dbo.sp_gh_actualizar_ocupante ?, ?, ?, ?, ?, ?, ?', [...$this->hotel(), $id, $linea, $orden, $telefono, $correo])[0] ?? null;
+        } catch (QueryException $e) {
+            if (($e->errorInfo[1] ?? null) === self::OCUPANTE_INEXISTENTE || str_contains($e->getMessage(), 'ocupante no existe')) {
+                throw new ReservaInexistente($numero);
+            }
+
+            throw IcgNoDisponible::por($e);
+        } catch (Throwable $e) {
+            throw IcgNoDisponible::por($e);
+        }
+
+        return new ContactoAnterior($fila?->telefono_antes, $fila?->correo_antes);
     }
 
     /** IDRESERVA es entero: cualquier otra cosa no es una reserva del ICG. */

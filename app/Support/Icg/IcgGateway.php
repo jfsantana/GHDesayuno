@@ -81,4 +81,10 @@ interface IcgGateway
      * @return list<string>
      */
     public function tomarCola(int $maximo = 200): array;
+
+    /**
+     * Corrige teléfono y/o correo de un ocupante en el ICG (V0.1 R16). Null no cambia el campo.
+     * Devuelve los valores anteriores. Lanza ReservaInexistente si el ocupante no existe.
+     */
+    public function actualizarOcupante(string $numero, int $linea, int $orden, ?string $telefono, ?string $correo): ContactoAnterior;
 }

@@ -105,6 +105,7 @@ Válido: un correo con formato correcto, y un teléfono de al menos 7 dígitos. 
 | `sp_gh_ocupantes` (v0.1) | `@idhotel, @serie, @idreserva` | `linea, orden, nombre, adulto, telefono, correo` de `HOCUPANTESRESERVA` (se usa desde la 4.3) |
 | `sp_gh_campos_libres` (v0.1) | `@idhotel, @serie, @idreserva` | Todos los campos de `RESERVACAMPOSLIBRES` (se usa en la 4.5) |
 | `sp_gh_modificadas` (v0.1) | `@idhotel, @serie, @desde, @salida_desde` | `num_reserva, modificado` de las reservas con salida desde `@salida_desde`: sin `@desde`, las no anuladas; con `@desde`, las de `MODIFICADO >= @desde` |
+| `sp_gh_actualizar_ocupante` (v0.1, 4.3) | `@idhotel, @serie, @idreserva, @idlinea, @orden, @telefono, @correo` | `telefono_antes, correo_antes`. Corrige el teléfono y/o el correo de un ocupante en `HOCUPANTESRESERVA`; un parámetro nulo no cambia el campo. Si el ocupante no existe, error 50002 |
 | `sp_gh_cola_tomar` (v0.1) | `@idhotel, @serie, @max` | Toma y borra hasta `@max` reservas de la cola `GH_DESAYUNOS_COLA` (aviso inmediato); nada si la cola no está instalada |
 
 ## Seguridad: firma con certificado (DECISIONES §3.4)
@@ -117,6 +118,7 @@ Válido: un correo con formato correcto, y un teléfono de al menos 7 dígitos. 
   - **`04_cola.sql`:** la tabla `GH_DESAYUNOS_COLA` y el disparador `GH_DESAYUNOS_AVISO` sobre `HRESERVASCAB`. Cuando cambia `MODIFICADO`, el disparador anota la reserva en la cola, sin repetirla. Se retira con `97_retirar_cola.sql`.
     - **Por qué la cola está en la base del ICG y no en la puente:** el disparador corre con la cuenta de quien guarda en el ICG. Al escribir en una tabla de la misma base y del mismo dueño no necesita permisos, así que nunca puede frenar un guardado del ICG por un permiso.
     - **No llama a la red:** el ICG no espera por nuestro servidor.
+- **Desde la v0.1 (Fase 4.3):** el usuario del certificado puede hacer `UPDATE` solo en `TELEFONO` y `EMAIL` de `HOCUPANTESRESERVA`, para que recepción corrija el contacto de un ocupante. Lo agrega `02_firma.sql`. **En producción, con la autorización del cliente** (Jesús, 2026-12-17: se prueba con su usuario local y él asigna el de producción).
 - El usuario del certificado también lee, columna por columna, `HRESERVASLIN`, `HRESERVASCARGOS`, `ARTICULOSREGIMENES` y `MODIFICADO`. Lee completos `RESERVACAMPOSLIBRES` (sin datos personales) y `GH_DESAYUNOS_COLA`, en la que además puede borrar.
 - **Producción de GHINN:** la base del ICG se llama `GESTION_RECREO`, igual que la réplica local, que es una copia exacta (estructura, hotel `1`, serie `AFAA`). Los scripts se corren con `ICG_BASE=GESTION_RECREO`.
 - **GH Suites y GH Buenaventura:** su montaje es una copia del de GHINN (misma versión de SQL Server, Wampserver y estructura del ICG). Cada hotel tiene su propio servidor e instalación; `ICG_ID_HOTEL` e `ICG_SERIE` se confirman en cada uno al instalar (Fase 3.5).
@@ -136,6 +138,7 @@ Cada vez que se cambie un procedimiento hay que volver a correr `02_firma.sql`, 
   - `contacto($numero): ?ContactoIcg`
   - `actualizarContacto($numero, $telefono, $correo): ContactoAnterior`
   - `estados(array $numeros): array`
+  - v0.1: `noches`, `adicionales`, `ocupantes`, `camposLibres`, `modificadas`, `tomarCola` y `actualizarOcupante($numero, $linea, $orden, $telefono, $correo): ContactoAnterior` (4.3)
 - `ReservaIcg` (con sus habitaciones `LineaReservaIcg`) aplica la regla del desayuno:
   - `recibeComidas($dia)`, `motivoSinServicio($dia)`;
   - `personasConDerecho($dia)`, `desayunosDelDia($dia, $horaCierre)`, `vigencia()`, `habitaciones()`;
@@ -153,6 +156,10 @@ Cada vez que se cambie un procedimiento hay que volver a correr `02_firma.sql`, 
   - `App\Support\Derechos\CalculoDerechos` aplica R1 a R4.
   - `Sincronizador` relee con un candado por reserva, en nuestra base: revisión periódica cada 2 minutos y cola cada 10 segundos, solo en producción.
   - Las tablas son `reserva_habitaciones` y `derechos`. La pantalla de consulta está en Admin → Desayunos por habitación.
+- **Ticket por habitación (v0.1, Fase 4.3):**
+  - Después de cada relectura, `App\Support\Tarjetas\TicketsHabitacion` crea, reenvía o anula los tickets de la reserva.
+  - `CupoHabitacion` calcula lo que le toca a cada ticket en el día, a partir de los desayunos guardados: la caja ya no consulta el ICG al entregar.
+  - `php artisan tarjetas:vencer`, cada 15 minutos en producción, vence los tickets de las habitaciones con check-out pasado el cierre del día de salida. Reemplaza a `tarjetas:revisar-icg` de V0.
 
 ## Desarrollo local
 Instancia `DESKTOP-MVCGQ34\SQL_LOCAL_JSANTA`:

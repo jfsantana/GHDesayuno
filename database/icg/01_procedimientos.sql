@@ -291,3 +291,38 @@ BEGIN
     SELECT DISTINCT num_reserva FROM @tomadas;
 END;
 GO
+
+/*
+ * V0.1 Fase 4.3 (R16): corrige teléfono y correo de un ocupante (HOCUPANTESRESERVA). Un parámetro nulo
+ * no cambia el campo. Devuelve los valores anteriores. Error 50002 si el ocupante no existe.
+ */
+CREATE OR ALTER PROCEDURE dbo.sp_gh_actualizar_ocupante
+    @idhotel INT, @serie NVARCHAR(4), @idreserva INT, @idlinea INT, @orden INT,
+    @telefono NVARCHAR(15) = NULL, @correo NVARCHAR(255) = NULL
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+
+    DECLARE @antes TABLE (telefono_antes NVARCHAR(255), correo_antes NVARCHAR(255));
+
+    BEGIN TRANSACTION;
+
+    UPDATE o
+       SET TELEFONO = ISNULL(@telefono, o.TELEFONO),
+           EMAIL = ISNULL(@correo, o.EMAIL)
+    OUTPUT deleted.TELEFONO, deleted.EMAIL INTO @antes
+    FROM [$(ICG_BASE)].dbo.HOCUPANTESRESERVA o
+    WHERE o.IDHOTEL = @idhotel AND o.SERIE = @serie AND o.IDRESERVA = @idreserva AND o.IDLINEA = @idlinea AND o.ORDEN = @orden;
+
+    IF @@ROWCOUNT <> 1
+    BEGIN
+        ROLLBACK TRANSACTION;
+        THROW 50002, N'El ocupante no existe en el ICG.', 1;
+    END;
+
+    COMMIT TRANSACTION;
+
+    SELECT telefono_antes, correo_antes FROM @antes;
+END;
+GO

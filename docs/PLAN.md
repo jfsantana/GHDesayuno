@@ -177,7 +177,7 @@ Paso a paso manual: `docs/MIGRACION-PRODUCCION.md` (2026-12-15). La presentació
 Cambios acordados en la presentación al hotel. Reglas y fases en `docs/V0.1-ALCANCE.md` §2 y §4. Cada fase se cierra con la etiqueta `v0.1-fase-N`.
 - [x] 4.1 Base: administrador financiero, solo USD, periodos semanales, correo informativo y configuración nueva. Cerrada el 2026-12-17, etiqueta `v0.1-fase-4.1` (`pruebas/fase-4.1/`).
 - [x] 4.2 ICG y derechos: procedimientos nuevos, derechos por habitación y día, revisión periódica (2 min) y aviso inmediato por cola con disparador (10 s). Cerrada el 2026-12-17, etiqueta `v0.1-fase-4.2` (`pruebas/fase-4.2/`).
-- [ ] 4.3 Ticket por habitación: creación automática, envío a ocupantes, recepción por reserva o habitación.
+- [x] 4.3 Ticket por habitación: creación automática, envío a ocupantes, recepción por reserva o habitación. Cerrada el 2026-12-17, etiqueta `v0.1-fase-4.3` (`pruebas/fase-4.3/`).
 - [ ] 4.4 Tickets manuales: cortesía, contingencia y personal interno.
 - [ ] 4.5 Restaurante: búsqueda por habitación, ocupantes y carta blanca.
 - [ ] 4.6 Cierre financiero: cierre de pago por restaurante, tasa acordada, reverso, ajustes, reportes y tableros en USD.

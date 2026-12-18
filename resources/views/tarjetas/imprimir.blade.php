@@ -1,0 +1,55 @@
+{{-- Ticket impreso para impresora térmica de 80 mm (V0.1 R17, Fase 4.3). Sin nombres, teléfono ni correo. --}}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex">
+    <title>Ticket {{ $tarjeta->codigo }}</title>
+    <style>
+        @page { size: 80mm auto; margin: 3mm; }
+        * { box-sizing: border-box; }
+        body { width: 74mm; margin: 0 auto; font-family: Arial, Helvetica, sans-serif; font-size: 12px; color: #000; }
+        h1 { font-size: 16px; margin: 0 0 2mm; text-align: center; }
+        .centro { text-align: center; }
+        .grande { font-size: 20px; font-weight: bold; }
+        .codigo { font-family: 'Courier New', monospace; font-size: 24px; font-weight: bold; letter-spacing: 4px; }
+        img { display: block; width: 50mm; height: 50mm; margin: 2mm auto; }
+        table { width: 100%; border-collapse: collapse; margin-top: 2mm; }
+        th, td { padding: 1mm 0; border-bottom: 1px dashed #000; text-align: left; }
+        td.n, th.n { text-align: right; }
+        .nota { margin-top: 3mm; font-size: 11px; text-align: center; }
+        .acciones { margin: 4mm 0; text-align: center; }
+        @media print { .acciones { display: none; } }
+    </style>
+</head>
+<body>
+    <h1>{{ $hotel?->nombre ?? config('app.name') }}</h1>
+    <p class="centro grande">Habitación {{ $tarjeta->habitacion ?? '—' }}</p>
+    <img src="{{ $qr }}" alt="Código QR del ticket {{ $tarjeta->codigo }}">
+    <p class="centro codigo">{{ $tarjeta->codigo }}</p>
+    <p class="centro">Del {{ $tarjeta->valido_desde->format('d/m/Y') }} al {{ $tarjeta->valido_hasta->format('d/m/Y') }}</p>
+    @if ($hotel)
+        <p class="centro">Desayuno {{ $hotel->horarioDesayuno() }}</p>
+    @endif
+
+    @if ($dias !== [])
+        <table>
+            <thead><tr><th>Día</th><th class="n">Incluidos</th><th class="n">Adicionales</th></tr></thead>
+            <tbody>
+                @foreach ($dias as $d)
+                    <tr>
+                        <td>{{ $d['dia']->translatedFormat('D d/m') }}</td>
+                        <td class="n">{{ $d['regimen'] }}</td>
+                        <td class="n">{{ $d['adicionales'] ?: '' }}</td>
+                    </tr>
+                @endforeach
+            </tbody>
+        </table>
+    @endif
+
+    <p class="nota">Presente este ticket en el restaurante.<br>El desayuno incluido no tomado en el día no se acumula; los adicionales valen hasta la salida.</p>
+    <div class="acciones"><button type="button" onclick="window.print()">Imprimir</button></div>
+    <script>window.addEventListener('load', () => window.print());</script>
+</body>
+</html>
