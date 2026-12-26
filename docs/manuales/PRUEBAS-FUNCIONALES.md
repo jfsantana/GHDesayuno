@@ -1,7 +1,7 @@
 # Manual de pruebas funcionales por rol
 
 Guía para que Jesús (y después el hotel) apruebe el sistema **usándolo como lo usará cada persona**.
-- Las pruebas automáticas (207) ya comprueban la lógica por dentro.
+- Las pruebas automáticas ya comprueban la lógica por dentro.
 - Estas pruebas comprueban que **cada rol puede hacer su trabajo en pantalla**, con la réplica del ICG, y que ve solo lo que debe ver.
 
 **Cómo usarlo:**
@@ -29,14 +29,17 @@ Guía para que Jesús (y después el hotel) apruebe el sistema **usándolo como 
 
 | # | Qué hacer | Resultado esperado | Resultado | Observación |
 |---|---|---|---|---|
-| 1.1 | Entrar con cada usuario (P1.2-01) | Cada uno cae en su pantalla: admin y soporte → Panel; gerente → Indicadores; recepción → Emitir tarjeta; cajero → Escáner; administrativo → Tablero | | |
-| 1.2 | Revisar el menú de cada uno (P1.2-08) | Cada rol ve **solo** sus opciones. En el teléfono, botones grandes y sin desplazamiento horizontal | | |
+| 1.1 | Entrar con cada usuario (P1.2-01) | Cada uno cae en su pantalla: admin y soporte → Panel; gerente → Indicadores; recepción → Buscar ticket; cajero → Escáner; administrativo → Tablero | | |
+| 1.2 | Revisar el menú de cada uno (P1.2-08) | Cada rol ve **solo** sus opciones. Admin y gerente ven el menú lateral por grupos, con un solo grupo abierto (el de la pantalla actual); abrir otro cierra el anterior. En el teléfono, barra inferior con **Más**, botones grandes y sin desplazamiento horizontal | | |
 | 1.3 | Con un usuario, poner mal la clave 5 veces seguidas y luego la correcta (P1.2-02) | Queda bloqueado un rato, con mensaje en español; la correcta no entra hasta que pase el bloqueo | | |
 | 1.4 | Desactivar un usuario en Admin → Usuarios e intentar entrar con él (P1.2-03) | No entra | | |
 | 1.5 | Con el cajero, escribir a mano en la barra la dirección de otro rol: `/admin`, `/recepcion/emitir`, `/gerente/indicadores` (P1.2-04) | "Acceso no permitido" (403) en todas | | |
 | 1.6 | Repetir 1.5 con recepción hacia `/caja/escaner`, `/restaurante/tablero` y `/gerente/ajustes` | 403 en todas | | |
 | 1.7 | Dejar una sesión sin tocar más del tiempo configurado (P1.2-06) | Al volver, pide iniciar sesión | | |
 | 1.8 | Cerrar sesión con el botón | Vuelve a la pantalla de entrada; con "Atrás" no se ve nada del usuario | | |
+| 1.9 | Probar el botón ☰ del encabezado (PM-07) | Oculta y muestra el menú lateral; al recargar, se mantiene la elección | | |
+| 1.10 | Crear un usuario con clave de menos de 10 caracteres o sin números (SG-04) | Se rechaza con el aviso en español; con `Clave2026Segura` se acepta | | |
+| 1.11 | Mirar la pantalla de entrada (SG-05) | Foto del hotel de fondo, todo el formulario visible sin desplazarse en PC, **sin** "mantener mi sesión abierta"; la pestaña del navegador muestra el logo del hotel o sus iniciales
 
 ---
 
@@ -54,7 +57,7 @@ Guía para que Jesús (y después el hotel) apruebe el sistema **usándolo como 
 | 2.7 | **Usuarios:** crear un cajero **sin** restaurante y un recepcionista **con** restaurante (P1.3-04, P1.3-05) | Ambos rechazados con mensaje en español | | |
 | 2.8 | **Usuarios:** crear, editar, cambiar de rol y desactivar uno (P1.2-07) | Funciona y cada acción queda en Auditoría. El usuario de soporte `jsantana` **no aparece** en la lista (P1.2-09) | | |
 | 2.9 | **Periodos:** revisar la lista | Se ven los periodos con su estado. **No hay botón para cerrar** un periodo (P3.2-07) | | |
-| 2.10 | Recorrer todas las pestañas (P1.3-08) | Nunca aparecen las palabras "evento", "puesto", "iglesia", "cobrar" ni "pago" | | |
+| 2.10 | Recorrer todas las opciones del menú lateral (P1.3-08) | Nunca aparecen las palabras "evento", "puesto", "iglesia", "cobrar" ni "pago" | | |
 
 ### 2.2 Operación
 | # | Qué hacer | Resultado esperado | Resultado | Observación |
@@ -76,17 +79,17 @@ Guía para que Jesús (y después el hotel) apruebe el sistema **usándolo como 
 
 | # | Qué hacer | Resultado esperado | Resultado | Observación |
 |---|---|---|---|---|
-| 3.1 | **Emitir:** consultar la reserva A (P2.1-01, P2.1-15) | Muestra titular, habitaciones, personas con derecho, vigencia y el teléfono y correo del ICG | | |
-| 3.2 | Emitir la tarjeta de A **sin marcar "Guardar en ICG"** | Tarjeta Activa con su código; te llegan el correo y el WhatsApp con el QR, el código, la vigencia, los desayunos por día y el horario (P2.2-02, P2.2-08) | | |
-| 3.3 | Revisar el correo y el WhatsApp recibidos (P2.2-10) | No llevan el número de reserva, ni el teléfono ni el correo del huésped | | |
-| 3.4 | Emitir otra vez A (P2.1-09) | No crea otra tarjeta; ofrece **reenviar** la misma | | |
-| 3.5 | Doble clic rápido en Emitir con la reserva B (P2.1-11) | Una sola tarjeta | | |
-| 3.6 | Consultar la reserva C y una que no existe (P2.1-02, P2.1-03) | No emite; muestra el motivo en español (sin check-in, anulada, no existe...) | | |
-| 3.7 | Emitir borrando el teléfono y el correo, o con un correo mal escrito (P2.1-08) | No deja emitir hasta corregirlo | | |
-| 3.8 | **Buscar tarjeta:** por número de reserva y por código; ver sus envíos; reenviar solo por WhatsApp (P2.3-01, P2.3-02) | Muestra la tarjeta, sus desayunos de hoy y de la estadía, y el historial de envíos; el reenvío llega con el mismo código | | |
-| 3.9 | **Solicitar anulación** con un motivo corto y luego con uno de 10 letras o más (P2.3-05) | El corto se rechaza; el otro deja la tarjeta "En anulación" esperando al administrador | | |
-| 3.10 | Intentar reenviar una tarjeta anulada o en anulación (P2.3-03) | No lo permite | | |
-| 3.11 | Revisar que recepción **no** ve Indicadores, Reportes, Tablero ni Escáner (P3.3-04) | No están en su menú y por dirección dan 403 | | |
+| 3.1 | **Buscar ticket** por número de reserva de un huésped con check-in (P2.3-01) | Muestra el ticket de cada habitación con estado, vigencia, entregados y pendientes de hoy y de la estadía, ocupantes y envíos | | |
+| 3.2 | Buscar por **habitación** y por **código** de 6 caracteres | Encuentra el mismo ticket; una reserva sin desayuno dice "La habitación no tiene desayunos en el ICG" | | |
+| 3.3 | **Reenviar** el ticket solo a un ocupante por WhatsApp; corregir su teléfono sin guardar en el ICG (P2.3-02) | El reenvío llega con el **mismo** código; el correo y el WhatsApp no llevan reserva, teléfono ni correo del huésped (P2.2-10) | | |
+| 3.4 | **Imprimir (80 mm)** un ticket | Sale con QR, horario de cada comida y las comidas de cada día | | |
+| 3.5 | **Solicitar anulación** con un motivo corto y luego con uno de 10 letras o más (P2.3-05) | El corto se rechaza; el otro deja el ticket "En anulación" esperando al administrador; la caja no entrega con él | | |
+| 3.6 | Intentar reenviar un ticket anulado o en anulación (P2.3-03) | No lo permite | | |
+| 3.7 | **Tickets manuales:** crear una cortesía para un beneficiario externo nuevo, primero sin observación y luego con ella (P4.4) | Sin observación no deja; con ella crea el ticket y se puede imprimir | | |
+| 3.8 | Buscar un tipo "Personal interno" al crear un ticket manual (P4.4) | Recepción no tiene ese tipo: es del gerente | | |
+| 3.9 | Revisar el menú de recepción | Solo Buscar ticket, Tickets manuales y Beneficiarios; nada de Emitir | | |
+| 3.10 | Revisar que recepción **no** ve Indicadores, Reportes, Tablero ni Escáner (P3.3-04) | No están en su menú y por dirección dan 403 | | |
+| 3.11 | Abrir **Beneficiarios** y **Tickets manuales** con un trabajador creado por el gerente (P4.4-30 a P4.4-32) | Recepción no ve ni puede editar al trabajador (por dirección da 404); solo ve externos | | |
 
 ---
 
@@ -120,6 +123,7 @@ Hacerlo **dentro del horario del desayuno** configurado en 2.1 (se puede ajustar
 | 5.6 | **Reportes:** abrir un periodo cerrado, ver en pantalla e imprimir el consolidado y el detalle (P3.2-03, P3.2-20) | El detalle trae fecha y hora, reserva sin nombre, desayunos, costo, tasa y quién escaneó; el PDF cuadra con la pantalla | | |
 | 5.7 | Pedir por dirección el reporte de **otro** restaurante (P3.2-06) | 403 | | |
 | 5.8 | **Tablero:** imprimir PDF (P3.3-10) | Mismas cifras que en pantalla, sin precio ni nombres | | |
+| 5.9 | **Proyección de comidas:** en el Tablero, cambiar el rango (P3.3-11 a P3.3-16) | Por defecto hoy a 7 días; máximo 15; paginada; separa En casa y Por llegar; sin reservas ni nombres | | |
 
 ---
 
@@ -136,6 +140,7 @@ Hacerlo **dentro del horario del desayuno** configurado en 2.1 (se puede ajustar
 | 6.7 | **Ajustes de cuadre:** registrar uno de +18 USD y otro negativo a un restaurante, sobre un periodo **cerrado** (por ejemplo 2026-11) y con un motivo de 10 letras o más (P3.2-13, P3.2-14) | Caen en el periodo en curso; el positivo suma y el negativo resta al total del restaurante en "A pagar"; se ven en Bs con la tasa del día | | |
 | 6.8 | **Reportes:** abrir un periodo cerrado y los reportes del hotel: conciliación, cantidades y dinero (P3.2-09) | Se ven y se imprimen; cuadran con Indicadores de ese periodo | | |
 | 6.9 | Intentar entrar a Admin → Usuarios, Comidas o Restaurantes (P1.3-15) | 403 | | |
+| 6.10 | **Proyección de comidas** desde el menú Inicio (P3.3-17) | Misma tabla que el restaurante; recepción y cajero por dirección reciben 403 | | |
 
 ---
 

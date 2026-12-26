@@ -1,8 +1,12 @@
 # Manual del Administrador del hotel
 
-Menú: **Panel**, con las pestañas:
-- **Configuración:** Hotel, Periodos, Restaurantes, Tipos de comida, Comidas, Usuarios.
-- **Operación:** Indicadores, Desayunos por habitación, Tickets, Anulaciones, Contingencia, Auditoría.
+Menú lateral, por grupos (se abre un grupo a la vez):
+- **Inicio:** Panel, Indicadores.
+- **Operación diaria:** Tickets, Anulaciones, Contingencia, Desayunos por habitación.
+- **Configuración:** Hotel, Restaurantes, Tipos de comida, Comidas, Usuarios, Periodos.
+- **Control:** Auditoría.
+
+Anulaciones y Contingencia muestran un número rojo cuando hay algo por decidir.
 
 El **Panel** muestra la semana, los restaurantes activos, las comidas a la venta y los usuarios activos, y avisa si falta el correo del gerente.
 
@@ -48,7 +52,8 @@ Vienen tres: **Desayuno** (activo), **Almuerzo** y **Cena** (inactivos hasta que
 - **Orden en el día:** el orden en que salen en la caja, el ticket y la planilla.
 - **Activo:** inactivo, no se venden ni se entregan comidas de ese tipo. No se desactiva mientras tenga comidas a la venta.
 - **¿Viene del régimen del ICG?** El régimen solo marca desayuno, almuerzo y cena (ya tienen su tipo). Un tipo nuevo, por ejemplo **Merienda**, no viene del régimen: solo llega cuando se carga en la reserva un artículo de consumo de una comida de ese tipo.
-- El código y la marca del régimen no se cambian. Los tipos no se borran.
+- El código y la marca del régimen no se cambian.
+- **Eliminar:** un tipo se puede eliminar solo si **no tiene ningún registro** (ni comidas a la venta, ni derechos de huéspedes, ni contingencias). **Desayuno nunca se elimina.** Si ya se usó, se desactiva.
 
 Qué le toca a cada habitación del régimen, por noche: la **cena** de esa noche y el **desayuno** y el **almuerzo** del día siguiente, una por persona; el día de salida solo da desayuno. Lo que el huésped quiera de más tiene que estar cargado en el ICG como consumo.
 
@@ -77,7 +82,7 @@ Reglas:
 ## 6. Usuarios
 
 Nombre, usuario para entrar (sin espacios), correo opcional, **rol** y, para cajero y administrativo de restaurante, su **restaurante**.
-- La contraseña tiene un mínimo de caracteres. Al editar, vacía conserva la actual.
+- La contraseña nueva debe tener **al menos 10 caracteres, con letras y números**. Al editar, vacía conserva la actual.
 - **Puede iniciar sesión:** apagado, el usuario no entra.
 - Los usuarios no se borran: se desactivan.
 - No puedes cambiar tu propio rol ni desactivarte.

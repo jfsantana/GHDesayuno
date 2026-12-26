@@ -17,9 +17,18 @@ El usuario **Soporte** (`admin_all`) es del equipo técnico: entra a todo y no t
 
 **Entrar**
 - Usuario y contraseña que da el administrador del hotel. No hay "olvidé mi clave": la cambia el administrador.
+- Las contraseñas nuevas tienen **al menos 10 caracteres, con letras y números**.
+- No existe "mantener mi sesión abierta": al cerrar o dejar de usar el sistema un rato, hay que volver a entrar.
 - **Con 5 claves erradas seguidas el usuario se bloquea 15 minutos.**
 - Si no usas el sistema un rato, la sesión se cierra sola y hay que volver a entrar.
 - Cada persona entra con **su** usuario: todo lo que hace queda en la Auditoría con su nombre.
+
+**El menú**
+- Quien tiene hasta 4 opciones ve una barra simple arriba (en el celular, abajo).
+- Quien tiene más (administrador, gerente) ve un **menú lateral por grupos** (Inicio, Operación diaria, Configuración…). Se abre **un grupo a la vez**: al abrir otro, el anterior se cierra. El grupo de la pantalla donde estás siempre se ve abierto.
+- El botón ☰ de arriba **oculta o muestra** el menú para ampliar la pantalla; el navegador recuerda tu elección. En el celular el menú está en la barra de abajo y en **Más**.
+- Las opciones con trabajo pendiente (anulaciones, contingencias) muestran un número rojo.
+- **Salir** está en el menú con tu nombre, arriba a la derecha. Al pie del menú lateral están los créditos y la versión.
 
 **Cómo funciona el desayuno (en una página)**
 1. **El ICG manda.** El sistema lee cada pocos minutos las reservas del ICG. Una habitación con check-in hecho y un régimen con desayuno (por ejemplo DI), o con un desayuno cargado como consumo, tiene desayunos.
@@ -36,6 +45,6 @@ El usuario **Soporte** (`admin_all`) es del equipo técnico: entra a todo y no t
 | Habitación | El sistema, desde el ICG | El huésped con desayuno |
 | Cortesía | Recepción o gerente | Un desayuno regalado (observación obligatoria) |
 | Contingencia | Recepción | Cuando el ICG no responde y la habitación aún no tiene su ticket |
-| Personal interno | Gerente | Trabajadores del hotel |
+| Personal interno | Gerente | Trabajadores del hotel (recepción no los ve) |
 
 Todos se le pagan igual al restaurante; solo se separan en los indicadores.

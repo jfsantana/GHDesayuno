@@ -59,8 +59,8 @@ Cuando el ICG vuelve y la habitación recibe su ticket normal, el de contingenci
 ## 4. Beneficiarios
 
 Fichas de las personas que reciben tickets manuales:
-- **Trabajador:** personal interno (sus tickets los crea el gerente).
-- **Externo:** cortesía y contingencia.
+- **Externo:** cortesía y contingencia. **Es el único tipo que recepción ve y edita.**
+- **Trabajador:** personal interno. Sus fichas y sus tickets son **solo del gerente**: recepción no los ve en Beneficiarios, ni en Tickets manuales, ni en las búsquedas.
 
 Nombre, documento (opcional), correo y teléfono. Un beneficiario **nunca se borra**: se desactiva y ya no se le pueden crear tickets.
 
