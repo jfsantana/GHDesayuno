@@ -97,7 +97,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/comidas/articulos-icg', [ComidaController::class, 'articulos'])->middleware('throttle:60,1')->name('comidas.articulos');
         Route::resource('comidas', ComidaController::class)->except(['show', 'destroy']);
         // Tipos de comida con su horario (Fase 4.8).
-        Route::resource('tipos-comida', TipoComidaController::class)->except(['show', 'destroy'])->parameters(['tipos-comida' => 'tipo']);
+        Route::resource('tipos-comida', TipoComidaController::class)->except(['show'])->parameters(['tipos-comida' => 'tipo']);
         Route::resource('usuarios', UsuarioController::class)->except(['show', 'destroy']);
         Route::get('/anulaciones', [AnulacionController::class, 'index'])->name('anulaciones.index');
         Route::post('/anulaciones/{tarjeta}/aprobar', [AnulacionController::class, 'aprobar'])->name('anulaciones.aprobar');

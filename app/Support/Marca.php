@@ -14,9 +14,9 @@ final class Marca
 {
     private const NOMBRE_GENERICO = 'Control de Desayunos';
 
-    private const PRIMARIO = '#1D4ED8';
+    private const PRIMARIO = '#8A7048';
 
-    private const SECUNDARIO = '#F59E0B';
+    private const SECUNDARIO = '#AB916C';
 
     private const TEXTO_CLARO = '#FFFFFF';
 

@@ -17,7 +17,14 @@
                     <td data-label="Viene del régimen"><span>{{ $tipo->regimen ? 'Sí ('.mb_strtolower($tipo->regimen).')' : 'No: solo por consumos' }}</span></td>
                     <td data-label="Comidas a la venta"><span>{{ $comidas[$tipo->codigo] ?? 0 }}</span></td>
                     <td data-label="Estado"><x-estado :activo="$tipo->activo" /></td>
-                    <td class="tabla-acciones"><div class="acciones"><x-boton-editar :href="route('admin.tipos-comida.edit', $tipo)" :nombre="$tipo->nombre" /></div></td>
+                    <td class="tabla-acciones">
+                        <div class="acciones">
+                            <x-boton-editar :href="route('admin.tipos-comida.edit', $tipo)" :nombre="$tipo->nombre" />
+                            @unless ($tipo->esBase() || in_array($tipo->codigo, $enUso, true))
+                                <x-boton-eliminar :accion="route('admin.tipos-comida.destroy', $tipo)" :nombre="$tipo->nombre" />
+                            @endunless
+                        </div>
+                    </td>
                 </tr>
             @endforeach
         </tbody>
@@ -26,6 +33,6 @@
     <p class="panel text-sm font-semibold text-stone-700">
         El régimen del ICG solo marca desayuno, almuerzo y cena. Un tipo nuevo (por ejemplo, merienda) no viene del régimen:
         solo llega cuando el hotel carga en la reserva un artículo de consumo que sea de una comida de ese tipo.
-        Los tipos no se borran: se desactivan.
+        Un tipo que ya tiene comidas, desayunos o entregas no se borra: se desactiva. Solo se puede eliminar uno que nunca se usó (el desayuno no se elimina).
     </p>
 </x-layouts.app>

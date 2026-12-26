@@ -43,7 +43,7 @@
         @endif
     </td></tr>
     <tr><td style="padding:0 24px 24px;text-align:center;">
-        <a href="{{ $datos['url'] }}" style="display:inline-block;background:#1d4ed8;color:#ffffff;text-decoration:none;font-weight:bold;padding:14px 28px;border-radius:12px;">Ver mi tarjeta</a>
+        <a href="{{ $datos['url'] }}" style="display:inline-block;background:#8a7048;color:#ffffff;text-decoration:none;font-weight:bold;padding:14px 28px;border-radius:12px;">Ver mi tarjeta</a>
         <p style="margin:12px 0 0;font-size:12px;color:#78716c;">Allí verá los desayunos de hoy, los entregados y los pendientes.</p>
     </td></tr>
 </table>
