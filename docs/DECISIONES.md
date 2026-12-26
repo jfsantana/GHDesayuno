@@ -221,6 +221,11 @@ Detalle en `docs/PROPUESTA-FASE-2.5.md`.
 - Se agregan al tablero del hotel los rechazos del periodo y el historial de tasas, y una pestaña de Auditoría de consulta para el administrador; todo paginado.
 - Ver `docs/PROPUESTA-FASE-3.3.md`.
 
+## 2.24b Proyección de comidas en el tablero del restaurante (Jesús, 2026-12-21)
+- El administrativo del restaurante consulta en su tablero cuántas comidas, por día y tipo, tienen derecho los huéspedes del hotel. Por defecto, de hoy a 7 días; puede cambiar el rango, desde hoy y hasta 15 días hacia adelante.
+- Son cantidades del hotel, no del restaurante: la comida se canjea en cualquiera. Sin número de reserva ni nombre (regla 7e). "Por régimen" es lo de ese día; "adicionales vigentes" son los cargos aparte, que se pueden retirar cualquiera de sus días, por eso no se suman entre días.
+- Va paginada. Regla del usuario: todo reporte que muestre un listado lleva paginación.
+
 ## 2.25 Versión 0.1: cambios de la presentación al hotel (Jesús, 2026-12-17)
 - Las reglas completas están en `docs/V0.1-ALCANCE.md`, y la base técnica del ICG en `docs/REPORTE-ICG-DESAYUNOS.md`.
 - **Prevalencia:** donde ese documento contradiga §2.1 a §2.24, manda él.
@@ -311,3 +316,17 @@ Resuelto el 2026-12-14 (§2.14 y §3.4). El permiso para los objetos de §3.4 en
 
 ### Operativas (no son reglas de negocio)
 - Proveedor de WhatsApp de cada hotel.
+
+## 2.25 Correcciones de la revisión de seguridad (Jesús, 2026-12-26)
+- **Cabeceras en toda respuesta web** (`CabecerasDeSeguridad`): sin marcos (`X-Frame-Options: DENY`), `nosniff`, `Referrer-Policy`, `Permissions-Policy` (cámara solo para el propio sitio, por el escáner), HSTS solo bajo HTTPS y política de contenido (`default-src 'self'`; scripts propios o con nonce). Los scripts y manejadores en línea se sustituyeron (`data-autoenviar`, `data-imprimir`).
+- **Contraseñas nuevas:** mínimo 10 caracteres con letras y números (antes 8). Las existentes siguen valiendo hasta que se cambien.
+- **Sin «Mantener mi sesión abierta»:** la sesión vence por inactividad (CLAUDE.md §6.11); el acceso ya no lo ofrece ni lo acepta.
+- **`.env.example`** nace seguro: `APP_ENV=production`, `APP_DEBUG=false`, `ICG_DB_TRUST_SERVER_CERTIFICATE=false`. El instalador y el `.env` de desarrollo fijan sus propios valores.
+- **Tablero del restaurante:** solo soporte (`admin_all`) puede elegir restaurante por la dirección; el resto ve el suyo o recibe 403.
+- `league/commonmark` actualizado: `composer audit` sin avisos.
+- La prueba `test_p4_8_01` ya no borra el `VERSION` del desarrollador: lo aparta y lo devuelve.
+
+## 2.26 Proyección: en casa y por llegar, también para el gerente (Jesús, 2026-12-26)
+- Los derechos se calculan para toda reserva leída del ICG, haya o no check-in; el ticket, en cambio, nace con el check-in. Por eso la proyección mostraba reservas futuras mezcladas con huéspedes ya alojados.
+- Cada columna se separa en **En casa** (habitación ocupada o con salida: ya hizo check-in) y **Por llegar** (reserva futura o preasignada: previsión que puede cambiar). Los totales no cambian.
+- El **gerente del hotel** ve la misma proyección en Proyección de comidas (`gerente.proyeccion`); soporte también. Sigue sin reservas ni nombres.

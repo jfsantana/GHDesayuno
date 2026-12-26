@@ -52,6 +52,7 @@ final class Menu
             User::GERENTE_HOTEL => [
                 ['titulo' => 'Inicio', 'items' => [
                     ['texto' => 'Indicadores', 'ruta' => 'gerente.indicadores', 'activo' => 'gerente.indicadores*', 'icono' => 'panel', 'barra' => true],
+                    ['texto' => 'Proyección de comidas', 'ruta' => 'gerente.proyeccion', 'activo' => 'gerente.proyeccion', 'icono' => 'lista'],
                 ]],
                 ['titulo' => 'Tickets manuales', 'items' => [
                     ['texto' => 'Tickets manuales', 'ruta' => 'gerente.manuales.index', 'activo' => 'gerente.manuales.*', 'icono' => 'qr', 'barra' => true],

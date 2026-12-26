@@ -18,6 +18,7 @@ use App\Http\Controllers\IconoController;
 use App\Http\Controllers\Pagos\CierrePagoController;
 use App\Http\Controllers\Restaurante\ContingenciaController;
 use App\Http\Controllers\Restaurante\CorreccionController;
+use App\Http\Controllers\Tableros\ProyeccionController;
 use App\Http\Controllers\Tableros\TableroHotelController;
 use App\Http\Controllers\Tableros\TableroRestauranteController;
 use App\Http\Controllers\Tarjetas\BeneficiarioController;
@@ -110,6 +111,7 @@ Route::middleware('auth')->group(function () {
     Route::middleware('rol:'.User::GERENTE_HOTEL)->prefix('gerente')->name('gerente.')->group(function () use ($manuales) {
         Route::get('/indicadores', [TableroHotelController::class, 'index'])->name('indicadores');
         Route::get('/indicadores/pdf', [TableroHotelController::class, 'pdf'])->name('indicadores.pdf');
+        Route::get('/proyeccion', [ProyeccionController::class, 'index'])->name('proyeccion');
         $manuales();
         Route::get('/tickets-manuales/{tarjeta}/imprimir', [TicketManualController::class, 'imprimir'])->name('manuales.imprimir');
         Route::post('/tickets-manuales/{tarjeta}/anular', [TicketManualController::class, 'anular'])->name('manuales.anular');

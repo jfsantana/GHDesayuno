@@ -247,6 +247,13 @@ Cada fase de desarrollo de `docs/PLAN.md` se cierra cuando **todos** sus casos p
 | P3.3-08 | A | Auditoría, rechazos y tasas con más registros que una página | Se paginan en el servidor | OK |
 | P3.3-09 | A | Cuadre y alertas | Entregados por restaurante, contingencias por aprobar, no consumidos del mes, tarjetas anuladas por el ICG y activas con reserva sin derecho | OK |
 | P3.3-10 | A | Imprimir el tablero del hotel y del restaurante | PDF con las mismas cifras de la pantalla; el del restaurante sin precio ni nombres | OK |
+| P3.3-11 | A | Proyección de comidas, por defecto | Tablero del restaurante: de hoy a 7 días; por día y comida, lo del régimen y los adicionales vigentes; sin número de reserva ni nombre | OK |
+| P3.3-12 | A | Proyección: cambiar el rango | Se puede elegir el rango hasta 15 días desde hoy; un rango pasado, invertido, inválido o más lejano avisa y muestra el de por defecto | OK |
+| P3.3-13 | A | Proyección paginada | Con más filas que una página, se pagina (`proyeccion=2`) y conserva el rango | OK |
+| P3.3-14 | A | Quién ve la proyección | Solo el administrativo del restaurante; recepción y cajero reciben 403 | OK |
+| P3.3-15 | M | Ver la proyección en pantalla (tableta y teléfono) | El rango se cambia con los dos campos de fecha y la tabla se lee sin scroll horizontal | |
+| P3.3-16 | A | La proyección separa «En casa» (check-in hecho) de «Por llegar» (reserva futura), en régimen y en adicionales | Con una habitación sin ocupar, sus comidas salen en «Por llegar» y las demás en «En casa»; los totales no cambian | OK |
+| P3.3-17 | A | El gerente del hotel ve la misma proyección en Proyección de comidas | La ven el gerente (y soporte); recepción, cajero y restaurante reciben 403; sin reservas ni nombres | OK |
 | P3.3-02 | A | Tablero del restaurante | Solo cuenta consumos de su restaurante | OK |
 | P3.3-03 | A | Cambiar el periodo en el selector | Las cifras cambian al periodo elegido (solo consulta; no afecta dónde caen los consumos) | OK |
 | P3.3-04 | A | Recepcionista y cajero piden tableros | 403 | OK |
@@ -334,6 +341,7 @@ Parte B (preparación para QAS) y Parte A (comidas por tipo con horario, correcc
 | P4.8-16 | A | Contingencia y ticket manual de otra comida | Línea con su comida y su horario; ticket manual de cena se entrega en el horario de la cena y vence a su cierre | OK |
 | P4.8-17 | A | Huésped y vencimiento | Página y correo por tipo con su horario; el ticket vence pasado el último cierre del día de salida | OK |
 | P4.8-18 | M | Réplica: reinstalar `01` y `02` | `sp_gh_articulos` trae almuerzo y cena; 2660 "régimen con desayuno", 1 S A "régimen sin comidas" | OK (Claude, réplica local, 2026-12-18) |
+| P4.8-20 | A | Admin → Tipos de comida: eliminar | Un tipo sin ningún registro (comidas de cualquier versión, derechos de desayuno o contingencias) se elimina y queda en la auditoría (`TIPOS_COMIDA_BAJA`); con algún registro, o el desayuno, no se elimina y se avisa | OK |
 | P4.8-19 | M | Prueba en pantalla de Jesús (tipos de comida, caja por tipo, correcciones) | Ver `pruebas/fase-4.8/resultados.md` | Sin resultado informado: Jesús pidió cerrar sin probar (2026-12-18); queda para QAS |
 
 ## P4.7 · La comida sale del artículo del ICG (rama `v0.1`, docs/PROPUESTA-FASE-4.7.md)

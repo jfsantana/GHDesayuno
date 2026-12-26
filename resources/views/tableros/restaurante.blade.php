@@ -44,4 +44,6 @@
         {{ $dias->links('components.paginacion') }}
     </section>
 
+    @include('tableros._proyeccion')
+
 </x-layouts.app>
