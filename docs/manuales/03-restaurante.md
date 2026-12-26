@@ -11,6 +11,19 @@ Semana de lunes a domingo, con cifras en vivo y en USD. Se cambia de semana con 
 
 El costo es lo que el hotel le paga al restaurante por cada comida.
 
+### Proyección de comidas
+
+Más abajo en el Tablero, para que el restaurante se prepare. Por defecto va de **hoy a 7 días**; puedes cambiar **Desde** y **Hasta** (como máximo 15 días desde hoy) y pulsar **Consultar**. Es una lista paginada con una fila por día y comida:
+
+| Columna | Qué quiere decir |
+|---|---|
+| **Por régimen · En casa** | Desayunos incluidos en la habitación de huéspedes que **ya hicieron check-in** |
+| **Por régimen · Por llegar** | Desayunos incluidos en reservas **futuras**: es una previsión, puede cambiar o no presentarse |
+| **Adicionales · En casa** | Comidas que huéspedes ya alojados compraron aparte. Se pueden retirar **cualquier día** hasta su salida, por eso **no se suman entre días**: es un máximo posible |
+| **Adicionales · Por llegar** | Lo mismo, de reservas que aún no llegan |
+
+Solo son cantidades: nunca se ve una reserva ni un nombre. Cambia si la reserva cambia en el ICG.
+
 ## 2. Contingencia (cuando el sistema no funcionó)
 
 1. **Antes:** **Descargar planilla (PDF)** e imprimir algunas para tener en la caja.

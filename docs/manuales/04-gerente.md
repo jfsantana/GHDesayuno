@@ -1,6 +1,6 @@
 # Manual del Gerente del hotel
 
-Menú: **Indicadores** · **Tickets manuales** · **Beneficiarios** · **Anulaciones** · **Cierres de pago**.
+Menú lateral, por grupos: **Inicio** (Indicadores, Proyección de comidas) · **Tickets manuales** (Tickets manuales, Beneficiarios) · **Aprobaciones** (Anulaciones) · **Pagos** (Cierres de pago).
 
 ## 1. Indicadores
 
@@ -37,7 +37,7 @@ Desde la lista se puede **Anular** directamente (con motivo). Lo consumido se ma
 
 ## 3. Beneficiarios
 
-Trabajadores y externos, con nombre, documento y contacto. No se borran: se desactivan.
+Trabajadores y externos, con nombre, documento y contacto. No se borran: se desactivan. **Solo el gerente ve y edita a los trabajadores**; recepción solo trata con externos.
 
 ## 4. Anulaciones
 
@@ -57,3 +57,11 @@ Ves todos los cierres que hace el administrador financiero: restaurante, días, 
 - el financiero puede volver a cerrarlos.
 
 Además, **cada ajuste de cuadre** que hace el financiero te llega por correo.
+
+## 6. Proyección de comidas
+
+En **Inicio → Proyección de comidas**. Muestra, por día y tipo de comida, cuántas comidas se esperan, separadas en:
+- **En casa:** huéspedes que ya hicieron check-in.
+- **Por llegar:** reservas futuras (previsión: pueden cambiar o no presentarse).
+
+Cada una se divide en **Por régimen** (incluido en la habitación) y **Adicionales vigentes** (comprados aparte; se pueden retirar cualquier día hasta la salida, por eso no se suman entre días). Por defecto va de hoy a 7 días; el rango se cambia hasta 15 días desde hoy. Es la misma que ve el administrativo del restaurante; nunca muestra reservas ni nombres.
