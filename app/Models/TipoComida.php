@@ -83,6 +83,34 @@ class TipoComida extends Model
         return self::todos()->firstWhere('regimen', $marca);
     }
 
+    /**
+     * Los códigos de tipo que ya tienen algún registro: comidas (de cualquier versión, activas o no), derechos
+     * de desayuno por habitación o entregas de contingencia. Un tipo con registros no se borra, solo se desactiva.
+     *
+     * @return list<string>
+     */
+    public static function codigosEnUso(): array
+    {
+        return Producto::query()->where('hotel_id', Hotel::actual()?->id)->distinct()->pluck('tipo')
+            ->merge(Derecho::query()->distinct()->pluck('tipo'))
+            ->merge(Contingencia::query()->distinct()->pluck('tipo'))
+            ->unique()->values()->all();
+    }
+
+    /** ¿Algún registro usa este tipo? */
+    public function enUso(): bool
+    {
+        return Producto::query()->where('hotel_id', $this->hotel_id)->where('tipo', $this->codigo)->exists()
+            || Derecho::query()->where('tipo', $this->codigo)->exists()
+            || Contingencia::query()->where('tipo', $this->codigo)->exists();
+    }
+
+    /** El desayuno es la comida que ofrece el hotel y la que el sistema da por supuesta: no se borra. */
+    public function esBase(): bool
+    {
+        return $this->codigo === Producto::DESAYUNO;
+    }
+
     /** HH:MM, aunque la base lo guarde con segundos. */
     protected function inicio(): Attribute
     {

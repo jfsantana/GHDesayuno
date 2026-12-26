@@ -25,6 +25,7 @@ use App\Support\Tarjetas\TicketsHabitacion;
 use App\Support\Tarjetas\TicketsManuales;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
@@ -271,6 +272,50 @@ class ComidasPorTipoTest extends TestCase
             ->assertSessionHasNoErrors();
         $admin->post(route('admin.comidas.store'), ['codigo' => 'ALM-Y', 'codigo_icg' => '1980'] + $datos)
             ->assertSessionHasErrors(['tipo' => 'El tipo de comida Almuerzo está inactivo: actívalo en Administración → Tipos de comida.']);
+    }
+
+    public function test_p4_8_20_solo_se_elimina_un_tipo_de_comida_sin_ningun_registro(): void
+    {
+        $admin = $this->actingAs($this->usuario('admin'));
+        $datos = ['codigo' => 'merienda', 'nombre' => 'Merienda', 'singular' => 'Merienda', 'plural' => 'meriendas', 'femenino' => 1, 'letra' => 'm', 'inicio' => '16:00', 'cierre' => '18:00', 'orden' => 4, 'activo' => 1];
+        $admin->post(route('admin.tipos-comida.store'), $datos)->assertSessionHasNoErrors();
+        $merienda = TipoComida::where('codigo', 'MERIENDA')->sole();
+
+        // Sin registros: la pantalla ofrece Eliminar y el tipo se borra, con su rastro en la auditoría.
+        $admin->get(route('admin.tipos-comida.index'))->assertOk()->assertSee('¿Eliminar «Merienda»?', false);
+        $admin->delete(route('admin.tipos-comida.destroy', $merienda))->assertRedirect(route('admin.tipos-comida.index'))->assertSessionHas('exito');
+        $this->assertDatabaseMissing('tipos_comida', ['id' => $merienda->id]);
+        $this->assertNotContains('MERIENDA', Producto::tipos());
+        $this->assertTrue(Auditoria::where('accion', 'TIPOS_COMIDA_BAJA')->where('entidad_id', $merienda->id)->exists());
+
+        // Con una comida (aunque esté inactiva o sea de una versión cerrada) no se borra.
+        $admin->post(route('admin.tipos-comida.store'), $datos)->assertSessionHasNoErrors();
+        $merienda = TipoComida::where('codigo', 'MERIENDA')->sole();
+        $this->icg->agregarArticulo('1990', 'MERIENDA');
+        Hotel::actual()->productos()->create([
+            'codigo' => 'MER', 'version' => 1, 'tipo' => 'MERIENDA', 'nombre' => 'Merienda', 'precio_venta_usd' => 8, 'costo_base_usd' => 5,
+            'activo' => false, 'codigo_icg' => '1990', 'descripcion_icg' => 'Merienda', 'cerrado_en' => now(),
+        ]);
+        $admin->get(route('admin.tipos-comida.index'))->assertDontSee('¿Eliminar «Merienda»?', false);
+        $admin->delete(route('admin.tipos-comida.destroy', $merienda))->assertSessionHas('aviso');
+        $this->assertDatabaseHas('tipos_comida', ['id' => $merienda->id]);
+
+        // El desayuno no se elimina nunca.
+        $admin->delete(route('admin.tipos-comida.destroy', TipoComida::de('DESAYUNO')))->assertSessionHas('aviso');
+        $this->assertDatabaseHas('tipos_comida', ['codigo' => 'DESAYUNO']);
+
+        // Sin comidas pero con derechos de desayuno por habitación de ese tipo (la reserva de pensión completa da cena): no se borra.
+        $this->ticketPc();
+        DB::table('tarjeta_lineas')->delete();
+        Producto::whereIn('tipo', ['ALMUERZO', 'CENA'])->delete();
+        $this->assertTrue(Derecho::where('tipo', 'CENA')->exists());
+        $admin->delete(route('admin.tipos-comida.destroy', TipoComida::de('CENA')))->assertSessionHas('aviso');
+        $this->assertDatabaseHas('tipos_comida', ['codigo' => 'CENA']);
+
+        // Sin ningún registro, sí.
+        Derecho::where('tipo', 'CENA')->delete();
+        $admin->delete(route('admin.tipos-comida.destroy', TipoComida::de('CENA')))->assertSessionHas('exito');
+        $this->assertDatabaseMissing('tipos_comida', ['codigo' => 'CENA']);
     }
 
     public function test_p4_8_16_contingencia_y_ticket_manual_de_otra_comida(): void

@@ -161,7 +161,7 @@ Nunca guardes claves, tokens ni contraseñas en tablas, seeders, logs ni auditor
 
 ## 7. UI
 - Mobile-first: recepción y restaurante se usan en tableta o teléfono. Botones táctiles `min-h-[48px]`. Sin scroll horizontal; en móvil las tablas pasan a tarjetas.
-- Estilo del sistema base (tema claro, bordes redondeados, azul de acción y ámbar de pestaña activa), con identidad del hotel en lugar de la iglesia.
+- Estilo del sistema base (tema claro, bordes redondeados, bronce de acción (#8A7048) y arena de pestaña activa (#AB916C)), con identidad del hotel en lugar de la iglesia.
 - **Vocabulario visible:** Hotel, Periodos, Restaurantes, Comidas, Usuarios, Indicadores, Tarjeta, Vender, Asignar tarjeta, Buscar tarjeta, Entregar. Nunca "evento", "puesto", "iglesia", "cobrar" ni "pago" en la interfaz.
 - Recepción: dos pestañas, **Vender** y **Buscar tarjeta**. Restaurante: cajero ve solo el escáner; administrativo ve solo su tablero.
 - **Paginación obligatoria (regla del usuario, 2026-12-14):** toda lista o reporte en pantalla que pueda crecer (tarjetas, consumos, envíos, rechazos, auditoría, usuarios, comidas, restaurantes, tasas, ajustes, contingencias, periodos) se pagina en el servidor (`paginate()`), nunca se carga completo. Los filtros se conservan al cambiar de página.

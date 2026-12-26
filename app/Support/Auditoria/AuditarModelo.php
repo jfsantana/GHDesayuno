@@ -32,6 +32,12 @@ final class AuditarModelo
             despues: $cambios);
     }
 
+    public function deleted(Model $modelo): void
+    {
+        Auditor::registrar($this->accion($modelo, 'BAJA'), $modelo,
+            antes: collect($modelo->attributesToArray())->except([...self::IGNORADOS, 'id'])->all());
+    }
+
     private function accion(Model $modelo, string $tipo): string
     {
         return Str::upper($modelo->getTable()).'_'.$tipo;
