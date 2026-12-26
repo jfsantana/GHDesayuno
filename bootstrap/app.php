@@ -19,6 +19,8 @@ $app = Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->web(prepend: [UsarDireccionDeLaApp::class]);
+        // Preferencias del menú que escribe el navegador (no llevan datos personales): sin cifrar para poder leerlas.
+        $middleware->encryptCookies(except: ['menu-lateral']);
         $middleware->alias([
             'rol' => VerificarRol::class,
         ]);

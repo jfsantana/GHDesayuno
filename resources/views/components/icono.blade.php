@@ -51,5 +51,35 @@
         @case('alerta')
             <path d="M12 4 2.8 19.5h18.4zM12 10v4M12 17v.01" />
             @break
+        @case('inicio')
+            <path d="M4 11 12 4l8 7M6 10v10h12V10M10 20v-5h4v5" />
+            @break
+        @case('tipos')
+            <path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M17 3c-2 1.5-3 4-3 6.5V13h3v8" />
+            @break
+        @case('dinero')
+            <circle cx="12" cy="12" r="9" /><path d="M14.5 9.5a2.5 2 0 0 0-2.5-1.5c-1.5 0-2.5.8-2.5 2s1 1.7 2.5 2 2.5.8 2.5 2-1 2-2.5 2a2.7 2 0 0 1-2.6-1.6M12 6.5v1.5M12 16v1.5" />
+            @break
+        @case('auditoria')
+            <path d="M12 3 5 6v5c0 5 3 8.5 7 10 4-1.5 7-5 7-10V6z" /><path d="m9 12 2 2 4-4" />
+            @break
+        @case('cama')
+            <path d="M3 19V8M3 15h18v4M21 15v-3a3 3 0 0 0-3-3h-7v6" /><circle cx="7" cy="12" r="1.5" />
+            @break
+        @case('lista')
+            <rect x="6" y="4" width="12" height="17" rx="2" /><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h3" />
+            @break
+        @case('ajustes')
+            <path d="M4 7h10M18 7h2M4 17h2M10 17h10" /><circle cx="16" cy="7" r="2" /><circle cx="8" cy="17" r="2" />
+            @break
+        @case('abajo')
+            <path d="m6 9 6 6 6-6" />
+            @break
+        @case('menu')
+            <path d="M4 7h16M4 12h16M4 17h16" />
+            @break
+        @case('cerrar')
+            <path d="M6 6l12 12M18 6 6 18" />
+            @break
     @endswitch
 </svg>

@@ -222,3 +222,82 @@ document.querySelectorAll('[data-articulo-icg]').forEach((caja) => {
         }, 300);
     });
 });
+
+// Menús desplegables (menú de la persona y "Más" del celular): se abren con [data-menu-boton],
+// y se cierran al tocar fuera, con Escape o con cualquier [data-menu-cerrar].
+const cambiarMenu = (boton, abrir) => {
+    const panel = document.getElementById(boton.getAttribute('aria-controls'));
+
+    if (!panel) {
+        return;
+    }
+
+    panel.hidden = !abrir;
+    boton.setAttribute('aria-expanded', String(abrir));
+
+    if (abrir) {
+        panel.querySelector('a, button')?.focus();
+    }
+};
+
+const cerrarMenus = (excepto = null) => {
+    document.querySelectorAll('[data-menu-boton][aria-expanded="true"]').forEach((boton) => {
+        if (boton !== excepto) {
+            cambiarMenu(boton, false);
+        }
+    });
+};
+
+document.addEventListener('click', (evento) => {
+    const boton = evento.target.closest('[data-menu-boton]');
+
+    if (boton) {
+        const abrir = boton.getAttribute('aria-expanded') !== 'true';
+        cerrarMenus(boton);
+        cambiarMenu(boton, abrir);
+
+        return;
+    }
+
+    if (evento.target.closest('[data-menu-cerrar]') || !evento.target.closest('[data-menu]')) {
+        cerrarMenus();
+    }
+});
+
+document.addEventListener('keydown', (evento) => {
+    if (evento.key !== 'Escape') {
+        return;
+    }
+
+    const abierto = document.querySelector('[data-menu-boton][aria-expanded="true"]');
+    cerrarMenus();
+    abierto?.focus();
+});
+
+// Preferencias del menú lateral, guardadas en cookies simples (el servidor las lee y pinta la pantalla ya
+// con el menú oculto o con los grupos contraídos, sin parpadeo): `menu-lateral` y `menu-grupos`.
+const guardarPreferencia = (nombre, valor) => {
+    const segura = window.location.protocol === 'https:' ? '; Secure' : '';
+    document.cookie = `${nombre}=${encodeURIComponent(valor)}; path=/; max-age=31536000; SameSite=Lax${segura}`;
+};
+
+document.querySelectorAll('[data-lateral-alternar]').forEach((boton) => {
+    boton.addEventListener('click', () => {
+        const oculto = document.documentElement.dataset.lateral !== 'oculto';
+
+        document.documentElement.dataset.lateral = oculto ? 'oculto' : 'visible';
+        document.querySelectorAll('[data-lateral-alternar]').forEach((b) => b.setAttribute('aria-expanded', String(!oculto)));
+        guardarPreferencia('menu-lateral', oculto ? 'oculto' : 'visible');
+    });
+});
+
+// Acordeón: al abrir un grupo se cierran los demás. Al entrar, solo está abierto el de la página actual.
+document.querySelectorAll('details[data-grupo]').forEach((grupo) => {
+    grupo.addEventListener("toggle", () => {
+        if (!grupo.open) return;
+
+        document.querySelectorAll('details[data-grupo][open]').forEach((otro) => {
+            if (otro !== grupo) otro.open = false;
+        });
+    });
+});
