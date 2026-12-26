@@ -14,6 +14,7 @@ use App\Http\Controllers\Admin\UsuarioController;
 use App\Http\Controllers\Auth\SesionController;
 use App\Http\Controllers\Caja\EscanerController;
 use App\Http\Controllers\ConsultaTarjetaController;
+use App\Http\Controllers\IconoController;
 use App\Http\Controllers\Pagos\CierrePagoController;
 use App\Http\Controllers\Restaurante\ContingenciaController;
 use App\Http\Controllers\Restaurante\CorreccionController;
@@ -23,12 +24,28 @@ use App\Http\Controllers\Tarjetas\BeneficiarioController;
 use App\Http\Controllers\Tarjetas\BuscarTarjetaController;
 use App\Http\Controllers\Tarjetas\TicketManualController;
 use App\Models\User;
+use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
+use Illuminate\Cookie\Middleware\EncryptCookies;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Http\Request;
+use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Route;
+use Illuminate\View\Middleware\ShareErrorsFromSession;
 
 Route::get('/', function (Request $request) {
     return redirect()->route($request->user()?->rutaInicio() ?? 'login');
 })->name('inicio');
+
+// Icono de la pestaña: el logo del hotel o sus iniciales. Sin sesión ni cookies: lo pide el navegador solo.
+$sinSesion = [
+    EncryptCookies::class,
+    AddQueuedCookiesToResponse::class,
+    StartSession::class,
+    ShareErrorsFromSession::class,
+    PreventRequestForgery::class,
+];
+Route::get('/icono', IconoController::class)->withoutMiddleware($sinSesion)->middleware('throttle:60,1')->name('icono');
+Route::get('/favicon.ico', IconoController::class)->withoutMiddleware($sinSesion)->middleware('throttle:60,1');
 
 // Página del huésped: solo consulta, sin sesión (SPEC §3.2).
 Route::get('/t/{token}', ConsultaTarjetaController::class)->middleware('throttle:30,1')->name('tarjeta.consulta');

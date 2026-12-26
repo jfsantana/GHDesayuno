@@ -31,18 +31,20 @@
         <form method="POST" action="{{ route($ruta.'.buscar') }}" class="flex flex-col gap-3 sm:flex-row sm:items-end">
             @csrf
             <x-campo nombre="por" etiqueta="Buscar por">
-                <select id="por" name="por" class="campo min-h-12">
+                <select id="por" name="por" class="campo min-h-14">
                     @foreach (['habitacion' => 'Habitación', 'reserva' => 'Reserva', 'codigo' => 'Código del ticket', 'beneficiario' => 'Beneficiario'] as $valor => $texto)
                         <option value="{{ $valor }}" @selected(old('por', $busqueda['por'] ?? 'habitacion') === $valor)>{{ $texto }}</option>
                     @endforeach
                 </select>
             </x-campo>
-            <x-campo nombre="termino" etiqueta="Número, código o nombre" class="flex-1" ayuda="Ej. 204, 12345, ABC234 o parte del nombre del beneficiario">
+            <x-campo nombre="termino" etiqueta="Número, código o nombre" class="flex-1">
                 <input id="termino" name="termino" maxlength="150" required autocomplete="off"
                        value="{{ old('termino', $busqueda['termino'] ?? '') }}" class="campo text-xl font-bold" @error('termino') aria-invalid="true" @enderror>
             </x-campo>
-            <button type="submit" class="btn btn-primario min-h-12">Buscar</button>
+            <button type="submit" class="btn btn-primario min-h-14 px-6">Buscar</button>
         </form>
+
+        <p class="mt-2 text-sm font-semibold text-stone-600">Ej. 204, 12345, ABC234 o parte del nombre del beneficiario</p>
     </section>
 
     @if ($tarjetas)
