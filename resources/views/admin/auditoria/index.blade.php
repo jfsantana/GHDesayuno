@@ -5,7 +5,7 @@
     <form method="GET" class="flex flex-wrap items-end gap-2">
         <div>
             <label for="accion" class="etiqueta">Acción</label>
-            <select id="accion" name="accion" class="campo" onchange="this.form.submit()">
+            <select id="accion" name="accion" class="campo" data-autoenviar>
                 <option value="">Todas</option>
                 @foreach ($acciones as $a)
                     <option value="{{ $a }}" @selected($a === $accion)>{{ $a }}</option>

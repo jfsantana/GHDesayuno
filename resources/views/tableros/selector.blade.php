@@ -2,7 +2,7 @@
 <form method="GET" class="flex flex-wrap items-end gap-2">
     <div>
         <label for="periodo" class="etiqueta">Semana</label>
-        <select id="periodo" name="periodo" class="campo" onchange="this.form.submit()">
+        <select id="periodo" name="periodo" class="campo" data-autoenviar>
             @foreach ($periodos as $p)
                 <option value="{{ $p->codigo }}" @selected($p->id === $periodo->id)>{{ $p->codigo }} · {{ $p->descripcion() }}</option>
             @endforeach

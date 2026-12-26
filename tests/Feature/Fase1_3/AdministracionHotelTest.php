@@ -221,11 +221,11 @@ class AdministracionHotelTest extends TestCase
     public function test_p1_3_04_y_05_usuario_y_restaurante(): void
     {
         $this->actingAs($this->admin())->post(route('admin.usuarios.store'), [
-            'name' => 'Caja', 'usuario' => 'caja2', 'rol' => User::ADMIN_RESTAURANTE, 'password' => 'una-clave-larga',
+            'name' => 'Caja', 'usuario' => 'caja2', 'rol' => User::ADMIN_RESTAURANTE, 'password' => 'una-clave-larga9',
         ])->assertSessionHasErrors(['restaurante_id' => 'Elige el restaurante de esta persona.']);
 
         $this->actingAs($this->admin())->post(route('admin.usuarios.store'), [
-            'name' => 'Gerencia', 'usuario' => 'gerente2', 'rol' => User::GERENTE_HOTEL, 'password' => 'una-clave-larga',
+            'name' => 'Gerencia', 'usuario' => 'gerente2', 'rol' => User::GERENTE_HOTEL, 'password' => 'una-clave-larga9',
             'restaurante_id' => Restaurante::first()->id,
         ])->assertSessionHasErrors(['restaurante_id' => 'Solo el cajero y el administrativo de restaurante llevan restaurante.']);
     }

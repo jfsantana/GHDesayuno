@@ -23,11 +23,6 @@
                 </div>
             </div>
 
-            <label class="flex min-h-10 cursor-pointer items-center gap-3 font-bold text-stone-800">
-                <input type="checkbox" name="recordar" value="1" class="size-6 accent-marca" @checked(old('recordar'))>
-                Mantener mi sesión abierta
-            </label>
-
             <button type="submit" class="btn btn-primario min-h-14 w-full text-lg">Entrar</button>
         </form>
     </section>

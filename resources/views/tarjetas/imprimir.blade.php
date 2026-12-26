@@ -85,7 +85,10 @@
     @else
         <p class="nota">Presente este ticket en el restaurante.<br>{{ $soloDesayuno ? 'El desayuno incluido' : 'Lo incluido' }} no tomado en su día no se acumula; los adicionales valen hasta la salida.</p>
     @endif
-    <div class="acciones"><button type="button" onclick="window.print()">Imprimir</button></div>
-    <script>window.addEventListener('load', () => window.print());</script>
+    <div class="acciones"><button type="button" data-imprimir>Imprimir</button></div>
+    <script nonce="{{ Vite::cspNonce() }}">
+        document.querySelector('[data-imprimir]').addEventListener('click', () => window.print());
+        window.addEventListener('load', () => window.print());
+    </script>
 </body>
 </html>

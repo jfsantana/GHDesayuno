@@ -49,7 +49,7 @@ class UsuariosTest extends TestCase
     public function test_p1_2_09_nadie_puede_asignar_el_rol_de_soporte(): void
     {
         $this->actingAs($this->admin())->post(route('admin.usuarios.store'), [
-            'name' => 'Intruso', 'usuario' => 'intruso', 'rol' => User::ADMIN_ALL, 'password' => 'una-clave-larga', 'activo' => 1,
+            'name' => 'Intruso', 'usuario' => 'intruso', 'rol' => User::ADMIN_ALL, 'password' => 'una-clave-larga9', 'activo' => 1,
         ])->assertSessionHasErrors('rol');
 
         $this->assertFalse(User::where('usuario', 'intruso')->exists());
@@ -59,7 +59,7 @@ class UsuariosTest extends TestCase
     {
         $this->actingAs($this->admin())->post(route('admin.usuarios.store'), [
             'name' => 'María Recepción', 'usuario' => 'Maria.Recepcion', 'rol' => User::RECEPCIONISTA,
-            'password' => 'una-clave-larga', 'activo' => 1,
+            'password' => 'una-clave-larga9', 'activo' => 1,
         ])->assertRedirect(route('admin.usuarios.index'));
 
         $maria = User::where('usuario', 'maria.recepcion')->firstOrFail();
@@ -74,11 +74,11 @@ class UsuariosTest extends TestCase
     public function test_usuario_de_restaurante_exige_restaurante_y_el_del_hotel_no_lo_admite(): void
     {
         $this->actingAs($this->admin())->post(route('admin.usuarios.store'), [
-            'name' => 'Caja', 'usuario' => 'caja2', 'rol' => User::CAJERO_RESTAURANTE, 'password' => 'una-clave-larga',
+            'name' => 'Caja', 'usuario' => 'caja2', 'rol' => User::CAJERO_RESTAURANTE, 'password' => 'una-clave-larga9',
         ])->assertSessionHasErrors(['restaurante_id' => 'Elige el restaurante de esta persona.']);
 
         $this->actingAs($this->admin())->post(route('admin.usuarios.store'), [
-            'name' => 'Recepción', 'usuario' => 'recep2', 'rol' => User::RECEPCIONISTA, 'password' => 'una-clave-larga',
+            'name' => 'Recepción', 'usuario' => 'recep2', 'rol' => User::RECEPCIONISTA, 'password' => 'una-clave-larga9',
             'restaurante_id' => Restaurante::first()->id,
         ])->assertSessionHasErrors(['restaurante_id' => 'Solo el cajero y el administrativo de restaurante llevan restaurante.']);
     }
@@ -86,12 +86,12 @@ class UsuariosTest extends TestCase
     public function test_p1_2_07_alta_y_cambio_de_rol_quedan_en_la_auditoria(): void
     {
         $this->actingAs($this->admin())->post(route('admin.usuarios.store'), [
-            'name' => 'Pedro', 'usuario' => 'pedro', 'rol' => User::RECEPCIONISTA, 'password' => 'una-clave-larga', 'activo' => 1,
+            'name' => 'Pedro', 'usuario' => 'pedro', 'rol' => User::RECEPCIONISTA, 'password' => 'una-clave-larga9', 'activo' => 1,
         ]);
         $pedro = User::where('usuario', 'pedro')->firstOrFail();
 
         $this->actingAs($this->admin())->put(route('admin.usuarios.update', $pedro), [
-            'name' => 'Pedro', 'usuario' => 'pedro', 'rol' => User::GERENTE_HOTEL, 'activo' => 1, 'password' => 'otra-clave-larga',
+            'name' => 'Pedro', 'usuario' => 'pedro', 'rol' => User::GERENTE_HOTEL, 'activo' => 1, 'password' => 'otra-clave-larga9',
         ]);
 
         $alta = Auditoria::where('accion', 'USUARIO_ALTA')->where('entidad_id', $pedro->id)->firstOrFail();

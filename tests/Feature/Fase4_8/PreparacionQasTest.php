@@ -22,17 +22,26 @@ class PreparacionQasTest extends TestCase
 
     private string $archivo;
 
+    private ?string $respaldo = null;
+
     protected function setUp(): void
     {
         parent::setUp();
         $this->archivo = base_path('VERSION');
-        $this->assertFileDoesNotExist($this->archivo, 'Las pruebas no deben correr con un VERSION real en la carpeta.');
+        // Si el desarrollador tiene su VERSION, se aparta mientras corre la prueba y se devuelve al terminar (antes se borraba).
+        $this->respaldo = is_file($this->archivo) ? (string) file_get_contents($this->archivo) : null;
+        @unlink($this->archivo);
         Version::olvidar();
     }
 
     protected function tearDown(): void
     {
         @unlink($this->archivo);
+
+        if ($this->respaldo !== null) {
+            file_put_contents($this->archivo, $this->respaldo);
+        }
+
         Version::olvidar();
         parent::tearDown();
     }

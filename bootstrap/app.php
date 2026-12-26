@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\CabecerasDeSeguridad;
 use App\Http\Middleware\UsarDireccionDeLaApp;
 use App\Http\Middleware\VerificarRol;
 use Dotenv\Dotenv;
@@ -18,7 +19,7 @@ $app = Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->web(prepend: [UsarDireccionDeLaApp::class]);
+        $middleware->web(prepend: [UsarDireccionDeLaApp::class, CabecerasDeSeguridad::class]);
         // Preferencias del menú que escribe el navegador (no llevan datos personales): sin cifrar para poder leerlas.
         $middleware->encryptCookies(except: ['menu-lateral']);
         $middleware->alias([

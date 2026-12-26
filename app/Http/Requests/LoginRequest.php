@@ -25,7 +25,6 @@ class LoginRequest extends FormRequest
         return [
             'usuario' => ['required', 'string', 'max:50'],
             'password' => ['required', 'string', 'max:255'],
-            'recordar' => ['nullable', 'boolean'],
         ];
     }
 
@@ -49,7 +48,7 @@ class LoginRequest extends FormRequest
         $autenticado = Auth::attemptWhen(
             $this->only('usuario', 'password'),
             fn (User $usuario) => $usuario->puedeIngresar(),
-            $this->boolean('recordar'),
+            false, // sin «mantener sesión»: la sesión vence por inactividad (CLAUDE.md §6.11)
         );
 
         if (! $autenticado) {

@@ -301,3 +301,8 @@ document.querySelectorAll('details[data-grupo]').forEach((grupo) => {
         });
     });
 });
+
+// Filtros que se aplican al elegir (antes iban en línea, lo que la política de seguridad no permite).
+document.querySelectorAll('select[data-autoenviar]').forEach((lista) => {
+    lista.addEventListener('change', () => lista.form?.submit());
+});
