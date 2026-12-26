@@ -6,41 +6,26 @@ use App\Http\Controllers\Controller;
 use App\Models\Consumo;
 use App\Models\Hotel;
 use App\Models\Periodo;
-use Illuminate\Http\Request;
-use Illuminate\Support\Carbon;
 use Illuminate\View\View;
 
 /**
- * Los 12 periodos de un año (una página por año). Se abren y cierran solos:
- * no hay botón de cierre: los cierra `periodos:cerrar` (Fase 3.2).
+ * Semanas de lunes a domingo, solo consulta (V0.1 R32): no se abren ni se cierran. El pago se cierra
+ * por restaurante y día (Fase 4.6).
  */
 class PeriodoController extends Controller
 {
-    public function index(Request $request): View
+    public function index(): View
     {
         $hotel = Hotel::actual() ?? abort(404);
-        $hoy = now()->timezone(config('app.timezone'));
         Periodo::actual($hotel);
 
-        $primero = (int) (Periodo::where('hotel_id', $hotel->id)->min('anio') ?? $hoy->year);
-        $anio = (int) ($request->validate(['anio' => ['nullable', 'integer', 'between:'.$primero.','.$hoy->year]])['anio'] ?? $hoy->year);
-
-        $periodos = Periodo::where('hotel_id', $hotel->id)->where('anio', $anio)
-            ->withCount(['consumos as entregas' => fn ($q) => $q->where('estado_aprobacion', Consumo::APROBADO)])
-            ->get()
-            ->keyBy('mes');
-
-        $meses = collect(range(1, 12))->map(fn (int $mes) => [
-            'fecha' => Carbon::create($anio, $mes, 1, 0, 0, 0, config('app.timezone')),
-            'periodo' => $periodos->get($mes),
-            'futuro' => $anio > $hoy->year || ($anio === $hoy->year && $mes > $hoy->month),
-        ]);
+        $aprobados = fn ($q) => $q->where('estado_aprobacion', Consumo::APROBADO);
 
         return view('admin.periodos.index', [
-            'anio' => $anio,
-            'anterior' => $anio > $primero ? $anio - 1 : null,
-            'siguiente' => $anio < $hoy->year ? $anio + 1 : null,
-            'meses' => $meses,
+            'periodos' => Periodo::semanas()->where('hotel_id', $hotel->id)
+                ->withCount(['consumos as desayunos' => $aprobados])
+                ->withSum(['consumos as costo_usd' => $aprobados], 'costo_usd')
+                ->orderByDesc('inicio')->paginate(15),
         ]);
     }
 }

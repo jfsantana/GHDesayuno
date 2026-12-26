@@ -1,11 +1,18 @@
 <?php
 
+use App\Models\Hotel;
+use App\Models\Periodo;
+use App\Support\Avisos\AvisoSemanal;
+use App\Support\Conexiones;
+use App\Support\Derechos\Sincronizador;
 use App\Support\Enmascarar;
 use App\Support\Envios\ProcesadorEnvios;
 use App\Support\Icg\IcgGateway;
 use App\Support\Icg\IcgNoDisponible;
-use App\Support\Reportes\CierrePeriodos;
-use App\Support\Tarjetas\RevisionIcg;
+use App\Support\Tarjetas\Conciliacion;
+use App\Support\Tarjetas\TicketsHabitacion;
+use App\Support\Tarjetas\TicketsManuales;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -31,8 +38,18 @@ Artisan::command('icg:probar', function () {
 
     $this->info("ICG responde. Base: {$fila->base}. Cuenta: {$fila->cuenta}.");
 
+    $diagnostico = Conexiones::diagnosticoIcg();
+
+    if (! $diagnostico['ok']) {
+        $this->error($diagnostico['mensaje']);
+
+        return 1;
+    }
+
+    $this->info($diagnostico['mensaje']);
+
     return 0;
-})->purpose('Comprueba la conexión con el ICG (base puente)');
+})->purpose('Comprueba la conexión con el ICG (base puente) y sus procedimientos');
 
 /*
 | Consulta manual de una reserva por la puerta controlada (pruebas P1.4-01 y P1.4-02).
@@ -78,29 +95,91 @@ Artisan::command('envios:procesar', function (ProcesadorEnvios $procesador) {
 })->purpose('Envía o reintenta los correos y WhatsApp pendientes');
 
 // Solo en production: en desarrollo se trabaja con una copia de producción y los reintentos se lanzan a mano.
-Schedule::command('envios:procesar')->everyMinute()->withoutOverlapping(5)->environments(['production']);
+Schedule::command('envios:procesar')->everyMinute()->withoutOverlapping(5)->environments(['production', 'qas']);
 
 /*
-| Fase 2.3 (CLAUDE.md regla 7c): cada 15 minutos revisa en el ICG las reservas de las tarjetas activas:
-| anula, vence, reenvía o avisa. Solo en production, como los envíos (en local se corre a mano).
+| V0.1 R10 (Fase 4.3): cada 15 minutos vence los tickets de las habitaciones con check-out, pasado el cierre del
+| desayuno del día de salida. La creación, el reenvío y la anulación los hace la relectura del ICG (icg:sincronizar
+| e icg:cola). Solo en production, como los envíos (en local se corre a mano).
 */
-Artisan::command('tarjetas:revisar-icg', function (RevisionIcg $revision) {
-    $r = $revision->correr();
-    $this->info("Revisadas: {$r['revisadas']} · anuladas: {$r['anuladas']} · vencidas: {$r['vencidas']} · reenviadas: {$r['reenviadas']} · avisos: {$r['avisos']}");
-})->purpose('Revisa en el ICG las reservas de las tarjetas activas');
+Artisan::command('tarjetas:vencer', function (TicketsHabitacion $tickets, TicketsManuales $manuales, Conciliacion $conciliacion) {
+    // Fase 4.4: también vence los manuales y concilia sola la contingencia que quedó por conciliar de un día anterior.
+    $conciliadas = $conciliacion->conciliarPendientes();
+    $this->info('Tickets vencidos: '.($tickets->vencer() + $manuales->vencer()).". Contingencias conciliadas: {$conciliadas}.");
+})->purpose('Vence los tickets terminados y concilia las contingencias pendientes');
 
-Schedule::command('tarjetas:revisar-icg')->everyFifteenMinutes()->withoutOverlapping(10)->environments(['production']);
+Schedule::command('tarjetas:vencer')->everyFifteenMinutes()->withoutOverlapping(10)->environments(['production', 'qas']);
 
 /*
-| Fase 3.2 (CLAUDE.md regla 2): cierra los periodos de meses ya terminados (a las 00:00 del día 1 y los
-| atrasados si el servidor estuvo apagado), genera los reportes y los envía al gerente.
-| Cada hora en production; en local se corre a mano.
+| Fase 4.1 (V0.1 R33): aviso semanal informativo, los lunes a las 07:00, con la semana anterior.
+| Solo en production; en local se corre a mano (con el desvío de correo activo).
 */
-Artisan::command('periodos:cerrar', function (CierrePeriodos $cierre) {
-    // Los PDF de un mes grande piden más memoria que la de una petición web.
-    ini_set('memory_limit', '1024M');
-    $cerrados = $cierre->correr();
-    $this->info($cerrados === [] ? 'No hay periodos por cerrar.' : 'Periodos cerrados: '.implode(', ', $cerrados));
-})->purpose('Cierra los periodos de meses terminados y genera sus reportes');
+/*
+ * Desayunos por habitación (V0.1 Fase 4.2). Sin número: una vuelta de la revisión periódica
+ * (reservas modificadas en el ICG desde la vuelta anterior y las pendientes). Con número: relee esa reserva.
+ */
+Artisan::command('icg:sincronizar {reserva? : Número de reserva del ICG}', function (Sincronizador $sincronizador, ?string $reserva = null) {
+    try {
+        if ($reserva !== null) {
+            $ref = $sincronizador->releer($reserva);
+            $this->info($ref ? "Reserva {$reserva} releída: ".$ref->habitacionesIcg()->count().' habitación(es).' : "La reserva {$reserva} no existe en el ICG.");
 
-Schedule::command('periodos:cerrar')->hourly()->withoutOverlapping(60)->environments(['production']);
+            return 0;
+        }
+
+        $r = $sincronizador->vuelta();
+        $this->info("Reservas releídas: {$r['leidas']}. Sin poder leer: {$r['fallidas']}.");
+
+        return $r['fallidas'] > 0 ? 1 : 0;
+    } catch (LockTimeoutException) {
+        $this->error('La reserva se está releyendo en este momento; prueba de nuevo en unos segundos.');
+
+        return 1;
+    } catch (IcgNoDisponible $e) {
+        $this->error($e->getMessage());
+
+        return 1;
+    }
+})->purpose('Relee del ICG los desayunos por habitación');
+
+Schedule::command('icg:sincronizar')->everyTwoMinutes()->withoutOverlapping(10)->environments(['production', 'qas']);
+
+/* Aviso inmediato (V0.1 S2): relee las reservas que anotó el disparador del ICG (database/icg/04_cola.sql). */
+Artisan::command('icg:cola', function (Sincronizador $sincronizador) {
+    try {
+        $r = $sincronizador->cola();
+
+        if ($r['leidas'] + $r['fallidas'] > 0) {
+            $this->info("Reservas releídas: {$r['leidas']}. Sin poder leer: {$r['fallidas']}.");
+        }
+
+        return 0;
+    } catch (IcgNoDisponible $e) {
+        $this->error($e->getMessage());
+
+        return 1;
+    }
+})->purpose('Relee las reservas avisadas por el ICG');
+
+Schedule::command('icg:cola')->everyTenSeconds()->withoutOverlapping(2)->environments(['production', 'qas']);
+
+Artisan::command('avisos:semanal {semana? : Código AAAA-Snn; por defecto la semana anterior}', function (AvisoSemanal $aviso, ?string $semana = null) {
+    $periodo = null;
+
+    if ($semana) {
+        $periodo = Periodo::semanas()->where('hotel_id', Hotel::actual()?->id)->where('codigo', strtoupper($semana))->first();
+
+        if (! $periodo) {
+            $this->error("No existe la semana {$semana}.");
+
+            return 1;
+        }
+    }
+
+    $r = $aviso->enviar($periodo);
+    $this->info($r['enviado'] ? "Aviso de la semana {$r['semana']} enviado a ".count($r['destinatarios']).' correo(s).' : "Aviso de la semana {$r['semana']} sin enviar: revisa los correos del hotel y el log.");
+
+    return $r['enviado'] ? 0 : 1;
+})->purpose('Envía el aviso semanal de desayunos (semana anterior)');
+
+Schedule::command('avisos:semanal')->weeklyOn(1, '07:00')->withoutOverlapping(30)->environments(['production', 'qas']);

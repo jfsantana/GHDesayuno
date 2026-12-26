@@ -10,8 +10,6 @@ use App\Support\Envios\DesvioPruebas;
 use App\Support\Envios\MensajeTarjeta;
 use App\Support\Envios\ProcesadorEnvios;
 use App\Support\Envios\WhatsappCloudApi;
-use App\Support\Icg\IcgFalso;
-use App\Support\Tarjetas\Emision;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
@@ -34,9 +32,6 @@ class EnviosTest extends TestCase
         $this->travelTo('2026-12-11 08:00:00');
         // Fuera de la petición web, el primer intento corre en el momento.
         $this->withoutDefer();
-        $this->icg->agregarReserva('3001', '2026-12-10', '2026-12-13', lineas: [
-            IcgFalso::linea(pax: 2, ninos: 1, entrada: '2026-12-10', salida: '2026-12-13'),
-        ]);
         Hotel::actual()->update(['whatsapp_plantilla' => 'tarjeta_desayuno', 'mensaje_huesped' => 'Le esperamos en el restaurante.']);
     }
 
@@ -57,7 +52,7 @@ class EnviosTest extends TestCase
 
     private function emitir(): Tarjeta
     {
-        return app(Emision::class)->emitir('3001', null, null, true, $this->recepcion());
+        return $this->ticketHabitacion('3001', '2026-12-10', '2026-12-13', pax: 2, ninos: 1);
     }
 
     private function envio(Tarjeta $tarjeta, string $canal): Envio
@@ -73,9 +68,8 @@ class EnviosTest extends TestCase
 
     public function test_p2_2_01_la_emision_crea_dos_envios_y_los_intenta_despues_de_responder(): void
     {
-        $this->withDefer();
-        $this->actingAs($this->recepcion())->post(route('recepcion.emitir.consultar'), ['numero' => '3001']);
-        $this->post(route('recepcion.emitir.store'))->assertRedirect(route('recepcion.emitir'))->assertSessionHasNoErrors();
+        // Desde la v0.1 el ticket lo crea la relectura del ICG; sin ocupantes con contacto, va al de la reserva.
+        $this->emitir();
 
         $tarjeta = Tarjeta::sole();
         $this->assertSame(2, $tarjeta->envios()->count());
@@ -183,8 +177,7 @@ class EnviosTest extends TestCase
 
         // Sin número de prueba, WhatsApp no sale.
         config(['desayunos.desvio.whatsapp' => null]);
-        $this->icg->agregarReserva('3002', '2026-12-10', '2026-12-13');
-        $otra = app(Emision::class)->emitir('3002', null, null, true, $this->recepcion());
+        $otra = $this->ticketHabitacion('3002', '2026-12-10', '2026-12-13');
         $whatsapp = $this->envio($otra, Envio::WHATSAPP);
         $this->assertSame(Envio::PENDIENTE, $whatsapp->estado);
         $this->assertSame(0, $whatsapp->intentos);

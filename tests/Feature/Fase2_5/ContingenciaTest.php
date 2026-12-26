@@ -7,7 +7,6 @@ use App\Models\Consumo;
 use App\Models\Contingencia;
 use App\Models\EscaneoRechazado;
 use App\Models\Hotel;
-use App\Models\Periodo;
 use App\Models\Restaurante;
 use App\Models\Tarjeta;
 use App\Models\User;
@@ -15,7 +14,6 @@ use App\Support\Envios\CanalWhatsapp;
 use App\Support\Envios\ProcesadorEnvios;
 use App\Support\Icg\IcgFalso;
 use App\Support\Tarjetas\Anulacion;
-use App\Support\Tarjetas\Emision;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -44,14 +42,10 @@ class ContingenciaTest extends TestCase
         return User::where('usuario', $usuario)->firstOrFail();
     }
 
-    /** 2 adultos y 1 niño, del 10 al 13: 3 desayunos por día. */
+    /** 2 adultos y 1 niño, del 9 al 13: 3 desayunos por día del 10 al 13 (el día del check-in no da desayuno). */
     private function tarjeta(string $numero = '3001'): Tarjeta
     {
-        $this->icg->agregarReserva($numero, '2026-12-10', '2026-12-13', lineas: [
-            IcgFalso::linea(pax: 2, ninos: 1, entrada: '2026-12-10', salida: '2026-12-13', checkinEn: '2026-12-10 07:00:00'),
-        ]);
-
-        return app(Emision::class)->emitir($numero, null, null, true, $this->usuario('recepcion'));
+        return $this->ticketHabitacion($numero, '2026-12-09', '2026-12-13', pax: 2, ninos: 1, checkinEn: '2026-12-09 07:00:00');
     }
 
     private function cargar(array $lineas, string $usuario = 'restaurante')
@@ -87,9 +81,8 @@ class ContingenciaTest extends TestCase
         $this->assertSame(Consumo::CONTINGENCIA, $consumo->origen);
         $this->assertSame(Consumo::PENDIENTE, $consumo->estado_aprobacion);
         $this->assertSame('2026-12-10 08:15', $consumo->entregado_en->format('Y-m-d H:i'));
-        $this->assertSame('2026-12-10', $consumo->tasa->fecha->toDateString());
-        $this->assertSame('8370.00', $consumo->costo_bs);
-        $this->assertSame('2026-12', $consumo->periodo->codigo);
+        $this->assertNull($consumo->costo_bs);
+        $this->assertSame('2026-S50', $consumo->periodo->codigo);
         $this->assertSame($this->usuario()->restaurante_id, $consumo->restaurante_id);
         $this->assertSame($this->usuario()->id, $consumo->cargado_por);
         $this->assertSame(2, $tarjeta->lineas()->sole()->consumidos);
@@ -150,7 +143,7 @@ class ContingenciaTest extends TestCase
     public function test_p2_5_05_dia_del_check_out_cargado_al_dia_siguiente_con_la_tarjeta_vencida(): void
     {
         $tarjeta = $this->tarjeta();
-        $this->icg->cambiarLineas('3001', IcgFalso::linea(estado: 5, pax: 2, ninos: 1, entrada: '2026-12-10', salida: '2026-12-11', checkinEn: '2026-12-10 07:00:00', checkoutEn: '2026-12-11 07:30:00'));
+        $this->icg->cambiarLineas('3001', IcgFalso::linea(estado: 5, pax: 2, ninos: 1, entrada: '2026-12-09', salida: '2026-12-11', checkinEn: '2026-12-09 07:00:00', checkoutEn: '2026-12-11 07:30:00'));
         $tarjeta->update(['estado' => Tarjeta::VENCIDA, 'valido_hasta' => '2026-12-11']);
         $this->travelTo('2026-12-12 10:00:00');
 
@@ -174,26 +167,23 @@ class ContingenciaTest extends TestCase
         $this->assertSame(0, Consumo::count());
     }
 
-    public function test_p2_5_07_aprobada_despues_del_cierre_entra_en_el_periodo_en_curso(): void
+    /** V0.1 R32: los periodos ya no se cierran; lo aprobado otra semana queda en la semana de la entrega. */
+    public function test_p2_5_07_aprobada_otra_semana_queda_en_la_semana_de_la_entrega(): void
     {
         $this->travelTo('2026-11-30 08:00:00');
-        $this->icg->agregarTasa('2026-11-30', '900.00000000');
-        $this->icg->agregarReserva('3001', '2026-11-29', '2026-12-02', lineas: [
-            IcgFalso::linea(pax: 2, entrada: '2026-11-29', salida: '2026-12-02', checkinEn: '2026-11-29 07:00:00'),
-        ]);
-        $tarjeta = app(Emision::class)->emitir('3001', null, null, true, $this->usuario('recepcion'));
+        $tarjeta = $this->ticketHabitacion('3001', '2026-11-29', '2026-12-02', pax: 2, checkinEn: '2026-11-29 07:00:00');
         $this->travelTo('2026-12-01 09:00:00');
         $this->cargar([$this->linea($tarjeta, fecha: '2026-11-30', hora: '08:00', cantidad: 2)]);
         $this->assertTrue($this->resultados()[0]['aceptada']);
-        $this->assertSame('2026-11', Consumo::first()->periodo->codigo);
+        $this->assertSame('2026-S49', Consumo::first()->periodo->codigo);
 
-        Periodo::where('codigo', '2026-11')->update(['estado' => Periodo::CERRADO, 'cerrado_en' => now()]);
+        $this->travelTo('2026-12-08 09:00:00');
         $this->actingAs($this->usuario('admin'))->post(route('admin.contingencia.aprobar', Contingencia::sole()));
 
         $consumo = Consumo::first();
-        $this->assertSame('2026-12', $consumo->periodo->codigo);
+        $this->assertSame(Consumo::APROBADO, $consumo->estado_aprobacion);
+        $this->assertSame('2026-S49', $consumo->periodo->codigo);
         $this->assertSame('2026-11-30', $consumo->entregado_en->toDateString());
-        $this->assertSame('2026-11-30', $consumo->tasa->fecha->toDateString());
     }
 
     public function test_p2_5_08_planilla_en_pdf_en_blanco(): void
@@ -205,10 +195,10 @@ class ContingenciaTest extends TestCase
         $this->assertStringStartsWith('%PDF', $respuesta->getContent());
 
         $html = view('pdf.planilla-contingencia', ['hotel' => Hotel::actual(), 'restaurante' => $this->usuario()->restaurante, 'filas' => 25])->render();
-        foreach (['Restaurante Las Palmas', 'de 06:30 a 10:30', 'Código de la tarjeta', 'Desayunos', 'Firma del cajero', '48 horas'] as $texto) {
+        foreach (['Restaurante Las Palmas', 'de 06:30 a 10:30', 'Código de la tarjeta', 'Comida', 'Firma del cajero', '48 horas'] as $texto) {
             $this->assertStringContainsString($texto, $html);
         }
-        foreach (['Comida', 'Huésped de Prueba', '3001'] as $texto) {
+        foreach (['Huésped de Prueba', '3001'] as $texto) {
             $this->assertStringNotContainsString($texto, $html);
         }
     }
@@ -241,16 +231,15 @@ class ContingenciaTest extends TestCase
     public function test_p2_5_11_fuera_de_vigencia_inexistente_o_sin_derecho(): void
     {
         $tarjeta = $this->tarjeta();
-        $this->icg->agregarTasa('2026-12-09', '920.00000000');
+        $this->travelTo('2026-12-09 12:00:00');
         $this->cargar([
-            $this->linea($tarjeta, fecha: '2026-12-09', hora: '08:00', cantidad: 1),
-            ['fecha' => '2026-12-10', 'hora' => '08:00', 'codigo' => 'ZZZZZZ', 'cantidad' => 1],
+            $this->linea($tarjeta, fecha: '2026-12-08', hora: '08:00', cantidad: 1),
+            ['fecha' => '2026-12-09', 'hora' => '08:00', 'codigo' => 'ZZZZZZ', 'cantidad' => 1],
         ]);
         $this->assertSame(['VENCIDO', 'INEXISTENTE'], array_column($this->resultados(), 'motivo'));
 
-        // La reserva volvió a "sin llegar": ese día no le tocaba.
-        $this->icg->cambiarLineas('3001', IcgFalso::linea(estado: 1, pax: 2, ninos: 1, entrada: '2026-12-10', salida: '2026-12-13'));
-        $this->cargar([$this->linea($tarjeta, fecha: '2026-12-10', hora: '08:00', cantidad: 1)]);
+        // El día del check-in no le tocaba desayuno del régimen.
+        $this->cargar([$this->linea($tarjeta, fecha: '2026-12-09', hora: '08:00', cantidad: 1)]);
         $this->assertSame('SIN_DERECHO_HOY', $this->resultados()[0]['motivo']);
     }
 
@@ -272,7 +261,7 @@ class ContingenciaTest extends TestCase
     public function test_p2_5_13_huesped_que_ya_hizo_check_out_con_entrega_de_un_dia_anterior(): void
     {
         $tarjeta = $this->tarjeta();
-        $this->icg->cambiarLineas('3001', IcgFalso::linea(estado: 5, pax: 2, ninos: 1, entrada: '2026-12-10', salida: '2026-12-11', checkinEn: '2026-12-10 07:00:00', checkoutEn: '2026-12-11 07:30:00'));
+        $this->icg->cambiarLineas('3001', IcgFalso::linea(estado: 5, pax: 2, ninos: 1, entrada: '2026-12-09', salida: '2026-12-11', checkinEn: '2026-12-09 07:00:00', checkoutEn: '2026-12-11 07:30:00'));
 
         $this->cargar([$this->linea($tarjeta, fecha: '2026-12-10', hora: '08:00', cantidad: 3)]);
 

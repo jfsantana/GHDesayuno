@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\Hotel;
+use App\Models\Periodo;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 
@@ -53,7 +54,7 @@ final class Marca
             logo: self::urlLogo($hotel?->logo),
             iniciales: self::iniciales($nombre),
             // Solo para mostrar: no crea el periodo.
-            periodo: 'Periodo '.now()->timezone(config('app.timezone'))->format('Y-m'),
+            periodo: 'Semana '.Periodo::codigoDe(now()->timezone(config('app.timezone'))),
             primario: self::PRIMARIO,
             primarioContraste: self::contraste(self::PRIMARIO),
             secundario: self::SECUNDARIO,

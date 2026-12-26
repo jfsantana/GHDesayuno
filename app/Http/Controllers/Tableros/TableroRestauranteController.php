@@ -5,7 +5,8 @@ namespace App\Http\Controllers\Tableros;
 use App\Http\Controllers\Controller;
 use App\Models\Hotel;
 use App\Models\Restaurante;
-use App\Support\Reportes\Reporte;
+use App\Models\User;
+use App\Support\Tableros\Proyeccion;
 use App\Support\Tableros\Tablero;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
@@ -20,9 +21,15 @@ class TableroRestauranteController extends Controller
         $hotel = Hotel::actual() ?? abort(404);
         $tablero = $this->tablero($request, $hotel);
 
+        [$proyeccion, $erroresRango] = Proyeccion::desdeConsulta($request->query('desde'), $request->query('hasta'));
+
         return view('tableros.restaurante', $this->datos($tablero) + [
             'periodos' => Tablero::periodos($hotel),
-            'dias' => $tablero->porDia()->paginate(Reporte::POR_PAGINA, ['*'], 'dias')->withQueryString(),
+            'dias' => $tablero->porDia()->paginate(Tablero::POR_PAGINA, ['*'], 'dias')->withQueryString(),
+            'proyeccion' => $proyeccion,
+            'proyectadas' => $proyeccion->paginada(),
+            'totalProyectado' => $proyeccion->totalRegimen(),
+            'erroresRango' => $erroresRango,
         ]);
     }
 
@@ -47,6 +54,9 @@ class TableroRestauranteController extends Controller
             return $propio;
         }
 
+        // Solo soporte (admin_all) puede elegir; un usuario de restaurante sin restaurante asignado no ve nada.
+        abort_unless($request->user()->rol === User::ADMIN_ALL, 403);
+
         $elegido = Restaurante::where('hotel_id', $hotel->id)->whereKey((int) $request->query('restaurante'))->first();
 
         return $elegido ?? Restaurante::where('hotel_id', $hotel->id)->where('activo', true)->orderBy('nombre')->firstOr(fn () => abort(404));
@@ -58,6 +68,7 @@ class TableroRestauranteController extends Controller
             'periodo' => $tablero->periodo,
             'restaurante' => $tablero->restaurante,
             'resumen' => $tablero->resumen(),
+            'porTipo' => $tablero->porTipo(),
             'pendientes' => $tablero->contingenciasPendientes(),
         ];
     }

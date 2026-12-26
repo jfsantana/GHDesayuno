@@ -10,7 +10,7 @@ use Illuminate\Validation\Rule;
 
 class UsuarioRequest extends FormRequest
 {
-    public const MIN_CLAVE = 8;
+    public const MIN_CLAVE = 10;
 
     private ?User $editado = null;
 
@@ -49,7 +49,7 @@ class UsuarioRequest extends FormRequest
             'restaurante_id' => $esDeRestaurante
                 ? ['required', 'integer', Rule::in($this->restaurantesPermitidos())]
                 : ['prohibited'],
-            'password' => [$editado ? 'nullable' : 'required', 'string', 'min:'.self::MIN_CLAVE, 'max:72'],
+            'password' => [$editado ? 'nullable' : 'required', 'string', 'min:'.self::MIN_CLAVE, 'max:72', 'regex:/[A-Za-z]/', 'regex:/\d/'],
             'activo' => ['nullable', 'boolean'],
         ];
     }
@@ -63,6 +63,7 @@ class UsuarioRequest extends FormRequest
             'restaurante_id.in' => 'Elige un restaurante activo de la lista.',
             'restaurante_id.prohibited' => 'Solo el cajero y el administrativo de restaurante llevan restaurante.',
             'password.required' => 'Escribe una contraseña.',
+            'password.regex' => 'La contraseña debe combinar letras y números.',
             'password.min' => 'La contraseña debe tener al menos '.self::MIN_CLAVE.' caracteres.',
         ];
     }

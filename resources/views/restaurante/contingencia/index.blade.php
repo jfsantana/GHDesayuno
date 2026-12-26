@@ -25,11 +25,11 @@
 
         <form method="POST" action="{{ route('restaurante.contingencia.store') }}" class="space-y-3">
             @csrf
-            <div class="hidden grid-cols-[2rem_1fr_1fr_1fr_1fr] gap-2 text-sm font-extrabold text-stone-600 sm:grid">
-                <span>#</span><span>Fecha</span><span>Hora</span><span>Código</span><span>Desayunos</span>
+            <div class="hidden grid-cols-[2rem_1fr_1fr_1fr_1fr_1fr] gap-2 text-sm font-extrabold text-stone-600 sm:grid">
+                <span>#</span><span>Fecha</span><span>Hora</span><span>Código</span><span>Comida</span><span>Cantidad</span>
             </div>
             @for ($i = 0; $i < $filas; $i++)
-                <fieldset class="grid grid-cols-2 gap-2 rounded-2xl border border-stone-200 p-2 sm:grid-cols-[2rem_1fr_1fr_1fr_1fr] sm:border-0 sm:p-0">
+                <fieldset class="grid grid-cols-2 gap-2 rounded-2xl border border-stone-200 p-2 sm:grid-cols-[2rem_1fr_1fr_1fr_1fr_1fr] sm:border-0 sm:p-0">
                     <legend class="sr-only">Línea {{ $i + 1 }}</legend>
                     <span class="col-span-2 self-center text-sm font-extrabold text-stone-500 sm:col-span-1">{{ $i + 1 }}</span>
                     <label class="sr-only" for="fecha-{{ $i }}">Fecha de la línea {{ $i + 1 }}</label>
@@ -38,10 +38,16 @@
                     <input id="hora-{{ $i }}" type="time" name="lineas[{{ $i }}][hora]" value="{{ old("lineas.$i.hora") }}" class="campo">
                     <label class="sr-only" for="codigo-{{ $i }}">Código de la línea {{ $i + 1 }}</label>
                     <input id="codigo-{{ $i }}" name="lineas[{{ $i }}][codigo]" value="{{ old("lineas.$i.codigo") }}" maxlength="12" placeholder="Código" autocomplete="off" autocapitalize="characters" class="campo font-mono uppercase">
-                    <label class="sr-only" for="cantidad-{{ $i }}">Desayunos de la línea {{ $i + 1 }}</label>
+                    <label class="sr-only" for="tipo-{{ $i }}">Comida de la línea {{ $i + 1 }}</label>
+                    <select id="tipo-{{ $i }}" name="lineas[{{ $i }}][tipo]" class="campo">
+                        @foreach ($tipos as $tipo)
+                            <option value="{{ $tipo }}" @selected(old("lineas.$i.tipo", \App\Models\Producto::DESAYUNO) === $tipo)>{{ \App\Models\Producto::etiquetaTipo($tipo) }}</option>
+                        @endforeach
+                    </select>
+                    <label class="sr-only" for="cantidad-{{ $i }}">Cantidad de la línea {{ $i + 1 }}</label>
                     <input id="cantidad-{{ $i }}" type="number" inputmode="numeric" min="1" max="50" name="lineas[{{ $i }}][cantidad]" value="{{ old("lineas.$i.cantidad") }}" placeholder="Cant." class="campo">
-                    @foreach (['fecha', 'hora', 'codigo', 'cantidad'] as $campo)
-                        @error("lineas.$i.$campo") <p class="col-span-2 text-sm font-bold text-red-700 sm:col-span-5">Línea {{ $i + 1 }}: {{ $message }}</p> @enderror
+                    @foreach (['fecha', 'hora', 'codigo', 'tipo', 'cantidad'] as $campo)
+                        @error("lineas.$i.$campo") <p class="col-span-2 text-sm font-bold text-red-700 sm:col-span-6">Línea {{ $i + 1 }}: {{ $message }}</p> @enderror
                     @endforeach
                 </fieldset>
             @endfor
@@ -55,13 +61,13 @@
             <p class="panel text-stone-600">Todavía no hay líneas cargadas.</p>
         @else
             <table class="tabla">
-                <thead><tr><th>Entrega</th><th>Código</th><th>Desayunos</th><th>Estado</th></tr></thead>
+                <thead><tr><th>Entrega</th><th>Código</th><th>Comidas</th><th>Estado</th></tr></thead>
                 <tbody>
                     @foreach ($cargadas as $c)
                         <tr>
                             <td class="tabla-titulo">{{ $c->entregado_en->format('d/m/Y H:i') }}</td>
                             <td data-label="Código"><span class="font-mono">{{ $c->tarjeta->codigo }}</span></td>
-                            <td data-label="Desayunos"><span>{{ $c->cantidad }}</span></td>
+                            <td data-label="Comidas"><span>{{ \App\Models\Producto::nombreTipo($c->tipo ?? \App\Models\Producto::DESAYUNO, $c->cantidad) }}</span></td>
                             <td data-label="Estado"><span>{{ $c->nombreEstado() }}</span></td>
                         </tr>
                     @endforeach
@@ -77,13 +83,13 @@
             <p class="panel text-stone-600">Ninguna.</p>
         @else
             <table class="tabla">
-                <thead><tr><th>Entrega</th><th>Código</th><th>Desayunos</th><th>Motivo</th></tr></thead>
+                <thead><tr><th>Entrega</th><th>Código</th><th>Cantidad</th><th>Motivo</th></tr></thead>
                 <tbody>
                     @foreach ($rechazos as $r)
                         <tr>
                             <td class="tabla-titulo">{{ $r->entregado_en?->format('d/m/Y H:i') }}</td>
                             <td data-label="Código"><span class="font-mono">{{ $r->codigo_leido }}</span></td>
-                            <td data-label="Desayunos"><span>{{ $r->cantidad }}</span></td>
+                            <td data-label="Cantidad"><span>{{ $r->cantidad }}</span></td>
                             <td data-label="Motivo"><span>{{ $r->motivo }}</span></td>
                         </tr>
                     @endforeach

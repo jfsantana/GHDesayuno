@@ -44,7 +44,8 @@ class DatabaseSeeder extends Seeder
                 'activo' => true,
             ]);
 
-            if (! app()->environment('production')) {
+            // QAS se siembra como producción: sin datos inventados y con clave larga.
+            if (! app()->environment(['production', 'qas'])) {
                 $this->datosDeDesarrollo($hotel, $clave);
             }
         });
@@ -56,8 +57,8 @@ class DatabaseSeeder extends Seeder
             throw new RuntimeException('Falta ADMIN_PASSWORD en el .env.');
         }
 
-        if (app()->environment('production') && mb_strlen($clave) < self::LARGO_MINIMO_CLAVE_PRODUCCION) {
-            throw new RuntimeException('En production ADMIN_PASSWORD debe tener al menos '.self::LARGO_MINIMO_CLAVE_PRODUCCION.' caracteres y no puede ser la de desarrollo.');
+        if (app()->environment(['production', 'qas']) && mb_strlen($clave) < self::LARGO_MINIMO_CLAVE_PRODUCCION) {
+            throw new RuntimeException('En production y qas ADMIN_PASSWORD debe tener al menos '.self::LARGO_MINIMO_CLAVE_PRODUCCION.' caracteres y no puede ser la de desarrollo.');
         }
     }
 
@@ -71,18 +72,21 @@ class DatabaseSeeder extends Seeder
         ])->map(fn (array $datos) => $hotel->restaurantes()->firstOrCreate(['nombre' => $datos['nombre']], $datos + ['activo' => true]));
 
         $comidas = [
-            // Hoy el hotel solo ofrece desayuno (DECISIONES §2.16 y §2.17).
-            ['DES', Producto::DESAYUNO, 'Desayuno', 12.00, 9.00],
+            // Hoy el hotel solo ofrece desayuno. Una comida por artículo del ICG (Fase 4.7): el régimen y el consumo.
+            ['DES', Producto::DESAYUNO, 'Desayuno', 12.00, 9.00, '2660', 'Desayuno Inc'],
+            ['DES-AD', Producto::DESAYUNO, 'Desayuno adicional', 12.00, 9.00, '2173', 'DESAYUNO'],
         ];
 
-        foreach ($comidas as [$codigo, $tipo, $nombre, $precio, $costo]) {
+        foreach ($comidas as [$codigo, $tipo, $nombre, $precio, $costo, $articulo, $descripcion]) {
             $hotel->productos()->firstOrCreate(['codigo' => $codigo, 'version' => 1], [
                 'tipo' => $tipo, 'nombre' => $nombre, 'precio_venta_usd' => $precio, 'costo_base_usd' => $costo, 'activo' => true,
+                'codigo_icg' => $articulo, 'descripcion_icg' => $descripcion,
             ]);
         }
 
         $usuarios = [
             ['admin', 'Administración del hotel', User::ADMIN_HOTEL, null],
+            ['financiero', 'Administración financiera', User::ADMIN_FINANCIERO, null],
             ['gerente', 'Gerencia del hotel', User::GERENTE_HOTEL, null],
             ['recepcion', 'Recepción', User::RECEPCIONISTA, null],
             ['cajero', 'Caja Las Palmas', User::CAJERO_RESTAURANTE, $restaurantes[0]->id],

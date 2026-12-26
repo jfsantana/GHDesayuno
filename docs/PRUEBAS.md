@@ -247,10 +247,200 @@ Cada fase de desarrollo de `docs/PLAN.md` se cierra cuando **todos** sus casos p
 | P3.3-08 | A | Auditoría, rechazos y tasas con más registros que una página | Se paginan en el servidor | OK |
 | P3.3-09 | A | Cuadre y alertas | Entregados por restaurante, contingencias por aprobar, no consumidos del mes, tarjetas anuladas por el ICG y activas con reserva sin derecho | OK |
 | P3.3-10 | A | Imprimir el tablero del hotel y del restaurante | PDF con las mismas cifras de la pantalla; el del restaurante sin precio ni nombres | OK |
+| P3.3-11 | A | Proyección de comidas, por defecto | Tablero del restaurante: de hoy a 7 días; por día y comida, lo del régimen y los adicionales vigentes; sin número de reserva ni nombre | OK |
+| P3.3-12 | A | Proyección: cambiar el rango | Se puede elegir el rango hasta 15 días desde hoy; un rango pasado, invertido, inválido o más lejano avisa y muestra el de por defecto | OK |
+| P3.3-13 | A | Proyección paginada | Con más filas que una página, se pagina (`proyeccion=2`) y conserva el rango | OK |
+| P3.3-14 | A | Quién ve la proyección | Solo el administrativo del restaurante; recepción y cajero reciben 403 | OK |
+| P3.3-15 | M | Ver la proyección en pantalla (tableta y teléfono) | El rango se cambia con los dos campos de fecha y la tabla se lee sin scroll horizontal | |
+| P3.3-16 | A | La proyección separa «En casa» (check-in hecho) de «Por llegar» (reserva futura), en régimen y en adicionales | Con una habitación sin ocupar, sus comidas salen en «Por llegar» y las demás en «En casa»; los totales no cambian | OK |
+| P3.3-17 | A | El gerente del hotel ve la misma proyección en Proyección de comidas | La ven el gerente (y soporte); recepción, cajero y restaurante reciben 403; sin reservas ni nombres | OK |
 | P3.3-02 | A | Tablero del restaurante | Solo cuenta consumos de su restaurante | OK |
 | P3.3-03 | A | Cambiar el periodo en el selector | Las cifras cambian al periodo elegido (solo consulta; no afecta dónde caen los consumos) | OK |
 | P3.3-04 | A | Recepcionista y cajero piden tableros | 403 | OK |
 | P3.3-05 | M | El hotel revisa el tablero | Indicadores confirmados por el hotel | OK (Jesús, 2026-12-15); se confirma con el hotel en el piloto (3.4) |
+
+## P4.1 · Base de la v0.1 (rama `v0.1`, docs/PROPUESTA-FASE-4.1.md)
+| ID | Tipo | Caso | Resultado esperado | Estado |
+|---|---|---|---|---|
+| P4.1-01 | A | Crear un administrador financiero y entrar con él | Cae en Indicadores; para cualquier otra pantalla recibe 403 | OK |
+| P4.1-02 | A | Recorrer pantallas, PDF y correos | Ningún monto en Bs, ninguna tasa ni alerta de tasa | OK |
+| P4.1-03 | A | Entregar sin ninguna tasa registrada | La entrega funciona (se prueba en P2.4-16) | OK |
+| P4.1-04 | A | Periodo de un lunes 00:00 y de un domingo 23:59, y en Caracas con el servidor en UTC | Caen en la semana ISO correcta (se prueba en P1.1-03 a 05) | OK |
+| P4.1-05 | A | Migración con entregas mensuales existentes | Cada entrega y cada ajuste queda en la semana de su fecha; los totales no cambian; el mes de V0 queda como historia | OK |
+| P4.1-06 | A | Indicadores con el selector de semanas | Cifras de la semana elegida y de las últimas 12 semanas, en USD | OK |
+| P4.1-07 | A | Aviso semanal con 2 restaurantes y correos adicionales | Un correo con la semana anterior a gerente, financiero y adicionales, sin repetir; sin correos no sale y queda en auditoría; programado los lunes 07:00 solo en producción | OK |
+| P4.1-08 | A | Correos adicionales con uno mal escrito | Rechazado con mensaje en español | OK |
+| P4.1-09 | A | Guardar la configuración nueva | Se guarda normalizada y queda en la auditoría; la comida guarda su artículo del ICG | OK |
+| P4.1-10 | A | Cierre automático y reportes mensuales | No existen (comando, tarea y rutas) | OK |
+| P4.1-11 | M | Jesús recorre Admin → Hotel, Periodos e Indicadores con los roles admin, gerente, financiero y restaurante | Todo en USD y por semana, sin tasa | OK (Jesús, 2026-12-17) |
+| P4.1-12 | M | `php artisan avisos:semanal` en local, con el desvío de correo activo | El aviso llega al buzón de pruebas (o al log), nunca a un correo real | OK (Jesús, 2026-12-17) |
+
+**Pruebas de V0 que cambian con la v0.1:**
+- **Reescritas:** P1.1-03 a 05 (semanas en vez de meses); P2.4-01, 02 y 16 (sin tasa ni Bs); P2.5-01 y 07 (semana de la entrega); P3.1-02 y 06 (sin tasa en pantalla ni alerta); P3.3-01 a 03, 06, 08 a 10 (semanas y solo USD).
+- **Retiradas:** P2.4-17 y P3.1-05 (costo en Bs), P3.1-07 (alerta sin tasa) y todas las P3.2 (cierre mensual, reportes y ajustes del gerente). Los ajustes y los reportes vuelven en la 4.6, con el cierre de pago.
+
+## P4.3 · Ticket por habitación (rama `v0.1`, docs/PROPUESTA-FASE-4.3.md)
+| ID | Tipo | Caso | Resultado esperado | Estado |
+|---|---|---|---|---|
+| P4.3-01 | A | Check-in de una reserva de 2 habitaciones con DI | Nacen 2 tickets, uno por habitación, con códigos distintos; la base impide un segundo ticket activo de la misma habitación | OK |
+| P4.3-02 | A | Habitación sin check-in, o S A sin adicionales | No hay ticket; al cargar un adicional, nace | OK |
+| P4.3-03 | A | Relectura sin cambios en los desayunos | No crea otro ticket ni reenvía | OK |
+| P4.3-04 | A | Adicional nuevo | Mismo código, reenvío con el aviso "Sus desayunos se actualizaron"; lo entregado se mantiene | OK |
+| P4.3-05 | A | Anulación de la habitación o de la reserva en el ICG | El ticket se anula solo y queda en la auditoría | OK |
+| P4.3-06 | A | Check-out y cierre del desayuno del día de salida | El ticket vence; lo no consumido queda registrado | OK |
+| P4.3-07 | A | Ocupantes con contacto válido, inválido y sin contacto | Se envía a cada uno con contacto válido; si ninguno tiene, al contacto de la reserva; todo desviado fuera de producción | OK |
+| P4.3-08 | A | Búsqueda por reserva y por habitación | Habitaciones, tickets y ocupantes con contacto enmascarado; las acciones solo sobre tickets de la búsqueda | OK |
+| P4.3-09 | A | Corregir el contacto de un ocupante | Se escribe en el ICG (doble en pruebas); auditoría enmascarada; formato inválido o ocupante inexistente rechazados | OK |
+| P4.3-10 | A | Reenviar, imprimir y solicitar anulación | Funcionan; el impreso de 80 mm no lleva nombres, contacto ni número de reserva; la pantalla de emitir ya no existe | OK |
+| P4.3-11 | A | Cupo en caja: 2 personas DI y 1 adicional | Día del check-in: 1. Día siguiente: 3. Si ese día retira 2, al otro tiene 3 (el adicional sigue) | OK |
+| P4.3-12 | A | Dos tickets de la misma reserva en caja | Cada uno retira solo lo de su habitación | OK |
+| P4.3-13 | A | Página del huésped | Muestra los desayunos de su habitación, sin datos personales | OK |
+| P4.3-14 | M | Jesús hace un check-in y un cargo adicional en el ICG de la réplica | Ve nacer y actualizarse el ticket, con el envío en el buzón de desvío | OK (Jesús, 2026-12-17) |
+
+**Pruebas de V0 que cambian con la 4.3:**
+- **Retiradas:** todas las P2.1 (Emitir tarjeta): recepción ya no emite (R19).
+- **Reescritas para el ticket por habitación:**
+  - P2.2-01: el envío nace de la relectura;
+  - P2.3-01 a 04, 08 y 11 a 18: ocupantes, corrección del contacto del ocupante, relectura y `tarjetas:vencer` en vez de `tarjetas:revisar-icg`;
+  - P2.4-05, 12, 14 y 15: la caja no consulta el ICG y el día del check-in no da desayuno del régimen;
+  - P2.5: los casos usan un check-in un día antes;
+  - P3.3 y P4.1: las entregas usan un check-in un día antes.
+
+## P4.9 · Puesta a punto antes de QAS (rama `v0.1`, docs/PROPUESTA-FASE-4.9.md)
+
+| ID | Tipo | Caso | Esperado | Estado |
+|---|---|---|---|---|
+| P4.9-01 | A | `composer audit` después de actualizar | Sin avisos (antes: 40 en 9 paquetes) | OK |
+| P4.9-02 | A | Suite completa con los paquetes nuevos (Laravel 13.48.0) | Todas en verde | OK (258) |
+| P4.9-03 | A | Pint y `npm run build` | Sin cambios de estilo; compila | OK |
+| P4.9-04 | A | Portal local y réplica del ICG | `/login` responde 200; `icg:probar` con sus 13 procedimientos | OK |
+| P4.9-05 | M | Prueba corta en pantalla de la 4.8 (pasos de §4 de la propuesta) | Tipos de comida, Hotel sin horarios, comida rechazada, caja por tipo, corrección en Indicadores | Sin resultado informado: Jesús pidió cerrar sin probar (2026-12-18); queda para QAS |
+
+## P4.8 · Comidas por tipo y preparación para QAS (rama `v0.1`, docs/PROPUESTA-FASE-4.8.md)
+
+Parte B (preparación para QAS) y Parte A (comidas por tipo con horario, corrección de consumos).
+
+| ID | Tipo | Caso | Esperado | Estado |
+|---|---|---|---|---|
+| P4.8-01 | A | Paquete con archivo `VERSION` | El pie de acceso, del portal y de la caja dice "Desayunos GH · <etiqueta>" | OK |
+| P4.8-02 | A | `VERSION` con texto raro (HTML) | No se muestra | OK |
+| P4.8-02b | A | Sin `VERSION`, en desarrollo | Lee la carpeta `.git` sin ejecutar git: "<etiqueta> (desarrollo)" | OK |
+| P4.8-03 | A | Error 2812 (falta el procedimiento) o 229 (falta el permiso) | Mensaje propio que dice cuál y qué script correr; un ICG caído sigue con su mensaje | OK |
+| P4.8-04 | A | Buscador y guardado de Comidas sin `sp_gh_articulos` | "El ICG responde, pero falta instalar el procedimiento sp_gh_articulos…" | OK |
+| P4.8-05 | A | Releer una reserva sin `sp_gh_noches` | El aviso dice qué procedimiento falta | OK |
+| P4.8-06 | A | `APP_ENV=qas` | Los 5 procesos automáticos corren y los envíos siguen desviados | OK |
+| P4.8-07 | M | `icg:probar` y Admin → Hotel → "Probar" contra la réplica | "El ICG responde y tiene sus 13 procedimientos" | OK (Claude, réplica local, 2026-12-18) |
+| P4.8-08 | M | Pie en `https://ghdesayuno.local` (Apache) | "Desayunos GH · v0.1-fase-4.7 (desarrollo)" | OK (Claude, 2026-12-18) |
+| P4.8-09 | A | Reserva de pensión completa (2 adultos, 2 noches) | Cena del día de la noche, desayuno y almuerzo del siguiente, una por persona; el día de salida solo desayuno | OK |
+| P4.8-10 | A | Caja a las 13:00 | Solo el almuerzo en horario; la cena se rechaza "fuera de su horario"; no entrega más de lo que queda; cada tipo con su comida y su costo | OK |
+| P4.8-11 | A | Fuera de todo horario y horarios cruzados | Mensaje con el horario de cada comida; con dos abiertas, el cajero elige cuántas de cada una | OK |
+| P4.8-12 | A | Pantalla de la caja | Fila por comida; `cantidades` por tipo; tipo desconocido da 422 | OK |
+| P4.8-13 | A | Corrección del restaurante | Anular (vuelve a quedar disponible) y cambiar a una comida que el ticket tenía ese día, con motivo y auditoría; el hotel la ve en Indicadores | OK |
+| P4.8-14 | A | Límites de la corrección | Solo su restaurante, dentro de las 48 horas; el cajero no entra | OK |
+| P4.8-15 | A | Admin → Tipos de comida | Horario por tipo; crear Merienda (letra y marca únicas, cierre después del inicio); un tipo sin marca solo con artículos de consumo; no se desactiva con comidas a la venta; Hotel sin horarios | OK |
+| P4.8-16 | A | Contingencia y ticket manual de otra comida | Línea con su comida y su horario; ticket manual de cena se entrega en el horario de la cena y vence a su cierre | OK |
+| P4.8-17 | A | Huésped y vencimiento | Página y correo por tipo con su horario; el ticket vence pasado el último cierre del día de salida | OK |
+| P4.8-18 | M | Réplica: reinstalar `01` y `02` | `sp_gh_articulos` trae almuerzo y cena; 2660 "régimen con desayuno", 1 S A "régimen sin comidas" | OK (Claude, réplica local, 2026-12-18) |
+| P4.8-20 | A | Admin → Tipos de comida: eliminar | Un tipo sin ningún registro (comidas de cualquier versión, derechos de desayuno o contingencias) se elimina y queda en la auditoría (`TIPOS_COMIDA_BAJA`); con algún registro, o el desayuno, no se elimina y se avisa | OK |
+| P4.8-19 | M | Prueba en pantalla de Jesús (tipos de comida, caja por tipo, correcciones) | Ver `pruebas/fase-4.8/resultados.md` | Sin resultado informado: Jesús pidió cerrar sin probar (2026-12-18); queda para QAS |
+
+## P4.7 · La comida sale del artículo del ICG (rama `v0.1`, docs/PROPUESTA-FASE-4.7.md)
+
+| ID | Tipo | Caso | Resultado esperado | Estado |
+|---|---|---|---|---|
+| P4.7-01 | A | Comida de cada desayuno | Régimen 2660 → Desayuno, consumo 2173 → Desayuno adicional; el ticket tiene una línea por comida | OK |
+| P4.7-02 | A | Orden en la caja | Primero el régimen, después el adicional, cada uno con el costo de su comida | OK |
+| P4.7-03 | A | Adicional de otro día | El adicional sin usar se gasta después del régimen del día | OK |
+| P4.7-04 | A | Artículo sin comida | No da desayunos ni ticket; un régimen con desayuno sin comida avisa en el tablero | OK |
+| P4.7-05 | A | Contingencia | Va a la comida de su artículo; al rechazarla se libera cada línea | OK |
+| P4.7-06 | A | Buscador de artículos | Lista artículos del ICG (regímenes primero); con el ICG caído avisa; solo el administrador | OK |
+| P4.7-07 | A | Artículo de la comida | Obligatorio, existente en el ICG y sin otra comida; guarda la descripción del ICG | OK |
+| P4.7-08 | A | ICG caído | No se crea la comida ni se cambia el artículo; el nombre y el precio sí | OK |
+| P4.7-09 | A | Admin → Hotel | Ya no tiene "Artículos de desayuno adicional" | OK |
+| P4.7-10 | M | Instalar `sp_gh_articulos` en la réplica (`01_procedimientos.sql` y `02_firma.sql`) | El buscador de Comidas trae los artículos reales | OK (instalado por Claude y visto por Jesús, 2026-12-18) |
+| P4.7-11 | M | Releer una reserva con régimen DI y un adicional | El ticket tiene las dos comidas; en la caja, primero el régimen; costos en Indicadores | Sin resultado informado: Jesús pidió cerrar el 2026-12-18 |
+
+**Pruebas anteriores que cambian:**
+- P1.1-01: el seeder deja dos desayunos, uno por artículo (2660 y 2173).
+- P1.3: las comidas llevan artículo del ICG.
+- P4.1-08 y P4.1-09: el hotel ya no tiene artículos de desayuno; la comida no repite un artículo.
+- P4.2-06: el artículo 1712 cuenta cuando una comida lo tiene.
+
+## P4.6 · Cierre financiero (rama `v0.1`, docs/PROPUESTA-FASE-4.6.md)
+Sin prueba manual, por pedido de Jesús (solo 4.5 y 4.6).
+
+| ID | Tipo | Caso | Resultado esperado | Estado |
+|---|---|---|---|---|
+| P4.6-01 | A | El financiero cierra restaurante y días con la tasa acordada | Ve desayunos y USD por día y la referencia del ICG; el cierre liga las entregas, calcula los Bs y guarda el PDF con huella | OK |
+| P4.6-02 | A | Correos del cierre | Al gerente y al financiero con el PDF y "Se inició el proceso de pago de este periodo"; al restaurante solo si se marca | OK |
+| P4.6-03 | A | Lo que impide cerrar | Hoy, tasa en cero o no numérica, contingencias por aprobar, días ya pagados o sin nada que pagar | OK |
+| P4.6-04 | A | Día pagado bloqueado | Rechaza la contingencia (DIA_PAGADO), el ajuste y la aprobación de una contingencia de ese día | OK |
+| P4.6-05 | A | Reverso | Solo el gerente, con motivo; los días se reabren, va el correo de corrección y se puede cerrar de nuevo | OK |
+| P4.6-06 | A | Ajuste del financiero | USD distinto de cero, no a días futuros ni pagados; correo al gerente; entra en el cierre | OK |
+| P4.6-07 | A | Cierres del restaurante | Ve y descarga solo sus cierres vigentes; otro restaurante no | OK |
+| P4.6-08 | A | Permisos | Solo el financiero cierra y ajusta; el gerente lista y revierte; el cajero no ve cierres | OK |
+| P4.6-09 | A | Tablero | "A pagar por restaurante" separa Pagado USD y Pendiente USD | OK |
+| P4.6-10 | A | Huella | Un PDF cambiado se marca en la lista | OK |
+
+**Prueba de la 4.1 que cambia:** P4.1-10 ahora acepta las rutas de ajustes del financiero (R38) y sigue sin reportes ni ajustes del gerente.
+
+## P4.5 · Restaurante (rama `v0.1`, docs/PROPUESTA-FASE-4.5.md)
+Sin prueba manual, por pedido de Jesús (solo 4.5 y 4.6).
+
+| ID | Tipo | Caso | Resultado esperado | Estado |
+|---|---|---|---|---|
+| P4.5-01 | A | Buscar por número de habitación en la caja | Encuentra el ticket activo y entrega igual que con el QR | OK |
+| P4.5-02 | A | Habitación sin ticket | "La habitación N no tiene ticket activo", registrado como INEXISTENTE | OK |
+| P4.5-03 | A | Contingencia y ticket del ICG en la misma habitación | Sin ticket del ICG toma la contingencia; con los dos, el del ICG | OK |
+| P4.5-04 | A | Reserva y ocupantes en la caja | Reserva, habitación y nombres (adulto o niño), sin teléfono, correo ni montos | OK |
+| P4.5-05 | A | Carta blanca | Aviso VIP con el límite en USD si el campo configurado coincide | OK |
+| P4.5-06 | A | Carta blanca con el ticket agotado | El aviso sale igual; la entrega no vuelve a consultar el ICG | OK |
+| P4.5-07 | A | ICG caído | Se entrega igual, sin ocupantes ni carta blanca, con aviso | OK |
+| P4.5-08 | A | Configuración de carta blanca | El límite arranca con LIMITE_CARTA; campos y límite configurables | OK |
+| P4.5-09 | A | Pantalla del cajero | Acepta código o número de habitación y tiene el aviso VIP | OK |
+
+**Prueba de V0 que cambia:** P2.4-10 ahora acepta la reserva en la lectura (R21) y sigue exigiendo que no haya contacto ni montos.
+
+## P4.4 · Tickets manuales (rama `v0.1`, docs/PROPUESTA-FASE-4.4.md)
+| ID | Tipo | Caso | Resultado esperado | Estado |
+|---|---|---|---|---|
+| P4.4-01 | A | Recepción crea cortesía y contingencia; gerente crea cortesía e interno | Cada uno solo los tipos que le tocan; los demás roles reciben 403 | OK |
+| P4.4-02 | A | Datos obligatorios y validaciones | Sin beneficiario, vigencia pasada, cantidad 0, contingencia sin habitación u observación: rechazado con mensaje claro | OK |
+| P4.4-03 | A | Beneficiario nuevo y reusado | Se crea una vez; en el segundo ticket se elige de la lista; contacto cifrado y enmascarado | OK |
+| P4.4-04 | A | Entrega por correo, WhatsApp e impreso | Envíos con reintentos y desvío; impreso de 80 mm sin el nombre del beneficiario | OK |
+| P4.4-05 | A | Cupo por día en caja | N cada día; lo no usado no pasa al otro día; antes de la vigencia "Hoy no le corresponde" | OK |
+| P4.4-06 | A | Cupo total en caja | Lo usa en los días que quiera hasta agotarlo | OK |
+| P4.4-07 | A | Vencimiento | Pasado el cierre del último día vence, con lo no consumido | OK |
+| P4.4-08 | A | Contingencia con ICG en línea | No deja crearla si el ICG responde o si la habitación ya tiene su ticket | OK |
+| P4.4-09 | A | El ICG vuelve: conciliación manual | Queda por conciliar con aviso; al conciliar, el cupo de la habitación ese día descuenta lo entregado con la contingencia. Si la habitación no tiene desayunos en el ICG, se avisa | OK |
+| P4.4-10 | A | Conciliación automática al terminar el día | Nunca quedan dos tickets vivos para la habitación al día siguiente | OK |
+| P4.4-11 | A | Tableros por tipo | Desayunos y USD por tipo cuadran con el total | OK |
+| P4.4-12 | A | Buscar por beneficiario y anular | Se encuentra; la anulación la aprueba el gerente (no el administrador); el gerente también anula directo, con motivo | OK |
+| P4.4-13 | A | Auditoría | Quién, fecha y hora en crear, enviar, imprimir, conciliar y anular, sin contacto en claro | OK |
+| P4.4-14 | M | Jesús, en la réplica | Crea un ticket de cada tipo, lo entrega en caja y concilia una contingencia apagando y prendiendo el ICG | OK (Jesús, 2026-12-17) |
+
+Además: la planilla de contingencia del restaurante acepta los códigos de tickets manuales con su cupo.
+
+## P4.2 · ICG y desayunos por habitación (rama `v0.1`, docs/PROPUESTA-FASE-4.2.md)
+| ID | Tipo | Caso | Resultado esperado | Estado |
+|---|---|---|---|---|
+| P4.2-01 | A | 3 noches DI, 2 adultos y 1 niño | Día del check-in 0; los 3 días siguientes, incluido el de salida, 3 cada uno | OK |
+| P4.2-02 | A | Con 1 bebé, con la opción apagada y encendida | 3 y 4 por día | OK |
+| P4.2-03 | A | Noches S A sin adicionales | Ningún desayuno | OK |
+| P4.2-04 | A | S A con 2 adicionales cargados el día del check-in | 2 desayunos disponibles cada día, desde ese día hasta la salida | OK |
+| P4.2-05 | A | DI con 1 adicional el día del check-in | El día del check-in 1; los días siguientes 3 del régimen más el adicional no usado | OK |
+| P4.2-06 | A | Artículo fuera de la lista (1712), cargo antes de la entrada y cargo después de la salida | 1712 no cuenta hasta agregarlo en Admin → Hotel; se relaciona con la comida que tenga ese artículo; el cargo anterior vale desde la entrada; el posterior no vale | OK |
+| P4.2-07 | A | Extensión, cambio de personas, anulación de una habitación y de toda la reserva | Al releer, los días cambian; lo anulado queda sin desayunos | OK |
+| P4.2-08 | A | Revisión periódica | Primera vuelta: las vigentes; después, solo las modificadas; si una falla, queda pendiente y la marca no la pasa; comando a mano | OK |
+| P4.2-09 | A | Dos relecturas de la misma reserva | Resultado idéntico; con el candado tomado, la segunda espera y no escribe | OK |
+| P4.2-10 | A | Aviso inmediato por la cola | La reserva avisada se relee y sale de la cola; si el ICG no responde, queda pendiente; cola cada 10 s y revisión cada 2 min, solo en producción | OK |
+| P4.2-11 | A | Pantalla de consulta | Busca por reserva y por habitación, lee o relee del ICG con auditoría, sin nombres ni contacto; avisos si no existe o el ICG no responde; otros roles reciben 403 | OK |
+| P4.2-12 | M | Jesús compara 5 reservas reales de la réplica en la pantalla contra el ICG | Mismos días, personas y adicionales | OK (Jesús, 2026-12-17) |
+
+**Comprobado en la réplica (2026-12-17, solo conteos):**
+- Los procedimientos nuevos funcionan con la cuenta de la aplicación, y la lectura directa de la cola se rechaza.
+- El disparador anota la reserva una sola vez, aunque se guarde dos veces, y la cola se vacía al leerla.
+- La primera carga leyó 141 reservas en 11 s. El régimen calculado da 8 desayunos en 213 días, igual que `PAXDESAYUNO + PAXDESAYUNONEN` del ICG. Los adicionales `2173` dan 344 cargos con 486 unidades, también iguales.
 
 ## P3.4 · Despliegue piloto en GHINN
 Antes de aprobar: pruebas funcionales por rol en `docs/manuales/PRUEBAS-FUNCIONALES.md`.

@@ -6,6 +6,7 @@ use App\Models\CostoRestaurante;
 use App\Models\Hotel;
 use App\Models\Producto;
 use App\Models\Restaurante;
+use App\Models\TipoComida;
 use App\Models\User;
 use App\Support\Auditoria\AuditarAcceso;
 use App\Support\Auditoria\AuditarModelo;
@@ -48,7 +49,7 @@ class AppServiceProvider extends ServiceProvider
         Event::listen(Lockout::class, [AuditarAcceso::class, 'bloqueo']);
         User::observe(AuditarUsuario::class);
 
-        foreach ([Hotel::class, Restaurante::class, Producto::class, CostoRestaurante::class] as $modelo) {
+        foreach ([Hotel::class, Restaurante::class, Producto::class, CostoRestaurante::class, TipoComida::class] as $modelo) {
             $modelo::observe(AuditarModelo::class);
         }
 

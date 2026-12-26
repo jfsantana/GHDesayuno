@@ -9,13 +9,13 @@ use App\Models\Restaurante;
 use App\Models\Tarjeta;
 use App\Models\TasaCambio;
 use App\Models\User;
+use App\Support\Derechos\Sincronizador;
 use App\Support\Entregas\Entrega;
 use App\Support\Envios\CanalWhatsapp;
 use App\Support\Envios\ProcesadorEnvios;
 use App\Support\Icg\IcgFalso;
 use App\Support\Icg\IcgGateway;
 use App\Support\Tarjetas\Anulacion;
-use App\Support\Tarjetas\Emision;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
 use Tests\TestCase;
@@ -46,11 +46,7 @@ class EntregaTest extends TestCase
     /** 2 adultos y 1 niño: 3 desayunos por día, del 10 al 13. */
     private function tarjeta(string $numero = '3001', ?IcgFalso $icg = null): Tarjeta
     {
-        $this->icg->agregarReserva($numero, '2026-12-10', '2026-12-13', lineas: [
-            IcgFalso::linea(pax: 2, ninos: 1, entrada: '2026-12-10', salida: '2026-12-13'),
-        ]);
-
-        return app(Emision::class)->emitir($numero, null, null, true, $this->usuario('recepcion'));
+        return $this->ticketHabitacion($numero, '2026-12-10', '2026-12-13', pax: 2, ninos: 1);
     }
 
     private function leer(string $lectura, string $usuario = 'cajero')
@@ -75,15 +71,16 @@ class EntregaTest extends TestCase
         $tarjeta = $this->tarjeta();
 
         $this->leer($tarjeta->codigo)->assertOk()->assertJson(['resultado' => 'ACEPTADO', 'puede_entregar' => true, 'hoy' => ['tocan' => 3, 'quedan' => 3]]);
-        $this->entregar($tarjeta)->assertOk()->assertJson(['resultado' => 'ACEPTADO', 'entregados' => 1, 'periodo' => '2026-12', 'hoy' => ['quedan' => 2]]);
+        $this->entregar($tarjeta)->assertOk()->assertJson(['resultado' => 'ACEPTADO', 'entregados' => 1, 'periodo' => '2026-S50', 'hoy' => ['quedan' => 2]]);
 
         $consumo = Consumo::sole();
-        $this->assertSame('2026-12', $consumo->periodo->codigo);
+        $this->assertSame('2026-S50', $consumo->periodo->codigo);
         $this->assertSame($this->usuario()->restaurante_id, $consumo->restaurante_id);
         $this->assertSame('12.00', $consumo->precio_venta_usd);
         $this->assertSame('9.00', $consumo->costo_usd);
-        $this->assertSame('8453.91', $consumo->costo_bs);
-        $this->assertSame(TasaCambio::ICG, $consumo->tasa->origen);
+        // Solo USD (V0.1 R30): la entrega ya no guarda tasa ni costo en Bs.
+        $this->assertNull($consumo->tasa_id);
+        $this->assertNull($consumo->costo_bs);
         $this->assertSame($this->usuario()->id, $consumo->escaneado_por);
         $this->assertSame(1, $tarjeta->lineas()->sole()->consumidos);
     }
@@ -93,7 +90,7 @@ class EntregaTest extends TestCase
         $tarjeta = $this->tarjeta();
 
         $this->entregar($tarjeta, 3)->assertOk()
-            ->assertJson(['resultado' => 'ACEPTADO', 'entregados' => 3, 'puede_entregar' => false, 'mensaje' => 'Entregado: 3 × Desayuno · quedan 0 hoy · periodo 2026-12']);
+            ->assertJson(['resultado' => 'ACEPTADO', 'entregados' => 3, 'puede_entregar' => false, 'mensaje' => 'Entregado: 3 × Desayuno · quedan 0 hoy · periodo 2026-S50']);
 
         $this->assertSame(3, Consumo::count());
         $this->assertSame(3, Consumo::distinct()->count('operacion'));
@@ -131,13 +128,15 @@ class EntregaTest extends TestCase
 
     public function test_p2_4_05_tarjeta_anulada_en_el_sistema_o_en_el_icg(): void
     {
+        // Anulada en el ICG: la relectura anula el ticket (V0.1 R10).
         $tarjeta = $this->tarjeta();
         $this->icg->cambiarEstado('3001', 6);
+        app(Sincronizador::class)->releer('3001');
         $this->leer($tarjeta->codigo)->assertJson(['resultado' => 'ANULADO']);
 
-        $this->icg->cambiarEstado('3001', 3);
-        $tarjeta->update(['estado' => Tarjeta::ANULADA]);
-        $this->entregar($tarjeta)->assertJson(['resultado' => 'ANULADO']);
+        $otra = $this->tarjeta('3002');
+        $otra->update(['estado' => Tarjeta::ANULADA]);
+        $this->entregar($otra)->assertJson(['resultado' => 'ANULADO']);
 
         $this->assertSame(0, Consumo::count());
         $this->assertSame(2, $this->rechazos(EscaneoRechazado::ANULADO));
@@ -194,14 +193,18 @@ class EntregaTest extends TestCase
         $this->assertSame([$this->usuario()->restaurante_id => 2, $otro->id => 1], Consumo::selectRaw('restaurante_id, count(*) n')->groupBy('restaurante_id')->pluck('n', 'restaurante_id')->map(fn ($n) => (int) $n)->all());
     }
 
-    public function test_p2_4_10_el_cajero_no_ve_reserva_contacto_ni_montos(): void
+    /** V0.1 R21 (Fase 4.5): la lectura sí trae la reserva y los ocupantes; nunca contacto ni montos. */
+    public function test_p2_4_10_el_cajero_no_ve_contacto_ni_montos(): void
     {
         $tarjeta = $this->tarjeta();
+        $lectura = $this->leer($tarjeta->codigo)->assertJsonPath('habitacion.reserva', '3001');
+        $entrega = $this->entregar($tarjeta);
+        $this->assertStringNotContainsString('3001', $entrega->getContent(), 'La entrega no vuelve a mostrar la reserva.');
 
-        foreach ([$this->leer($tarjeta->codigo), $this->entregar($tarjeta)] as $respuesta) {
+        foreach ([$lectura, $entrega] as $respuesta) {
             $texto = $respuesta->getContent();
             $respuesta->assertJsonPath('tarjeta.titular', 'Huésped de Prueba');
-            foreach (['3001', 'num_reserva', '@', 'telefono', 'correo', 'costo', 'precio', 'tasa', '939', '8453', '12.00'] as $prohibido) {
+            foreach (['num_reserva', '@', 'telefono', 'correo', 'costo', 'precio', 'tasa', '939', '8453', '12.00'] as $prohibido) {
                 $this->assertStringNotContainsString($prohibido, $texto, "La respuesta no debe incluir «{$prohibido}».");
             }
         }
@@ -224,11 +227,11 @@ class EntregaTest extends TestCase
 
     public function test_p2_4_12_hoy_no_le_corresponde(): void
     {
+        // El día del check-in no hay desayuno del régimen: es de la mañana siguiente (Jesús, 2026-12-17).
+        $this->travelTo('2026-12-10 08:00:00');
         $tarjeta = $this->tarjeta();
-
-        // Volvió a "sin llegar" (todavía sin check-in): hoy no le toca.
-        $this->icg->cambiarLineas('3001', IcgFalso::linea(estado: 1, pax: 2, ninos: 1, entrada: '2026-12-10', salida: '2026-12-13'));
-        $this->leer($tarjeta->codigo)->assertJson(['resultado' => 'SIN_DERECHO_HOY', 'puede_entregar' => false]);
+        $this->leer($tarjeta->codigo)->assertJson(['resultado' => 'SIN_DERECHO_HOY', 'puede_entregar' => false,
+            'mensaje' => 'Hoy no le corresponde desayuno: el día del check-in solo se desayuna con un adicional.']);
         $this->entregar($tarjeta)->assertJson(['resultado' => 'SIN_DERECHO_HOY']);
 
         $this->assertSame(0, Consumo::count());
@@ -254,53 +257,36 @@ class EntregaTest extends TestCase
     {
         $tarjeta = $this->tarjeta();
         $this->icg->cambiarLineas('3001', IcgFalso::linea(estado: 5, pax: 2, ninos: 1, entrada: '2026-12-10', salida: '2026-12-11', checkoutEn: '2026-12-11 07:55:00'));
+        app(Sincronizador::class)->releer('3001');
+        $this->artisan('tarjetas:vencer')->assertSuccessful();
 
         $this->leer($tarjeta->codigo)->assertJson(['resultado' => 'ACEPTADO', 'hoy' => ['quedan' => 3, 'ultima_lectura' => false]]);
         $this->entregar($tarjeta, 3)->assertJson(['resultado' => 'ACEPTADO']);
     }
 
+    /** Desde la v0.1 (S4) la entrega no consulta el ICG: sale de los desayunos ya calculados. */
     public function test_p2_4_15_sin_icg_usa_la_ultima_lectura(): void
     {
         $tarjeta = $this->tarjeta();
         TasaCambio::create(['fecha' => '2026-12-11', 'tasa' => '939.32330000', 'origen' => TasaCambio::ICG]);
         $this->icg->simularCaida();
 
-        $this->leer($tarjeta->codigo)->assertJson(['resultado' => 'ACEPTADO', 'hoy' => ['quedan' => 3, 'ultima_lectura' => true]]);
+        $this->leer($tarjeta->codigo)->assertJson(['resultado' => 'ACEPTADO', 'hoy' => ['quedan' => 3, 'ultima_lectura' => false]]);
         $this->entregar($tarjeta)->assertJson(['resultado' => 'ACEPTADO']);
         $this->assertSame(1, Consumo::count());
     }
 
-    public function test_p2_4_16_tasa_del_dia_la_ultima_o_ninguna(): void
+    /** V0.1 R30 (P4.1-03): sin ninguna tasa registrada, la entrega funciona igual. */
+    public function test_p2_4_16_entrega_sin_ninguna_tasa(): void
     {
         $tarjeta = $this->tarjeta();
-
-        // Del día, leída del ICG.
-        $this->entregar($tarjeta)->assertJson(['resultado' => 'ACEPTADO']);
-        $this->assertSame('2026-12-11', Consumo::latest('id')->first()->tasa->fecha->toDateString());
-
-        // Al día siguiente el ICG todavía no tiene la del día: usa la última.
-        $this->travelTo('2026-12-12 08:00:00');
-        $this->entregar($tarjeta)->assertJson(['resultado' => 'ACEPTADO']);
-        $this->assertSame('2026-12-11', Consumo::latest('id')->first()->tasa->fecha->toDateString());
-
-        // Sin ninguna tasa: no entrega y queda en auditoría.
-        Consumo::query()->delete();
         TasaCambio::query()->delete();
         $this->app->instance(IcgGateway::class, $sinTasas = new IcgFalso);
         $sinTasas->agregarReserva('3001', '2026-12-10', '2026-12-13', lineas: [IcgFalso::linea(pax: 2, ninos: 1, entrada: '2026-12-10', salida: '2026-12-13')]);
-        $this->travelTo('2026-12-12 09:00:00');
 
-        $this->entregar($tarjeta)->assertStatus(422)->assertJson(['ok' => false, 'mensaje' => 'No hay tasa de cambio registrada: avisa al administrador. No se entregó nada.']);
-        $this->assertSame(0, Consumo::count());
-        $this->assertSame(1, Auditoria::where('accion', 'SIN_TASA')->count());
-    }
-
-    public function test_p2_4_17_costo_en_bolivares_redondeado(): void
-    {
-        $this->assertSame('8453.91', Entrega::bolivares('9.00', '939.32330000'));
-        $this->assertSame('0.01', Entrega::bolivares('0.01', '0.50000000'));
-        $this->assertSame('0.00', Entrega::bolivares('0.01', '0.49000000'));
-        $this->assertSame('1234560.33', Entrega::bolivares('1234.56', '1000.00027000'));
+        $this->entregar($tarjeta)->assertOk()->assertJson(['resultado' => 'ACEPTADO', 'entregados' => 1]);
+        $this->assertSame('9.00', Consumo::sole()->costo_usd);
+        $this->assertSame(0, Auditoria::where('accion', 'SIN_TASA')->count());
     }
 
     public function test_p2_4_18_lee_por_la_direccion_del_qr_y_por_el_codigo(): void

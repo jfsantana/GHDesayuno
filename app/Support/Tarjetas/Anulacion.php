@@ -35,6 +35,18 @@ class Anulacion
         });
     }
 
+    /** El gerente anula directo un ticket manual, con motivo (Jesús, 2026-12-17: él es quien aprueba). */
+    public function anularDirecto(Tarjeta $tarjeta, string $motivo, User $usuario): void
+    {
+        $this->cambiar($tarjeta, Tarjeta::ESTADOS_ACTIVOS, 'Solo se anula un ticket activo.', function (Tarjeta $t) use ($motivo, $usuario) {
+            $t->update([
+                'estado' => Tarjeta::ANULADA, 'motivo_anulacion' => trim($motivo), 'anulacion_solicitada_por' => $usuario->id,
+                'anulacion_solicitada_en' => now(), 'anulada_por' => $usuario->id, 'anulada_en' => now(),
+            ]);
+            Auditor::registrar('TICKET_MANUAL_ANULADO', $t, despues: ['codigo' => $t->codigo, 'motivo' => trim($motivo)], usuarioId: $usuario->id);
+        });
+    }
+
     public function rechazar(Tarjeta $tarjeta, User $usuario): void
     {
         $this->cambiar($tarjeta, [Tarjeta::ANULACION_SOLICITADA], 'La tarjeta no tiene una anulación pendiente.', function (Tarjeta $t) use ($usuario) {

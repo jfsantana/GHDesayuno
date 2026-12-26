@@ -9,7 +9,10 @@
     <tr><td style="padding:24px 24px 8px;text-align:center;">
         <p style="margin:0;font-size:22px;font-weight:bold;">{{ $datos['hotel'] }}</p>
         <p style="margin:12px 0 0;font-size:16px;">Hola, {{ $datos['titular'] }}:</p>
-        <p style="margin:8px 0 0;font-size:16px;">Esta es su tarjeta de desayuno. Muéstrala en el restaurante del hotel que prefieras.</p>
+        @if ($datos['actualizado'])
+            <p style="margin:8px 0 0;font-size:16px;"><strong>Sus desayunos se actualizaron.</strong> El código es el mismo.</p>
+        @endif
+        <p style="margin:8px 0 0;font-size:16px;">Esta es la tarjeta de desayuno de su habitación. Muéstrala en el restaurante del hotel que prefieras.</p>
     </td></tr>
     <tr><td style="padding:16px 24px;text-align:center;">
         <img src="{{ $message->embedData($qr, 'tarjeta-desayuno.png', 'image/png') }}" width="220" height="220" alt="Código QR de la tarjeta {{ $datos['codigo'] }}" style="display:block;margin:0 auto;border:0;">
@@ -18,13 +21,23 @@
     </td></tr>
     <tr><td style="padding:8px 24px 16px;font-size:15px;line-height:1.6;">
         <p style="margin:0;"><strong>Vigencia:</strong> {{ $datos['vigencia'] }}</p>
-        @if ($datos['por_dia'] > 0)
-            <p style="margin:0;"><strong>Desayunos por día:</strong> {{ $datos['por_dia'] }}</p>
+        @foreach ($datos['comidas'] ?? [] as $c)
+            @if ($c['por_dia'] > 0)
+                <p style="margin:0;"><strong>{{ $c['plural'] }} por día:</strong> {{ $c['por_dia'] }}</p>
+            @endif
+            @if ($c['horario'])
+                <p style="margin:0;"><strong>Horario {{ $c['del'] }}:</strong> {{ $c['horario'] }}</p>
+            @endif
+            @if ($c['adicionales'] > 0)
+                <p style="margin:0;"><strong>{{ $c['plural'] }} adicionales:</strong> {{ $c['adicionales'] }}, para usar hasta la salida</p>
+            @endif
+            @if ($c['total'] > 0)
+                <p style="margin:0;"><strong>{{ $c['plural'] }}:</strong> {{ $c['total'] }} en total, para usar cualquier día de la vigencia</p>
+            @endif
+        @endforeach
+        @if (collect($datos['comidas'] ?? [])->sum('por_dia') > 0)
+            <p style="margin:8px 0 0;color:#57534e;">{{ \App\Support\Envios\MensajeTarjeta::noSeAcumula($datos) }}</p>
         @endif
-        @if ($datos['horario'])
-            <p style="margin:0;"><strong>Horario del desayuno:</strong> {{ $datos['horario'] }}</p>
-        @endif
-        <p style="margin:8px 0 0;color:#57534e;">El desayuno no tomado en el día no se acumula.</p>
         @if ($datos['mensaje'])
             <p style="margin:12px 0 0;">{!! nl2br(e($datos['mensaje'])) !!}</p>
         @endif

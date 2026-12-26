@@ -12,6 +12,7 @@ use App\Models\Restaurante;
 use App\Models\Tarjeta;
 use App\Models\TarjetaLinea;
 use App\Models\TasaCambio;
+use App\Models\TipoComida;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -38,7 +39,8 @@ class AdministracionHotelTest extends TestCase
 
     private function comida(array $cambios = []): array
     {
-        return $cambios + ['codigo' => 'DES-CON', 'tipo' => Producto::DESAYUNO, 'nombre' => 'Desayuno continental', 'precio_venta_usd' => '10.00', 'costo_base_usd' => '7.50', 'activo' => 1];
+        // Fase 4.7: toda comida lleva un artículo del ICG que exista y que no tenga otra comida.
+        return $cambios + ['codigo' => 'DES-CON', 'tipo' => Producto::DESAYUNO, 'nombre' => 'Desayuno continental', 'codigo_icg' => '1712', 'precio_venta_usd' => '10.00', 'costo_base_usd' => '7.50', 'activo' => 1];
     }
 
     public function test_p1_3_01_crear_editar_y_desactivar_un_restaurante_queda_auditado(): void
@@ -77,8 +79,13 @@ class AdministracionHotelTest extends TestCase
 
     public function test_p1_3_02_crear_una_comida_de_cada_tipo_con_version_1(): void
     {
-        foreach (Producto::TIPOS as $i => $tipo) {
-            $this->actingAs($this->admin())->post(route('admin.comidas.store'), $this->comida(['codigo' => "NUEVA-{$i}", 'tipo' => $tipo, 'precio_venta_usd' => '10,50']))
+        // Fase 4.8: cada tipo necesita su horario.
+        TipoComida::query()->update(['activo' => true]);
+        TipoComida::olvidar();
+
+        foreach (Producto::tipos() as $i => $tipo) {
+            $this->icg->agregarArticulo("90{$i}", "COMIDA {$i}");
+            $this->actingAs($this->admin())->post(route('admin.comidas.store'), $this->comida(['codigo' => "NUEVA-{$i}", 'tipo' => $tipo, 'codigo_icg' => "90{$i}", 'precio_venta_usd' => '10,50']))
                 ->assertRedirect(route('admin.comidas.index'));
 
             $comida = Producto::where('codigo', "NUEVA-{$i}")->firstOrFail();
@@ -106,7 +113,7 @@ class AdministracionHotelTest extends TestCase
         $linea = $this->lineaDeTarjeta($comida);
 
         $this->actingAs($this->admin())->put(route('admin.comidas.update', $comida), $this->comida([
-            'codigo' => 'X', 'nombre' => $comida->nombre, 'precio_venta_usd' => '14', 'costo_base_usd' => '9',
+            'codigo' => 'X', 'nombre' => $comida->nombre, 'codigo_icg' => '2660', 'precio_venta_usd' => '14', 'costo_base_usd' => '9',
         ]))->assertRedirect(route('admin.comidas.index'));
 
         $comida->refresh();
@@ -125,7 +132,7 @@ class AdministracionHotelTest extends TestCase
         $comida = Producto::where('codigo', 'DES')->firstOrFail();
 
         $this->actingAs($this->admin())->put(route('admin.comidas.update', $comida), $this->comida([
-            'nombre' => 'Desayuno americano completo', 'precio_venta_usd' => '12', 'costo_base_usd' => '9',
+            'nombre' => 'Desayuno americano completo', 'codigo_icg' => '2660', 'precio_venta_usd' => '12', 'costo_base_usd' => '9',
         ]));
 
         $this->assertSame(1, Producto::where('codigo', 'DES')->count());
@@ -214,11 +221,11 @@ class AdministracionHotelTest extends TestCase
     public function test_p1_3_04_y_05_usuario_y_restaurante(): void
     {
         $this->actingAs($this->admin())->post(route('admin.usuarios.store'), [
-            'name' => 'Caja', 'usuario' => 'caja2', 'rol' => User::ADMIN_RESTAURANTE, 'password' => 'una-clave-larga',
+            'name' => 'Caja', 'usuario' => 'caja2', 'rol' => User::ADMIN_RESTAURANTE, 'password' => 'una-clave-larga9',
         ])->assertSessionHasErrors(['restaurante_id' => 'Elige el restaurante de esta persona.']);
 
         $this->actingAs($this->admin())->post(route('admin.usuarios.store'), [
-            'name' => 'Gerencia', 'usuario' => 'gerente2', 'rol' => User::GERENTE_HOTEL, 'password' => 'una-clave-larga',
+            'name' => 'Gerencia', 'usuario' => 'gerente2', 'rol' => User::GERENTE_HOTEL, 'password' => 'una-clave-larga9',
             'restaurante_id' => Restaurante::first()->id,
         ])->assertSessionHasErrors(['restaurante_id' => 'Solo el cajero y el administrativo de restaurante llevan restaurante.']);
     }
@@ -277,18 +284,15 @@ class AdministracionHotelTest extends TestCase
         }
     }
 
-    public function test_periodos_muestra_los_12_meses_del_anio_sin_boton_de_cierre(): void
+    /** V0.1 R32: semanas de lunes a domingo, solo consulta, sin estado ni cierre. */
+    public function test_periodos_muestra_las_semanas_sin_cierre(): void
     {
-        $this->travelTo(now()->setDate(2026, 12, 14));
+        $this->travelTo(now()->setDate(2026, 12, 16));
 
         $this->actingAs($this->admin())->get(route('admin.periodos.index'))
             ->assertOk()
-            ->assertSee('2026-01')->assertSee('2026-12')
-            ->assertSee('Abierto')
-            ->assertSee('01/01/2027 00:00 (automático)')
-            ->assertDontSee('Cerrar periodo');
-
-        $this->actingAs($this->admin())->get(route('admin.periodos.index', ['anio' => 2030]))->assertSessionHasErrors('anio');
+            ->assertSee('2026-S51')->assertSee('Del 14/12 al 20/12/2026')
+            ->assertDontSee('Cerrar periodo')->assertDontSee('automático');
     }
 
     public function test_pantallas_del_administrador_sin_vocabulario_prohibido(): void

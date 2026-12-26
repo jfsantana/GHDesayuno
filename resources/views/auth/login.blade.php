@@ -1,10 +1,10 @@
-<x-layouts.guest titulo="Iniciar sesión">
+<x-layouts.guest titulo="Iniciar sesión" :fondo="true">
     <x-alertas />
 
-    <section class="panel">
-        <h2 class="text-xl font-extrabold">Iniciar sesión</h2>
+    <section>
+        <h2 class="text-lg font-extrabold">Iniciar sesión</h2>
 
-        <form method="POST" action="{{ route('login.store') }}" class="mt-4 space-y-4">
+        <form method="POST" action="{{ route('login.store') }}" class="mt-3 space-y-3">
             @csrf
 
             <div>
@@ -22,11 +22,6 @@
                     <button type="button" class="btn btn-secundario min-h-14 w-24 px-2" aria-pressed="false" aria-controls="password" data-ver-clave hidden>Ver</button>
                 </div>
             </div>
-
-            <label class="flex min-h-12 cursor-pointer items-center gap-3 font-bold text-stone-800">
-                <input type="checkbox" name="recordar" value="1" class="size-6 accent-marca" @checked(old('recordar'))>
-                Mantener mi sesión abierta
-            </label>
 
             <button type="submit" class="btn btn-primario min-h-14 w-full text-lg">Entrar</button>
         </form>

@@ -5,7 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-/** Una unidad entregada. El cobro del restaurante usa costo_usd y costo_bs. */
+/** Una unidad entregada. El cobro del restaurante usa costo_usd (solo USD, V0.1 R30; tasa_id y costo_bs son historia de V0). */
 class Consumo extends Model
 {
     public const ESCANEO = 'ESCANEO';
@@ -18,29 +18,17 @@ class Consumo extends Model
 
     public const RECHAZADO = 'RECHAZADO';
 
+    /** Anulado por el restaurante: lo registró por error (Fase 4.8). No se paga y vuelve al ticket. */
+    public const ANULADO = 'ANULADO';
+
+    /** Los que no cuentan como entregados ni se pagan. */
+    public const NO_CUENTAN = [self::RECHAZADO, self::ANULADO];
+
     protected $fillable = [
         'tarjeta_linea_id', 'periodo_id', 'restaurante_id', 'producto_id', 'precio_venta_usd', 'costo_usd', 'tasa_id',
         'costo_bs', 'escaneado_por', 'entregado_en', 'escaneado_en', 'operacion', 'contingencia_id', 'origen', 'estado_aprobacion',
-        'cargado_por', 'aprobado_por', 'aprobado_en',
+        'cargado_por', 'aprobado_por', 'aprobado_en', 'cierre_pago_id',
     ];
-
-    /**
-     * Un consumo aprobado de un periodo cerrado no cambia (P3.2-04). Lo pendiente de contingencia sí puede
-     * moverse al periodo en curso al aprobarse, o rechazarse, porque nunca entró en un reporte.
-     */
-    protected static function booted(): void
-    {
-        $bloquear = function (self $consumo): void {
-            $periodo = Periodo::find($consumo->getOriginal('periodo_id'));
-
-            if ($periodo?->estaCerrado() && $consumo->getOriginal('estado_aprobacion') === self::APROBADO) {
-                throw new PeriodoCerrado("El periodo {$periodo->codigo} está cerrado: sus consumos no se pueden cambiar.");
-            }
-        };
-
-        static::updating($bloquear);
-        static::deleting($bloquear);
-    }
 
     protected $casts = [
         'precio_venta_usd' => 'decimal:2',

@@ -142,3 +142,167 @@ document.querySelectorAll('[data-ver-clave]').forEach((boton) => {
         boton.textContent = mostrar ? 'Ocultar' : 'Ver';
     });
 });
+
+// Secciones que dependen de otro campo del formulario: data-mostrar-si="campo=VALOR1|VALOR2".
+// Lo oculto se deshabilita para que no se envíe ni bloquee la validación del navegador.
+const valorDe = (formulario, nombre) => {
+    const campos = [...formulario.querySelectorAll(`[name="${nombre}"]`)];
+    const marcado = campos.find((c) => (c.type === 'checkbox' || c.type === 'radio') ? c.checked : true);
+
+    return marcado ? marcado.value : '';
+};
+
+const aplicarCondiciones = (formulario) => {
+    formulario.querySelectorAll('[data-mostrar-si]').forEach((seccion) => {
+        const [nombre, valores] = seccion.dataset.mostrarSi.split('=');
+        const visible = valores.split('|').includes(valorDe(formulario, nombre));
+
+        seccion.hidden = !visible;
+        seccion.querySelectorAll('input, select, textarea').forEach((c) => { c.disabled = !visible; });
+    });
+};
+
+document.querySelectorAll('form').forEach((formulario) => {
+    if (formulario.querySelector('[data-mostrar-si]')) {
+        aplicarCondiciones(formulario);
+        formulario.addEventListener('change', () => aplicarCondiciones(formulario));
+    }
+});
+
+// Artículo del ICG de una comida (Fase 4.7): busca en el ICG mientras se escribe y llena la lista para elegir.
+document.querySelectorAll('[data-articulo-icg]').forEach((caja) => {
+    const campo = caja.querySelector('input');
+    const lista = caja.querySelector('datalist');
+    const elegido = caja.querySelector('[data-articulo-elegido]');
+    const encontrados = new Map();
+    let espera;
+
+    const mostrar = () => {
+        const articulo = encontrados.get(campo.value.trim());
+
+        if (articulo) {
+            elegido.textContent = `En el ICG: ${articulo.etiqueta}`;
+        }
+    };
+
+    campo.addEventListener('input', () => {
+        mostrar();
+        window.clearTimeout(espera);
+        const texto = campo.value.trim();
+
+        if (texto.length < 2 || encontrados.has(texto)) {
+            return;
+        }
+
+        espera = window.setTimeout(async () => {
+            try {
+                const respuesta = await fetch(`${caja.dataset.url}?buscar=${encodeURIComponent(texto)}`, { headers: { Accept: 'application/json' } });
+                const datos = await respuesta.json();
+
+                if (!respuesta.ok) {
+                    elegido.textContent = datos.mensaje ?? 'No se pudo buscar en el ICG.';
+
+                    return;
+                }
+
+                lista.replaceChildren(...datos.articulos.map((articulo) => {
+                    encontrados.set(articulo.codigo, articulo);
+                    const opcion = document.createElement('option');
+                    opcion.value = articulo.codigo;
+                    opcion.label = articulo.etiqueta;
+
+                    return opcion;
+                }));
+
+                elegido.textContent = datos.articulos.length === 0 ? 'Ningún artículo del ICG coincide.' : '';
+                mostrar();
+            } catch {
+                elegido.textContent = 'No se pudo buscar en el ICG.';
+            }
+        }, 300);
+    });
+});
+
+// Menús desplegables (menú de la persona y "Más" del celular): se abren con [data-menu-boton],
+// y se cierran al tocar fuera, con Escape o con cualquier [data-menu-cerrar].
+const cambiarMenu = (boton, abrir) => {
+    const panel = document.getElementById(boton.getAttribute('aria-controls'));
+
+    if (!panel) {
+        return;
+    }
+
+    panel.hidden = !abrir;
+    boton.setAttribute('aria-expanded', String(abrir));
+
+    if (abrir) {
+        panel.querySelector('a, button')?.focus();
+    }
+};
+
+const cerrarMenus = (excepto = null) => {
+    document.querySelectorAll('[data-menu-boton][aria-expanded="true"]').forEach((boton) => {
+        if (boton !== excepto) {
+            cambiarMenu(boton, false);
+        }
+    });
+};
+
+document.addEventListener('click', (evento) => {
+    const boton = evento.target.closest('[data-menu-boton]');
+
+    if (boton) {
+        const abrir = boton.getAttribute('aria-expanded') !== 'true';
+        cerrarMenus(boton);
+        cambiarMenu(boton, abrir);
+
+        return;
+    }
+
+    if (evento.target.closest('[data-menu-cerrar]') || !evento.target.closest('[data-menu]')) {
+        cerrarMenus();
+    }
+});
+
+document.addEventListener('keydown', (evento) => {
+    if (evento.key !== 'Escape') {
+        return;
+    }
+
+    const abierto = document.querySelector('[data-menu-boton][aria-expanded="true"]');
+    cerrarMenus();
+    abierto?.focus();
+});
+
+// Preferencias del menú lateral, guardadas en cookies simples (el servidor las lee y pinta la pantalla ya
+// con el menú oculto o con los grupos contraídos, sin parpadeo): `menu-lateral` y `menu-grupos`.
+const guardarPreferencia = (nombre, valor) => {
+    const segura = window.location.protocol === 'https:' ? '; Secure' : '';
+    document.cookie = `${nombre}=${encodeURIComponent(valor)}; path=/; max-age=31536000; SameSite=Lax${segura}`;
+};
+
+document.querySelectorAll('[data-lateral-alternar]').forEach((boton) => {
+    boton.addEventListener('click', () => {
+        const oculto = document.documentElement.dataset.lateral !== 'oculto';
+
+        document.documentElement.dataset.lateral = oculto ? 'oculto' : 'visible';
+        document.querySelectorAll('[data-lateral-alternar]').forEach((b) => b.setAttribute('aria-expanded', String(!oculto)));
+        guardarPreferencia('menu-lateral', oculto ? 'oculto' : 'visible');
+    });
+});
+
+// Acordeón: al abrir un grupo se cierran los demás. Al entrar, solo está abierto el de la página actual.
+document.querySelectorAll('details[data-grupo]').forEach((grupo) => {
+    grupo.addEventListener("toggle", () => {
+        if (!grupo.open) return;
+
+        document.querySelectorAll('details[data-grupo][open]').forEach((otro) => {
+            if (otro !== grupo) otro.open = false;
+        });
+    });
+});
+
+// Filtros que se aplican al elegir (antes iban en línea, lo que la política de seguridad no permite).
+document.querySelectorAll('select[data-autoenviar]').forEach((lista) => {
+    lista.addEventListener('change', () => lista.form?.submit());
+});

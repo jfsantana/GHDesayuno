@@ -7,6 +7,13 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{{ $titulo }} · {{ $marca->nombre }}</title>
 
+    {{-- Icono de la pestaña: el logo del hotel o, sin logo, sus iniciales. --}}
+    @if ($marca->logo)
+        <link rel="icon" href="{{ $marca->logo }}">
+    @else
+        <link rel="icon" type="image/svg+xml" href="{{ route('icono') }}">
+    @endif
+
     @fonts
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 

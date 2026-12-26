@@ -11,9 +11,9 @@
     --font-sans: var(--font-nunito), ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
 
-    --color-marca: var(--marca-primario, #1d4ed8);
+    --color-marca: var(--marca-primario, #8a7048);
     --color-marca-contraste: var(--marca-primario-contraste, #ffffff);
-    --color-acento: var(--marca-secundario, #f59e0b);
+    --color-acento: var(--marca-secundario, #ab916c);
     --color-acento-contraste: var(--marca-secundario-contraste, #1c1917);
 }
 
@@ -160,4 +160,21 @@
         & .n { @apply text-right tabular-nums whitespace-nowrap; }
         & tr.total td { @apply bg-stone-50 font-extrabold; }
     }
+}
+
+/*
+ * Menú lateral oculto (preferencia de la persona, cookie `menu-lateral`): el contenido gana todo el ancho.
+ * Va fuera de las capas para imponerse a las utilidades (hidden/md:block, max-w-6xl).
+ */
+[data-lateral='oculto'] .lateral-menu {
+    display: none;
+}
+
+[data-lateral='oculto'] .lateral-ancho {
+    max-width: 100rem;
+}
+
+/* Con el menú lateral oculto, el pie vuelve a la pantalla principal. */
+[data-lateral='oculto'] .pie-principal {
+    display: block;
 }

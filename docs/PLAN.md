@@ -173,5 +173,18 @@ Paso a paso manual: `docs/MIGRACION-PRODUCCION.md` (2026-12-15). La presentació
 
 ---
 
+## Versión 0.1 (rama `v0.1`, desde `v0`)
+Cambios acordados en la presentación al hotel. Reglas y fases en `docs/V0.1-ALCANCE.md` §2 y §4. Cada fase se cierra con la etiqueta `v0.1-fase-N`.
+- [x] 4.1 Base: administrador financiero, solo USD, periodos semanales, correo informativo y configuración nueva. Cerrada el 2026-12-17, etiqueta `v0.1-fase-4.1` (`pruebas/fase-4.1/`).
+- [x] 4.2 ICG y derechos: procedimientos nuevos, derechos por habitación y día, revisión periódica (2 min) y aviso inmediato por cola con disparador (10 s). Cerrada el 2026-12-17, etiqueta `v0.1-fase-4.2` (`pruebas/fase-4.2/`).
+- [x] 4.3 Ticket por habitación: creación automática, envío a ocupantes, recepción por reserva o habitación. Cerrada el 2026-12-17, etiqueta `v0.1-fase-4.3` (`pruebas/fase-4.3/`).
+- [x] 4.4 Tickets manuales: cortesía, contingencia y personal interno. Cerrada el 2026-12-17, etiqueta `v0.1-fase-4.4` (`pruebas/fase-4.4/`).
+- [x] 4.5 Restaurante: búsqueda por habitación, ocupantes y carta blanca. Cerrada el 2026-12-17 sin prueba manual (pedido de Jesús), etiqueta `v0.1-fase-4.5` (`pruebas/fase-4.5/`).
+- [x] 4.6 Cierre financiero: cierre de pago por restaurante, tasa acordada, reverso, ajustes, reportes y tableros en USD. Cerrada el 2026-12-17 sin prueba manual (pedido de Jesús), etiqueta `v0.1-fase-4.6` (`pruebas/fase-4.6/`).
+- [x] 4.7 La comida sale del artículo del ICG: el artículo va en cada comida (buscador del ICG), no en el hotel; régimen y consumo con su comida; una línea por comida en el ticket; primero el régimen (docs/PROPUESTA-FASE-4.7.md). Cerrada el 2026-12-18, etiqueta `v0.1-fase-4.7` (`pruebas/fase-4.7/`).
+- [x] 4.8 Comidas por tipo con horario, corrección de consumos y preparación para QAS (docs/PROPUESTA-FASE-4.8.md). Parte B: versión al pie, aviso del ICG incompleto, entorno `qas`, documentos. Parte A: Admin → Tipos de comida con su horario, almuerzo y cena desde el régimen del ICG, caja por tipo, correcciones del restaurante. Cerrada sin prueba en pantalla, por pedido de Jesús.
+- [x] 4.9 Puesta a punto antes de QAS: paquetes sin vulnerabilidades (`composer audit` sin avisos, Laravel 13.48.0), documento de estado al día (docs/PROPUESTA-FASE-4.9.md). Cerrada sin prueba en pantalla, por pedido de Jesús.
+- [ ] 4.10 Asistente de instalación entre ambientes (script de PowerShell). Decisiones de Jesús (2026-12-18): fase aparte; escribe el `.env` del servidor con copia del anterior; clona de GitHub por etiqueta; base MySQL en limpio. Falta su propuesta.
+
 ## Pendiente de aprobación (no implementar)
 - [ ] **API con el ICG** (`docs/SPEC.md` §9). Estado: **NO APROBADA**. Jesús confirmó (2026-12-15, DECISIONES §2.16) que existirá como segunda vía de emisión, disparada desde el ICG. Falta aprobar su alcance y su costo; si se aprueba, entra como fase 2.5 con sus propias pruebas.

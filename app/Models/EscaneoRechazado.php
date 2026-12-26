@@ -23,6 +23,9 @@ class EscaneoRechazado extends Model
 
     public const FUERA_DE_PLAZO = 'FUERA_DE_PLAZO';
 
+    /** El día ya está pagado para ese restaurante (V0.1 R36, Fase 4.6). */
+    public const DIA_PAGADO = 'DIA_PAGADO';
+
     public const ESCANEO = 'ESCANEO';
 
     public const CONTINGENCIA = 'CONTINGENCIA';

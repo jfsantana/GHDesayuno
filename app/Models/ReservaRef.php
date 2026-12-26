@@ -16,6 +16,7 @@ class ReservaRef extends Model
     protected $fillable = [
         'num_reserva', 'check_in', 'check_out', 'estado_icg', 'nombre_titular', 'habitaciones',
         'leida_en', 'revisada_en', 'alerta_cancelacion_en',
+        'derechos_leidos_en', 'pendiente_icg', 'intentos_icg', 'error_icg',
     ];
 
     protected $casts = [
@@ -26,7 +27,16 @@ class ReservaRef extends Model
         'leida_en' => 'datetime',
         'revisada_en' => 'datetime',
         'alerta_cancelacion_en' => 'datetime',
+        'derechos_leidos_en' => 'datetime',
+        'pendiente_icg' => 'boolean',
+        'intentos_icg' => 'integer',
     ];
+
+    /** Habitaciones leídas para los desayunos por habitación (V0.1 Fase 4.2). */
+    public function habitacionesIcg(): HasMany
+    {
+        return $this->hasMany(ReservaHabitacion::class)->orderBy('linea');
+    }
 
     /** Guarda (o actualiza) la foto de lo leído del ICG. Nunca teléfono ni correo. */
     public static function fotografiar(ReservaIcg $reserva): self

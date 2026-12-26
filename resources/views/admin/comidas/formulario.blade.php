@@ -17,9 +17,18 @@
 
         <x-entrada nombre="nombre" etiqueta="Nombre" :valor="$comida->nombre" maxlength="120" required />
 
+        {{-- Artículo del ICG (Fase 4.7): se busca por nombre o código y se elige de la lista; no se inventa. --}}
+        <div data-articulo-icg data-url="{{ route('admin.comidas.articulos') }}">
+            <x-entrada nombre="codigo_icg" etiqueta="Artículo del ICG" :valor="$comida->codigo_icg" maxlength="9" inputmode="search" required
+                       list="articulos-icg" autocomplete="off" placeholder="Escribe parte del nombre o del código. Ej. desayuno"
+                       ayuda="Elige el artículo del ICG con el que se carga esta comida: el régimen (Ej. 2660 Desayuno Inc) o el consumo (Ej. 2173 DESAYUNO). Cada artículo va en una sola comida." />
+            <datalist id="articulos-icg"></datalist>
+            <p class="mt-1 text-sm font-bold text-stone-700" data-articulo-elegido aria-live="polite">{{ $comida->codigo_icg ? 'En el ICG: '.$comida->codigo_icg.' · '.($comida->descripcion_icg ?? 'sin descripción') : '' }}</p>
+        </div>
+
         <x-campo nombre="tipo" etiqueta="Tipo">
             <select id="tipo" name="tipo" class="campo" required>
-                @foreach (\App\Models\Producto::TIPOS as $tipo)
+                @foreach (\App\Models\Producto::tipos() as $tipo)
                     <option value="{{ $tipo }}" @selected(old('tipo', $comida->tipo) === $tipo)>{{ ucfirst(strtolower($tipo)) }}</option>
                 @endforeach
             </select>

@@ -27,7 +27,7 @@ class Envio extends Model
     protected $hidden = ['destino_cifrado'];
 
     protected $fillable = [
-        'tarjeta_id', 'canal', 'destino_enmascarado', 'destino_cifrado', 'tipo', 'estado', 'intentos', 'proximo_intento_en', 'ultimo_error', 'enviado_en', 'solicitado_por',
+        'tarjeta_id', 'canal', 'destino_enmascarado', 'destino_cifrado', 'nombre_destino', 'tipo', 'estado', 'intentos', 'proximo_intento_en', 'ultimo_error', 'enviado_en', 'solicitado_por',
     ];
 
     protected $casts = [
@@ -45,6 +45,12 @@ class Envio extends Model
     public function nombreEstado(): string
     {
         return [self::PENDIENTE => 'Pendiente', self::ENVIADO => 'Enviado', self::FALLIDO => 'Fallido'][$this->estado] ?? $this->estado;
+    }
+
+    /** Reenvío que hizo el sistema solo porque cambiaron los desayunos (V0.1 R9). */
+    public function esActualizacion(): bool
+    {
+        return $this->tipo === self::REENVIO && $this->solicitado_por === null;
     }
 
     public function tarjeta(): BelongsTo

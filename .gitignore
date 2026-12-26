@@ -7,6 +7,9 @@ CLAUDE.local.md
 .env.backup
 .env.production
 
+# Versión del paquete instalado (se escribe al armarlo; ver MIGRACION-PRODUCCION Parte 2)
+/VERSION
+
 
 
 # --- Unido desde purisima (Fase 0) ---
