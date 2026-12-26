@@ -61,7 +61,38 @@ ORDER BY l.IDLINEA;
 - El sistema guarda una foto de lo leído (`reservas_ref` y `reserva_habitaciones`); el ICG sigue siendo la fuente de verdad.
 
 ### 2.1 Estado de varias reservas
-**`sp_gh_estados`** (lista de reservas separadas por coma). Mismas columnas que arriba, sin `titular`, uniendo `HRESERVASCAB` con `HRESERVAS` y `STRING_SPLIT(@reservas, ',')`. Está disponible en el contrato, pero actualmente ningún proceso lo ejecuta.
+
+**Procedimiento:** `sp_gh_estados` · **Tablas del ICG:** `HRESERVASCAB` y `HRESERVAS`.
+
+Recibe una lista de números de reserva separados por coma (`@reservas`) y devuelve, para cada una, su cabecera y sus habitaciones. Es la misma consulta de la sección 2 pero sin el titular y para varias reservas a la vez.
+
+```sql
+SELECT c.IDRESERVA AS num_reserva,
+       CAST(c.FECHAENTRADA AS DATE) AS check_in,
+       CAST(c.FECHASALIDA AS DATE)  AS check_out,
+       c.ESTADORESERVA AS estado,
+       l.IDLINEA AS linea,
+       l.ESTADO AS estado_linea,
+       l.HABITACION AS habitacion,
+       l.REGIMEN AS regimen,
+       l.PAX AS pax,
+       l.PAXNEN AS ninos,
+       CAST(l.FECHAENTRADA AS DATE) AS entrada,
+       CAST(l.FECHASALIDA AS DATE)  AS salida,
+       CASE WHEN l.ESTADO IN (3, 5) THEN l.HORAENTRADA END AS checkin_en,
+       CASE WHEN l.ESTADO = 5 THEN l.HORASALIDA END AS checkout_en
+FROM HRESERVASCAB c
+JOIN (SELECT DISTINCT TRY_CAST(value AS INT) AS id
+      FROM STRING_SPLIT(@reservas, ',')) r ON r.id = c.IDRESERVA
+LEFT JOIN HRESERVAS l
+       ON l.IDHOTEL = c.IDHOTEL AND l.SERIE = c.SERIE AND l.IDRESERVA = c.IDRESERVA
+WHERE c.IDHOTEL = @idhotel AND c.SERIE = @serie
+ORDER BY c.IDRESERVA, l.IDLINEA;
+```
+
+- `STRING_SPLIT(@reservas, ',')` convierte la lista en filas; `TRY_CAST` ignora lo que no sea número y `DISTINCT` evita repetidas.
+- Una fila por habitación de cada reserva pedida. El sistema la pide en lotes de hasta 500 reservas.
+- Está disponible en el contrato (`IcgGateway::estados`), pero **hoy ningún proceso la ejecuta**: la relectura por `sp_gh_modificadas` y la cola la reemplazaron.
 
 ### 2.2 Qué reservas hay que releer
 **`sp_gh_modificadas`**: reservas cuya `HRESERVASCAB.MODIFICADO` es igual o posterior a la última revisión, con salida desde hoy.
@@ -149,11 +180,51 @@ ORDER BY g.IDLINEA, g.DESDE, g.IDLIN;
 
 ## 5. Contacto y ocupantes
 
-- **`sp_gh_contacto`** — `HRESERVASCAB` (`TELEFONO`, `EMAIL`) y, como respaldo, el primer ocupante de `HOCUPANTESRESERVA` que tenga el dato. Laravel toma, por canal, el primer dato válido (reserva, luego ocupante, luego lo que escriba recepción).
-- **`sp_gh_ocupantes`** — `HOCUPANTESRESERVA`: `IDLINEA`, `ORDEN`, `NOMPERSONA`, `ADULTO`, `TELEFONO`, `EMAIL`. Se usa para el ticket por habitación y su contacto.
+### 5.1 Contacto de la reserva
+
+**Procedimiento:** `sp_gh_contacto` · **Tablas del ICG:** `HRESERVASCAB` y `HOCUPANTESRESERVA`.
+
+```sql
+SELECT r.IDRESERVA AS num_reserva,
+       r.OCUPANTE AS titular,
+       r.TELEFONO AS telefono_reserva,
+       r.EMAIL AS correo_reserva,
+       (SELECT TOP 1 o.TELEFONO FROM HOCUPANTESRESERVA o
+         WHERE o.IDHOTEL = r.IDHOTEL AND o.SERIE = r.SERIE AND o.IDRESERVA = r.IDRESERVA
+           AND LTRIM(RTRIM(ISNULL(o.TELEFONO, N''))) <> N''
+         ORDER BY o.IDLINEA, o.ORDEN) AS telefono_ocupante,
+       (SELECT TOP 1 o.EMAIL FROM HOCUPANTESRESERVA o
+         WHERE o.IDHOTEL = r.IDHOTEL AND o.SERIE = r.SERIE AND o.IDRESERVA = r.IDRESERVA
+           AND LTRIM(RTRIM(ISNULL(o.EMAIL, N''))) <> N''
+         ORDER BY o.IDLINEA, o.ORDEN) AS correo_ocupante
+FROM HRESERVASCAB r
+WHERE r.IDHOTEL = @idhotel AND r.SERIE = @serie AND r.IDRESERVA = @idreserva;
+```
+
+- Trae **una sola fila** con el contacto de la cabecera (`TELEFONO` y `EMAIL` de `HRESERVASCAB`) y, como respaldo, el del **primer ocupante que tenga ese dato** (se ordena por habitación y por orden).
+- Laravel elige, **por canal**, el primer dato válido: 1) el de la reserva, 2) el del ocupante, 3) lo que escriba recepción.
 - El teléfono y el correo **no se guardan en claro** en la base propia: se leen del ICG al enviar y se enmascaran al registrar.
 
-### Escritura (la única hacia el ICG)
+### 5.2 Ocupantes de cada habitación
+
+**Procedimiento:** `sp_gh_ocupantes` · **Tabla del ICG:** `HOCUPANTESRESERVA`.
+
+```sql
+SELECT o.IDLINEA AS linea,
+       o.ORDEN AS orden,
+       o.NOMPERSONA AS nombre,
+       CAST(ISNULL(o.ADULTO, 1) AS BIT) AS adulto,
+       o.TELEFONO AS telefono,
+       o.EMAIL AS correo
+FROM HOCUPANTESRESERVA o
+WHERE o.IDHOTEL = @idhotel AND o.SERIE = @serie AND o.IDRESERVA = @idreserva
+ORDER BY o.IDLINEA, o.ORDEN;
+```
+
+- Una fila por persona: `IDLINEA` (a qué habitación pertenece), `ORDEN`, nombre (`NOMPERSONA`), si es adulto (`ADULTO`, por defecto sí) y su teléfono y correo.
+- Se usa en el ticket por habitación (enviarlo al ocupante de esa habitación) y en la pantalla Buscar ticket (**Ocupantes**).
+
+### 5.3 Escritura (la única hacia el ICG)
 
 ```sql
 -- sp_gh_actualizar_contacto: cabecera de la reserva; un parámetro nulo no cambia el campo
@@ -191,9 +262,29 @@ La del día pedido o, si todavía no está cargada, la última anterior. `@moned
 
 ## 7. Límite de carta blanca
 
-- **Procedimiento:** `sp_gh_campos_libres` → `SELECT c.* FROM RESERVACAMPOSLIBRES c WHERE IDHOTEL, SERIE, IDRESERVA`. Devuelve todos los campos personalizados; el sistema usa el configurado en la pantalla Hotel (por defecto `LIMITE_CARTA`).
-- El campo `LIMITE_CARTA` (USD, valor fijo 200) lo crea `03_carta_blanca.sql` en `RESERVACAMPOSLIBRES` y lo registra en `CAMPOSLIBRESCONFIG` (tabla 14) para que el ICG lo muestre en la ficha de la reserva.
-- Se muestra al cajero junto con la información de la habitación (`InfoHabitacion`).
+**Procedimiento:** `sp_gh_campos_libres` · **Tabla del ICG:** `RESERVACAMPOSLIBRES`.
+
+```sql
+SELECT c.*
+FROM RESERVACAMPOSLIBRES c
+WHERE c.IDHOTEL = @idhotel AND c.SERIE = @serie AND c.IDRESERVA = @idreserva;
+```
+
+- Devuelve **todos** los campos personalizados de la reserva (una fila). El sistema usa el campo que se configura en la pantalla Hotel: el límite (por defecto `LIMITE_CARTA`, en USD) y la marca que identifica al huésped con carta blanca (por ejemplo `CARGOCOMTC = 'T'`).
+- **El campo del límite lo crea nuestro script** `03_carta_blanca.sql`, que lo agrega a `RESERVACAMPOSLIBRES` y lo registra en `CAMPOSLIBRESCONFIG` (tabla 14) para que el ICG lo muestre en la ficha de la reserva:
+
+```sql
+-- Columna nueva (valor fijo 200 USD, también en las reservas que ya existen)
+ALTER TABLE dbo.RESERVACAMPOSLIBRES
+    ADD LIMITE_CARTA float NULL CONSTRAINT DF_RESERVACAMPOSLIBRES_LIMITE_CARTA DEFAULT (200) WITH VALUES;
+
+-- Registro del campo para que el ICG lo muestre
+INSERT INTO dbo.CAMPOSLIBRESCONFIG (TABLA, CAMPO, ETIQUETA, POSICION, TIPO, TAMANY, TIPOVALOR, VALORDEFECTO, OBLIGATORIO, AVISAR_VACIO)
+SELECT 14, N'LIMITE_CARTA', N'Limite carta blanca (USD)', ISNULL(MAX(POSICION), 0) + 1, 1, 0, 1, N'200', 0, 0
+FROM dbo.CAMPOSLIBRESCONFIG WHERE TABLA = 14;
+```
+
+- Se muestra al cajero junto con la información de la habitación (`InfoHabitacion`). Para deshacerlo: `98_retirar_carta_blanca.sql`.
 
 ---
 
