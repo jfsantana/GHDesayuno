@@ -3,7 +3,9 @@
  * solo lo que necesitan: leer columnas de reservas, ocupantes y cotizaciones, y cambiar TELEFONO y EMAIL.
  * La cuenta de la aplicación tiene usuario en la base del ICG, pero sin ningún permiso (ver paso 3).
  *
- *   sqlcmd -S <instancia> -E -v ICG_BASE=GESTION_RECREO PUENTE=GH_DESAYUNO_ICG -i 02_firma.sql
+ *   sqlcmd -S <instancia> -E -v ICG_BASE=GESTION_RECREO PUENTE=GH_DESAYUNO_ICG LECTURA=gh_desayunos_lectura -i 02_firma.sql
+ *
+ * LECTURA es el login de la aplicación (ICG_DB_USERNAME; desde la Fase 4.10 se pasa como variable).
  *
  * Se puede correr cuantas veces haga falta: rehace certificado, firmas y permisos.
  * La clave privada se genera al azar y se borra al terminar: nadie la conoce ni hay que guardarla.
@@ -87,25 +89,25 @@ IF OBJECT_ID(N''dbo.GH_DESAYUNOS_COLA'', N''U'') IS NOT NULL GRANT SELECT, DELET
 -- El disparador del ICG que actualiza MODIFICADO corre fuera de la firma y exige que la cuenta
 -- tenga entrada a la base. Usuario SIN ningún permiso: sus consultas directas se rechazan.
 -- (Sin DENY: un DENY también anularía los permisos del certificado.)
-IF USER_ID(N''gh_desayunos_lectura'') IS NULL CREATE USER gh_desayunos_lectura FOR LOGIN gh_desayunos_lectura;';
+IF USER_ID(N''$(LECTURA)'') IS NULL CREATE USER [$(LECTURA)] FOR LOGIN [$(LECTURA)];';
 EXEC (@sql);
 GO
 
 -- 4. La cuenta de la aplicación solo ejecuta los procedimientos.
 USE [$(PUENTE)];
-GRANT EXECUTE ON dbo.sp_gh_reserva TO gh_desayunos_lectura;
-GRANT EXECUTE ON dbo.sp_gh_contacto TO gh_desayunos_lectura;
-GRANT EXECUTE ON dbo.sp_gh_estados TO gh_desayunos_lectura;
-GRANT EXECUTE ON dbo.sp_gh_actualizar_contacto TO gh_desayunos_lectura;
-GRANT EXECUTE ON dbo.sp_gh_tasa TO gh_desayunos_lectura;
-GRANT EXECUTE ON dbo.sp_gh_noches TO gh_desayunos_lectura;
-GRANT EXECUTE ON dbo.sp_gh_adicionales TO gh_desayunos_lectura;
-GRANT EXECUTE ON dbo.sp_gh_ocupantes TO gh_desayunos_lectura;
-GRANT EXECUTE ON dbo.sp_gh_campos_libres TO gh_desayunos_lectura;
-GRANT EXECUTE ON dbo.sp_gh_modificadas TO gh_desayunos_lectura;
-GRANT EXECUTE ON dbo.sp_gh_cola_tomar TO gh_desayunos_lectura;
-GRANT EXECUTE ON dbo.sp_gh_actualizar_ocupante TO gh_desayunos_lectura;
-GRANT EXECUTE ON dbo.sp_gh_articulos TO gh_desayunos_lectura;
+GRANT EXECUTE ON dbo.sp_gh_reserva TO [$(LECTURA)];
+GRANT EXECUTE ON dbo.sp_gh_contacto TO [$(LECTURA)];
+GRANT EXECUTE ON dbo.sp_gh_estados TO [$(LECTURA)];
+GRANT EXECUTE ON dbo.sp_gh_actualizar_contacto TO [$(LECTURA)];
+GRANT EXECUTE ON dbo.sp_gh_tasa TO [$(LECTURA)];
+GRANT EXECUTE ON dbo.sp_gh_noches TO [$(LECTURA)];
+GRANT EXECUTE ON dbo.sp_gh_adicionales TO [$(LECTURA)];
+GRANT EXECUTE ON dbo.sp_gh_ocupantes TO [$(LECTURA)];
+GRANT EXECUTE ON dbo.sp_gh_campos_libres TO [$(LECTURA)];
+GRANT EXECUTE ON dbo.sp_gh_modificadas TO [$(LECTURA)];
+GRANT EXECUTE ON dbo.sp_gh_cola_tomar TO [$(LECTURA)];
+GRANT EXECUTE ON dbo.sp_gh_actualizar_ocupante TO [$(LECTURA)];
+GRANT EXECUTE ON dbo.sp_gh_articulos TO [$(LECTURA)];
 GO
 
 PRINT N'Procedimientos firmados y permisos aplicados.';

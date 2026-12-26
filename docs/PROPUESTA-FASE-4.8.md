@@ -46,7 +46,7 @@
 ## 3. Propuesta · Parte A · Comidas por tipo
 
 ### 3.1 Horario por tipo (cambiado: pantalla Admin → Tipos de comida)
-**Hecho así:** tabla `tipos_comida`, con la pantalla Admin → Tipos de comida. Cada tipo tiene nombre, singular/plural, letra de la planilla, horario, orden, activo y la marca del régimen del ICG que lo da (desayuno, almuerzo, cena o ninguna). Vienen Desayuno (activo, con el horario que tenía el hotel), Almuerzo y Cena (inactivos). El hotel puede crear otros (por ejemplo, Merienda): sin marca del régimen, solo llegan por artículos de consumo. Admin → Hotel ya no tiene horarios. Un tipo inactivo no se vende ni se da. Los tipos no se borran.
+**Hecho así:** tabla `tipos_comida`, con la pantalla Admin → Tipos de comida. Cada tipo tiene nombre, singular/plural, letra de la planilla, horario, orden, activo y la marca del régimen del ICG que lo da (desayuno, almuerzo, cena o ninguna). Vienen Desayuno (activo, con el horario que tenía el hotel), Almuerzo y Cena (inactivos). El hotel puede crear otros (por ejemplo, Merienda): sin marca del régimen, solo llegan por artículos de consumo. Admin → Hotel ya no tiene horarios. Un tipo inactivo no se vende ni se da. Un tipo que nunca se usó (sin comidas de ninguna versión, sin derechos de desayuno por habitación y sin contingencias) se puede eliminar; si tiene algún registro, solo se desactiva. El desayuno no se elimina (2026-12-21).
 
 Lo propuesto originalmente era Admin → Hotel, en la sección "Horario de las comidas", con un horario por tipo:
 

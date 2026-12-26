@@ -16,6 +16,7 @@ use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Schedule;
 use Illuminate\Support\Str;
 
@@ -183,3 +184,30 @@ Artisan::command('avisos:semanal {semana? : Código AAAA-Snn; por defecto la sem
 })->purpose('Envía el aviso semanal de desayunos (semana anterior)');
 
 Schedule::command('avisos:semanal')->weeklyOn(1, '07:00')->withoutOverlapping(30)->environments(['production', 'qas']);
+
+/*
+| Correo de prueba del asistente de instalación (Fase 4.10, paso 7). Fuera de production
+| llega al buzón de desvío (DesvioPruebas) o queda en el log.
+*/
+Artisan::command('instalacion:correo-prueba {destino}', function (string $destino) {
+    if (! filter_var($destino, FILTER_VALIDATE_EMAIL)) {
+        $this->error('La dirección no es válida.');
+
+        return 1;
+    }
+
+    try {
+        Mail::raw('Correo de prueba de la instalación de '.config('app.name').' ('.app()->environment().').', function ($mensaje) use ($destino) {
+            $mensaje->to($destino)->subject('Prueba de instalación · '.config('app.name'));
+        });
+    } catch (Throwable $e) {
+        $this->error('No se pudo enviar: '.$e->getMessage());
+
+        return 1;
+    }
+
+    $desvio = app()->environment('production') ? null : (config('desayunos.desvio.correo') ?: 'el log (sin buzón de desvío)');
+    $this->info($desvio ? "Enviado. Fuera de producción llega a {$desvio}." : "Enviado a {$destino}.");
+
+    return 0;
+})->purpose('Envía un correo de prueba (asistente de instalación)');
