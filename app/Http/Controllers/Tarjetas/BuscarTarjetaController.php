@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\ContactoCambio;
 use App\Models\Hotel;
 use App\Models\Tarjeta;
+use App\Models\User;
 use App\Support\Auditoria\Auditor;
 use App\Support\Enmascarar;
 use App\Support\Envios\GeneradorQr;
@@ -248,7 +249,7 @@ class BuscarTarjetaController extends Controller
     {
         $termino = $busqueda['termino'];
 
-        return match ($busqueda['por']) {
+        $consulta = match ($busqueda['por']) {
             'codigo' => Tarjeta::where('codigo', $termino),
             // Por habitación: solo los tickets activos o en anulación (las reservas que están en casa).
             'habitacion' => Tarjeta::where('habitacion', ctype_digit($termino) ? (int) $termino : -1)->whereIn('estado', Tarjeta::ESTADOS_ACTIVOS),
@@ -256,6 +257,9 @@ class BuscarTarjetaController extends Controller
                 ->whereHas('beneficiario', fn ($q) => $q->where('nombre', 'like', '%'.addcslashes($termino, '%_\\').'%')),
             default => Tarjeta::whereHas('reserva', fn ($q) => $q->where('num_reserva', $termino)),
         };
+
+        // Los tickets de trabajadores (internos) no los ve recepción: son del gerente.
+        return $consulta->when(request()->user()?->rol === User::RECEPCIONISTA, fn (Builder $q) => $q->where('tipo', '!=', Tarjeta::INTERNO));
     }
 
     /** Sin decir por qué buscar: letras = código; números = reserva, o código de 6 dígitos si no es una reserva con tickets. */

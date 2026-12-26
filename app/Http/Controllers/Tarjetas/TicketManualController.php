@@ -39,8 +39,9 @@ class TicketManualController extends Controller
             'ruta' => $this->ruta($request),
             'filtros' => $filtros,
             'puedeCrear' => TicketsManuales::tiposDe($request->user()) !== [],
-            'beneficiarios' => Beneficiario::orderBy('nombre')->get(['id', 'nombre']),
+            'beneficiarios' => Beneficiario::visiblesPara($request->user())->orderBy('nombre')->get(['id', 'nombre']),
             'tickets' => Tarjeta::with(['beneficiario', 'emisor', 'lineas'])->whereIn('tipo', Tarjeta::TIPOS_MANUALES)
+                ->when($request->user()->rol === User::RECEPCIONISTA, fn ($q) => $q->where('tipo', '!=', Tarjeta::INTERNO))
                 ->when($filtros['tipo'] ?? null, fn ($q, $t) => $q->where('tipo', $t))
                 ->when($filtros['beneficiario'] ?? null, fn ($q, $b) => $q->where('beneficiario_id', $b))
                 ->when($filtros['desde'] ?? null, fn ($q, $d) => $q->whereDate('emitida_en', '>=', $d))
@@ -57,7 +58,7 @@ class TicketManualController extends Controller
         return view('tarjetas.manuales.crear', [
             'ruta' => $this->ruta($request),
             'tipos' => $tipos,
-            'beneficiarios' => Beneficiario::activos()->orderBy('nombre')->get(),
+            'beneficiarios' => Beneficiario::activos()->visiblesPara($request->user())->orderBy('nombre')->get(),
             'hoy' => CarbonImmutable::today()->toDateString(),
             'comidas' => TicketsManuales::comidas(),
         ]);
@@ -166,7 +167,7 @@ class TicketManualController extends Controller
             return $b;
         }
 
-        $b = Beneficiario::findOrFail($datos['beneficiario_id']);
+        $b = Beneficiario::visiblesPara($usuario)->findOrFail($datos['beneficiario_id']);
 
         if ($request->boolean('guardar_contacto') && (filled($datos['correo'] ?? null) || filled($datos['telefono'] ?? null))) {
             if (filled($datos['correo'] ?? null) && ! ContactoIcg::correoValido(mb_strtolower(trim($datos['correo'])))) {

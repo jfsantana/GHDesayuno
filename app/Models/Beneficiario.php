@@ -36,6 +36,17 @@ class Beneficiario extends Model
         return $tipoTicket === Tarjeta::INTERNO ? self::TRABAJADOR : self::EXTERNO;
     }
 
+    /** Tipos de beneficiario que una persona puede ver y editar: recepción solo trata con externos; los trabajadores son del gerente. */
+    public static function tiposVisibles(User $usuario): array
+    {
+        return $usuario->rol === User::RECEPCIONISTA ? [self::EXTERNO => self::TIPOS[self::EXTERNO]] : self::TIPOS;
+    }
+
+    public function scopeVisiblesPara(Builder $q, User $usuario): Builder
+    {
+        return $q->whereIn('tipo', array_keys(self::tiposVisibles($usuario)));
+    }
+
     public function scopeActivos(Builder $q): Builder
     {
         return $q->where('activo', true);

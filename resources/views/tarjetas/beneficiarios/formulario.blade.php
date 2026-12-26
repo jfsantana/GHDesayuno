@@ -14,9 +14,9 @@
 
         <x-entrada nombre="nombre" etiqueta="Nombre y apellido" :valor="$beneficiario->nombre" maxlength="150" required />
 
-        <x-campo nombre="tipo" etiqueta="Tipo" ayuda="Trabajador: tickets de personal interno. Externo: cortesía y contingencia.">
+        <x-campo nombre="tipo" etiqueta="Tipo" :ayuda="count($tipos) > 1 ? 'Trabajador: tickets de personal interno. Externo: cortesía y contingencia.' : 'Externo: cortesía y contingencia.'">
             <select id="tipo" name="tipo" class="campo" required>
-                @foreach (Beneficiario::TIPOS as $valor => $texto)
+                @foreach ($tipos as $valor => $texto)
                     <option value="{{ $valor }}" @selected(old('tipo', $beneficiario->tipo) === $valor)>{{ $texto }}</option>
                 @endforeach
             </select>

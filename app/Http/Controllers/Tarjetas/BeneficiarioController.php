@@ -21,12 +21,13 @@ class BeneficiarioController extends Controller
 {
     public function index(Request $request): View
     {
-        $filtros = $request->validate(['tipo' => ['nullable', Rule::in(array_keys(Beneficiario::TIPOS))], 'estado' => ['nullable', 'in:activo,inactivo']]);
+        $filtros = $request->validate(['tipo' => ['nullable', Rule::in(array_keys(Beneficiario::tiposVisibles($request->user())))], 'estado' => ['nullable', 'in:activo,inactivo']]);
 
         return view('tarjetas.beneficiarios.index', [
             'ruta' => $this->ruta($request),
             'filtros' => $filtros,
-            'beneficiarios' => Beneficiario::query()
+            'tipos' => Beneficiario::tiposVisibles($request->user()),
+            'beneficiarios' => Beneficiario::query()->visiblesPara($request->user())
                 ->when($filtros['tipo'] ?? null, fn ($q, $t) => $q->where('tipo', $t))
                 ->when(($filtros['estado'] ?? null) === 'activo', fn ($q) => $q->where('activo', true))
                 ->when(($filtros['estado'] ?? null) === 'inactivo', fn ($q) => $q->where('activo', false))
@@ -36,7 +37,7 @@ class BeneficiarioController extends Controller
 
     public function create(Request $request): View
     {
-        return view('tarjetas.beneficiarios.formulario', ['ruta' => $this->ruta($request), 'beneficiario' => new Beneficiario(['activo' => true])]);
+        return view('tarjetas.beneficiarios.formulario', ['ruta' => $this->ruta($request), 'tipos' => Beneficiario::tiposVisibles($request->user()), 'beneficiario' => new Beneficiario(['activo' => true])]);
     }
 
     public function store(Request $request): RedirectResponse
@@ -49,11 +50,14 @@ class BeneficiarioController extends Controller
 
     public function edit(Request $request, Beneficiario $beneficiario): View
     {
-        return view('tarjetas.beneficiarios.formulario', ['ruta' => $this->ruta($request), 'beneficiario' => $beneficiario]);
+        $this->exigirVisible($request, $beneficiario);
+
+        return view('tarjetas.beneficiarios.formulario', ['ruta' => $this->ruta($request), 'tipos' => Beneficiario::tiposVisibles($request->user()), 'beneficiario' => $beneficiario]);
     }
 
     public function update(Request $request, Beneficiario $beneficiario): RedirectResponse
     {
+        $this->exigirVisible($request, $beneficiario);
         $antes = $this->resumen($beneficiario);
         $datos = $this->datos($request, $beneficiario);
         $beneficiario->update($datos + ['activo' => $request->boolean('activo')]);
@@ -67,7 +71,7 @@ class BeneficiarioController extends Controller
     {
         $datos = $request->validate([
             $prefijo.'nombre' => ['required', 'string', 'min:3', 'max:150'],
-            $prefijo.'tipo' => ['required', Rule::in(array_keys(Beneficiario::TIPOS))],
+            $prefijo.'tipo' => ['required', Rule::in(array_keys(Beneficiario::tiposVisibles($request->user())))],
             $prefijo.'documento' => ['nullable', 'string', 'max:30'],
             $prefijo.'correo' => ['nullable', 'string', 'max:255'],
             $prefijo.'telefono' => ['nullable', 'string', 'max:30'],
@@ -91,6 +95,12 @@ class BeneficiarioController extends Controller
             'correo' => $correo ?? $actual?->correo,
             'telefono' => $telefono ?? $actual?->telefono,
         ];
+    }
+
+    /** Recepción no ve ni edita trabajadores: para ella ese beneficiario no existe. */
+    private function exigirVisible(Request $request, Beneficiario $beneficiario): void
+    {
+        abort_unless(array_key_exists($beneficiario->tipo, Beneficiario::tiposVisibles($request->user())), 404);
     }
 
     private function datos(Request $request, ?Beneficiario $actual = null): array

@@ -1,7 +1,7 @@
 {{-- Beneficiarios de tickets manuales (V0.1 R25). No se borran: se desactivan. --}}
 @php use App\Models\Beneficiario; @endphp
 <x-layouts.app titulo="Beneficiarios">
-    <x-encabezado titulo="Beneficiarios" subtitulo="Trabajadores (personal interno) y externos (cortesía y contingencia)">
+    <x-encabezado titulo="Beneficiarios" :subtitulo="count($tipos) > 1 ? 'Trabajadores (personal interno) y externos (cortesía y contingencia)' : 'Externos (cortesía y contingencia)'">
         <x-boton-nuevo :href="route($ruta.'.beneficiarios.create')">Nuevo beneficiario</x-boton-nuevo>
     </x-encabezado>
 
@@ -10,7 +10,7 @@
             <label for="filtro-tipo" class="etiqueta">Tipo</label>
             <select id="filtro-tipo" name="tipo" class="campo">
                 <option value="">Todos</option>
-                @foreach (Beneficiario::TIPOS as $valor => $texto)
+                @foreach ($tipos as $valor => $texto)
                     <option value="{{ $valor }}" @selected(($filtros['tipo'] ?? null) === $valor)>{{ $texto }}</option>
                 @endforeach
             </select>
